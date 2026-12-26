@@ -102,7 +102,7 @@ If two things disagree: Chris wins, then the live code, then Part 1, then Part 2
 | Physics | Rapier, the version Least Concern uses |
 | Tests | Vitest |
 | Saves | The player's own browser |
-| Hosting | Vercel |
+| Hosting | Vercel, project `open-most-days`. Every push to `main` on github.com/Chrisocal21/open-most-days goes live. |
 | React, accounts, servers, databases | None |
 
 Do not upgrade, add or swap a library without asking Chris.
