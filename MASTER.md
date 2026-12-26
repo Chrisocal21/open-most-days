@@ -152,7 +152,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 
 **Updated:** Dec 26, 2026
 **Game build:** 1% (1/81)
-**Now:** ready for task 0.2
+**Now:** the first square mile and walking are built, waiting for Chris to look (tasks 0.2, 0.7 and 2.1)
 
 | Phase | Done | Percent |
 |---|---|---|
@@ -179,7 +179,8 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - **Who:** Chris
 - Dec 26, 2026, on the laptop: 55 to 64 fps at normal size, 44 to 52 at the harder setting
 
-### [ ] 0.2 Try the new land on the laptop
+### [ ] 0.2 Try the new land on the laptop [claude]
+- **Set up, waiting for Chris's three fps results**
 - **Who:** Claude Code sets it up, Chris looks
 - Get Valley Landscape (part L1) into a folder **next to** this repo, not inside it, at the commit in the parts list
 - Add a small fps number to its demo page. Change nothing else.
@@ -215,7 +216,8 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - Rename every browser save key. See "Saves" in Part 5. Some still say `island-survival`.
 - **Done when:** a save here does not show up in Least Concern, and the other way around
 
-### [ ] 0.7 Put the new land in
+### [ ] 0.7 Put the new land in [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** The land and walking are in `game/`. The rest of Least Concern joins it in 0.3.
 - **Who:** Claude Code
 - Swap the island for Valley Landscape. One renderer, one scene.
 - Walking, building, animals, fishing and plants all ask the new land for height and water
@@ -299,7 +301,7 @@ Do not start until Phase 0 passes.
 
 ## Phase 2: The first square mile
 
-- [ ] 2.1 Shape the land: lake, river, creek, flat ground at Home
+- [ ] 2.1 Shape the land: lake, river, creek, flat ground at Home. [claude] Built early at Chris's request, waiting for his look.
 - [ ] 2.2 The highway with light traffic, gravel driveway, power lines, mailbox, fences
 - [ ] 2.3 The railroad beside it, with one freight train rolling through. Run F9 while it passes.
 - [ ] 2.4 Split the land into 16 forties, each with an owner
@@ -398,7 +400,7 @@ Do not start until Phase 0 passes.
 
 ## Handoff notes
 
-- [claude to codex]
+- [claude to codex] The game is in `game/`. Our map is `game/src/world/square_0_0.ts`. Walking is `game/src/player/walker.ts`. `game/src/land` is Valley Landscape with our changes, listed in its README. `pnpm test` runs everything. One test proves water blocks you wherever the plan wants a bridge.
 - [codex to claude]
 
 ---
@@ -769,6 +771,7 @@ WeedsJS says it is written for `WebGPURenderer`.
 - It answers `heightAt`, `normalAt`, `isWater`, `waterLevelAt` and `biomeAt`. Walking, building, plants and animals all ask it, in place of the island's `terrain.ts`.
 - **It makes its own renderer and scene.** So does the base. Pick one in task 0.7 and tell Chris in plain words.
 - Its author only checked their own layout closely. After every change, look at the lake and the river.
+- **Done, Dec 26:** our copy also has several rivers, a marsh, ploughed soil, dry prairie grass, level ground for roads and buildings, and a flat farm horizon. The first square mile is `game/src/world/square_0_0.ts`. Change `GENERATOR_VERSION` whenever the land code changes, or browsers keep showing the old land.
 - One layout file per square mile, with an ID such as `0,0` for the first and `1,0` for the one to the east
 
 ## Saves
@@ -1162,6 +1165,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Named Honor System at first. Chris wanted it more realistic and pointed to his own Meshy work. The free buildings were aged in a picture test, and now they match it. |
 | Dec 26, 2026 | Chris said the game is free for all time, and that his own games are fair to borrow from. Nine of them were searched. Found hands, a builder, a train, a radio, a rust recipe and seasons. Also found Meta's Project Flowerbed for planting by hand, Poly Haven's worn garden tools, and a pheasant. The one big plan file was split into this set. 81 tasks. Next: task 0.2. |
 | Dec 26, 2026 | Renamed. It was Honor System until now. Chris wanted something funnier and more grown-up, and picked Open Most Days. A quick search found no game with that exact name. The real name check is task 11.3. |
+| Dec 26, 2026 | Chris asked for the world and walking first, before copying the rest of Least Concern. The first square mile was built from the Part 3 map, with walking, footsteps and an fps test. |
 | Dec 26, 2026 | The 13 separate files became this one master file, so there is only one thing to copy and paste. |
 
 ## Inbox

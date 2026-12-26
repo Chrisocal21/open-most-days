@@ -1,0 +1,13 @@
+html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; color: #e5ddd0; font: 16px/1.5 Georgia, serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#cover { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #2b2720; }
+#cover.ready { background: #1b1813a6; cursor: pointer; }
+#cover.gone { display: none; }
+#cover h1 { margin: 0; font-size: 3rem; font-weight: 600; }
+#cover p { margin: 0.5rem 0 0; }
+#cover .keys { margin-top: 1.5rem; font: 14px/1.7 system-ui, sans-serif; opacity: 0.8; }
+#place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
+#place.show { animation: place 3s; }
+@keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.fps { position: fixed; top: 10px; left: 10px; z-index: 2; padding: 4px 10px; background: #000a; font: 14px/1.5 system-ui, sans-serif; white-space: pre-line; }
+.fps button { margin: 6px 0; font: inherit; }
