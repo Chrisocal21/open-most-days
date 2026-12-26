@@ -23,7 +23,7 @@ import {
 } from 'three/tsl';
 import type { WorldQuality } from '../world/quality';
 import { LAKE_CALM, REED_CALM, type ValleyTextures } from '../world/textures';
-import { PRAIRIE_TINT, gradedAverage, macroTintNode, prairieNode, soilNode, type GroundSets } from '../world/ground';
+import { PRAIRIE_TINT, SNOW, gradedAverage, macroTintNode, prairieNode, soilNode, type GroundSets } from '../world/ground';
 import { mulberry32, between } from '../util/rng';
 import { FLOWER_CARDS, cardTextures } from './cards';
 import type { PlantLight } from './material';
@@ -361,6 +361,7 @@ export function createGroundCover(tex: ValleyTextures, wind: WindUniforms, q: Wo
       const want = clamp(meadow.add(forest.mul(0.35)).add(shore.mul(0.4)), 0, 1).mul(float(1).sub(soilNode(b.a)))
         .mul(float(1).sub(smoothstep(0.4, 0.6, a.b))) // not on rock
         .mul(float(1).sub(smoothstep(-0.12, -0.04, waterLevel(it.xz).sub(it.y)))) // not in or at the water
+        .mul(float(1).sub(smoothstep(SNOW[0] - 14, SNOW[0] + 6, it.y))) // nor in the snow
         .mul(density);
       const r0 = it.r(0), size = clamp(want.sub(r0).div(0.15), 0, 1).mul(it.fade).toVar();
       const patch = noise01(it.xz.div(9)).toVar(); // taller and shorter swathes
@@ -416,7 +417,7 @@ export function createGroundCover(tex: ValleyTextures, wind: WindUniforms, q: Wo
       const { a, b } = biomes(it.xz);
       const drift = smoothstep(0.35, 0.6, noise01(it.xz.div(25)));
       const dry = float(1).sub(smoothstep(-0.12, -0.04, waterLevel(it.xz).sub(it.y)));
-      const want = a.g.mul(drift).mul(dry).mul(density).mul(0.3).mul(float(1).sub(soilNode(b.a)));
+      const want = a.g.mul(drift).mul(dry).mul(density).mul(0.3).mul(float(1).sub(soilNode(b.a))).mul(float(1).sub(smoothstep(SNOW[0] - 24, SNOW[0] - 6, it.y)));
       const size = clamp(want.sub(it.r(0)).div(0.12), 0, 1).mul(it.fade).toVar();
       // a drift is mostly one or two kinds: a slow noise picks the kind, the instance's own roll mixes the edges
       const kind = floor(clamp(noise01(it.xz.div(45).add(31.7)).sub(0.5).mul(10).add(2).add(it.r(1).sub(0.5).mul(1.4)), 0, 3.999)).toVar();

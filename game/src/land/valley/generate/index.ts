@@ -35,7 +35,7 @@ export function generateValley(
     version: GENERATOR_VERSION, key: cacheKey(layout, grid), size: g.size, grid, height: g.h, normals, water, biomes, cover: computeCover(water, layout, g.size), river, tiles: [], plantModels: [],
   };
   const valley = createValley(data);
-  data.tiles = stage('scatter', () => scatterAll(valley, layout.seed));
+  data.tiles = stage('scatter', () => scatterAll(valley, layout.seed, layout.clear));
   data.plantModels = stage('plants', () => buildAllPlants(layout.seed));
   return data;
 }

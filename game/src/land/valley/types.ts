@@ -5,7 +5,7 @@ import type { PlantModelSet } from '../plants/generator';
 export type { PlantModelSet };
 
 /** Bump whenever any generator output changes; part of the cache key. */
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 export const WORLD_SIZE = 1600, DEFAULT_GRID = 2049, TILE_SIZE = 64, TILES = 25, LAKE_LEVEL = 0;
 /** Floats per plant instance: x, y, z, yaw, scale, leanX, leanZ, tint, age, health. */
 export const INSTANCE_STRIDE = 10;
@@ -33,8 +33,8 @@ export type Layout = { seed: number; size: number; floor: number; rim: number; r
   warp?: number; roll?: number; rough?: number;
   /** Watercourses used instead of `river`. */
   streams?: Stream[]; flats?: Flat[]; marsh?: Marsh;
-  /** The land beyond the edge: mountains (default) or low farm country. */
-  horizon?: 'mountains' | 'farmland';
+  /** Yards and building sites: no trees, shrubs or rocks grow inside these. */
+  clear?: Pt[][];
 };
 export type Biomes = { forest: number; meadow: number; rock: number; shore: number; beach: number };
 

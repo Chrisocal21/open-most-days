@@ -152,7 +152,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 
 **Updated:** Dec 26, 2026
 **Game build:** 1% (1/81)
-**Now:** the first square mile and walking are built, waiting for Chris to look (tasks 0.2, 0.7 and 2.1)
+**Now:** the first square mile and walking are built, and so is the farmyard at Home. Waiting for Chris to look (tasks 0.2, 0.7, 0.8, 0.9 and 2.1). Next: the Crossroads buildings.
 
 | Phase | Done | Percent |
 |---|---|---|
@@ -223,13 +223,15 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - Walking, building, animals, fishing and plants all ask the new land for height and water
 - **Done when:** Chris can walk to the lake, and F9 has been run
 
-### [ ] 0.8 Worn textures
+### [ ] 0.8 Worn textures [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** Built with `tools/buildings`. Waiting for his look.
 - **Who:** Claude Code
 - Follow the aging recipe in Part 4
 - Make worn copies of the shared textures for the farmhouse, barn, silo and coop, with a script that can be run again
 - **Done when:** they match the aging test picture. If `docs/art-reference/aging-test.jpg` is not there, ask Chris for it.
 
-### [ ] 0.9 The farmyard
+### [ ] 0.9 The farmyard [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** The four buildings stand at Home. The tomato bed waits for planting.
 - **Who:** Claude Code
 - Farmhouse, barn, silo and coop in a field, in evening light, with one bed of tomatoes from WeedsJS in front
 - **Done when:** Chris says it belongs next to his rusty truck
@@ -401,6 +403,7 @@ Do not start until Phase 0 passes.
 ## Handoff notes
 
 - [claude to codex] The game is in `game/`. Our map is `game/src/world/square_0_0.ts`. Walking is `game/src/player/walker.ts`. `game/src/land` is Valley Landscape with our changes, listed in its README. `pnpm test` runs everything. One test proves water blocks you wherever the plan wants a bridge.
+- [claude to codex] Buildings: `game/src/world/farmyard.ts` says where they stand and what you bump into, `buildings.ts` draws them, `tools/buildings` makes the files. F flies. Change anything in `game/src/land` and `GENERATOR_VERSION` has to go up.
 - [codex to claude]
 
 ---
@@ -468,6 +471,10 @@ North is up. Each cell is one forty.
 - **The depot** is at the Crossroads, straight across the highway from your stand
 - **A county road** runs south from the highway, between the Crossroads and the Marsh. It crosses the tracks, with lights and a bell.
 - **Your stand** is on the highway, at the bottom of Home. Passing cars are your customers.
+
+**Around the edge:** wooded, snow-capped mountains, tallest to the north and west, and a snowy ridge at the top of the Big Woods. The real Midwest is flat. Chris wants every view to be worth a photo.
+
+**Order for the buildings.** Standing from the start: Home, then the Crossroads (diner, seed store, lumber yard, a few houses, boarded-up depot), then the broken covered bridge and the closed highway bridge. Later, as you play: the stand, footbridge, dock, greenhouse, mill wheel and your own barns.
 
 | Place | What it is for |
 |---|---|
@@ -710,7 +717,7 @@ Paste this part when you want art. One picture at a time.
 | Question | Answer |
 |---|---|
 | Do the free buildings look right once aged? | Yes, in a still picture |
-| Is the new land smooth on Chris's laptop? | **Not known.** That is task 0.2. |
+| Is the new land smooth on Chris's laptop? | **On low, yes on average:** 92 fps on our own map, with dips to 43 and once to 29. Medium, high and the 125% setting are not tested. |
 | Do all the parts work together? | **Not known.** They have been read and some have been drawn, but never run as one game. |
 | Do the crops look real enough? | **Not known.** In their own pictures they are a bit softer than the look Chris wants. |
 | Can two square miles join with no seam? | **Not known.** That is task 2.10. |
@@ -744,6 +751,7 @@ Fill these in.
 | 0.2 Valley Landscape, low | | |
 | 0.2 Valley Landscape, medium | | |
 | 0.2 Valley Landscape, high | | |
+| Our own map with the farmyard, low. Lowest 28.7. Sharpness 100%, drawn at 1152 x 582. Place not noted. | 92.3 | 43.2 |
 | 0.11 Farmyard, 1 bed | | |
 | 0.11 Farmyard, 40 beds | | |
 
@@ -1073,6 +1081,7 @@ Plain-language guide, not legal advice.
 - **Free for all time**
 - Built on the PC in VS Code
 - Re-skinning comes later
+- Snow-capped, wooded mountains around the map, and a fly mode to look around
 
 ## Decided by the Forge
 
@@ -1167,6 +1176,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Renamed. It was Honor System until now. Chris wanted something funnier and more grown-up, and picked Open Most Days. A quick search found no game with that exact name. The real name check is task 11.3. |
 | Dec 26, 2026 | Chris asked for the world and walking first, before copying the rest of Least Concern. The first square mile was built from the Part 3 map, with walking, footsteps and an fps test. |
 | Dec 26, 2026 | The 13 separate files became this one master file, so there is only one thing to copy and paste. |
+| Dec 26, 2026 | Chris moved buildings up. The farmhouse, barn, silo and coop went in at Home, weathered with the Part 4 recipe. He also asked for mountains, snow and a fly mode. His first F9 on our map: 92 fps on low. |
 
 ## Inbox
 

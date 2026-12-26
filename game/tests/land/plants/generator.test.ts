@@ -214,7 +214,7 @@ describe('generator invariants over several seeds', () => {
 
 describe('SPECIES scatter rules', () => {
   const site = (o: Partial<SiteInfo> = {}, b: Partial<SiteInfo['b']> = {}): SiteInfo => ({
-    b: { forest: 1, meadow: 0, rock: 0, shore: 0, beach: 0, ...b }, slope: 10, moisture: 0.3, waterDepth: 0, wet: false, edge: 0, northness: 0, ...o,
+    b: { forest: 1, meadow: 0, rock: 0, shore: 0, beach: 0, ...b }, slope: 10, moisture: 0.3, waterDepth: 0, wet: false, edge: 0, northness: 0, height: 0, ...o,
   });
 
   it('returns suitability in [0, 1]', () => {
@@ -238,9 +238,12 @@ describe('SPECIES scatter rules', () => {
   });
 
   it('follows the table on a few spot checks', () => {
-    expect(SPECIES.pine.scatter.suit(site({ moisture: 0.5 }))).toBeCloseTo(0.7);
-    expect(SPECIES.pine.scatter.suit(site({ slope: 36 }))).toBe(0);
-    expect(SPECIES.spruce.scatter.suit(site({ northness: 1, moisture: 0.6 }))).toBeCloseTo(1);
+    expect(SPECIES.pine.scatter.suit(site({ moisture: 0.5 }))).toBeCloseTo(0.364);
+    expect(SPECIES.pine.scatter.suit(site({ slope: 39 }))).toBe(0);
+    expect(SPECIES.spruce.scatter.suit(site({ northness: 1, moisture: 0.6 }))).toBeCloseTo(0.165);
+    // up in the mountains the hardwoods give way to pine and spruce
+    expect(SPECIES.spruce.scatter.suit(site({ height: 60 }))).toBeGreaterThan(0.85);
+    expect(SPECIES.alder.scatter.suit(site({ height: 60 }))).toBeLessThan(0.05);
     // ours: the alder recipe is the main hardwood, in any woods and beside water
     expect(SPECIES.alder.scatter.suit(site({ moisture: 0.5 }))).toBeCloseTo(0.9);
     expect(SPECIES.alder.scatter.suit(site({ moisture: 0.7 }, { forest: 0 }))).toBeCloseTo(0.21);

@@ -166,20 +166,29 @@ export function gradedAverage(sets: GroundSets, s: GroundSetName): [number, numb
 /** How much of the ground is tilled soil, and how much tall dry prairie, from the cover map's value. */
 export const soilNode = (cover: Node<'float'>): Node<'float'> => smoothstep(0.38, 0.12, cover);
 export const prairieNode = (cover: Node<'float'>): Node<'float'> => smoothstep(0.6, 0.95, cover);
+/** Height (m) where snow starts to lie inside the square, and where it covers. */
+export const SNOW: readonly [number, number] = [82, 108];
+/** Snow cover (0 to 1) at world `p` with up-facing normal `up`: ragged at its lower edge, bare on steep rock. */
+export function snowNode(p: Node<'vec3'>, up: Node<'float'>, from: readonly [number, number] = SNOW, ragged = 22): Node<'float'> {
+  const drift = mx_noise_float(p.xz.div(ragged * 1.7)).add(mx_noise_float(p.xz.div(ragged * 0.37)).mul(0.5));
+  return smoothstep(from[0], from[1], p.y.add(drift.mul(ragged))).mul(smoothstep(0.58, 0.8, up));
+}
 /** What dry prairie grass does to the meadow's colour. */
 export const PRAIRIE_TINT = [1.95, 1.36, 1.75] as const;
 
 /** The ground's large-scale life at world `xz`: brightness ±10% over about 160 m and a slow warm/cool drift (multiply by it). */
 export function macroTintNode(xz: Node<'vec2'>): Node<'vec3'> {
   const macro = fbm(xz.div(160)), hue = mx_noise_float(xz.div(240).add(57.3));
-  return vec3(float(1).add(hue.mul(0.04)), 1, float(1).sub(hue.mul(0.04))).mul(float(1).add(macro.mul(0.1)));
+  const life = vec3(float(1).add(hue.mul(0.04)), 1, float(1).sub(hue.mul(0.04))).mul(float(1).add(macro.mul(0.1)));
+  // pasture is never one green: paler, drier swathes 60 to 100 m across
+  return life.mul(mix(vec3(1), vec3(1.42, 1.12, 0.92), smoothstep(-0.05, 0.5, mx_noise_float(xz.div(85).add(13.7))).mul(0.75)));
 }
 
 /**
  * A standard material whose colour comes from `groundColorNode` instead of `colorNode`. The shadow pass reads `colorNode.a`
  * (for alpha), so with the ground in `colorNode` every shadow cascade ran the whole ground shader.
  */
-class GroundMaterial extends MeshStandardNodeMaterial {
+export class GroundMaterial extends MeshStandardNodeMaterial {
   groundColorNode: Node<'vec3'> | null = null;
   setupDiffuseColor(builder: NodeBuilder) {
     super.setupDiffuseColor(builder);
@@ -311,6 +320,8 @@ export function createGroundMaterial(tex: ValleyTextures, sets: GroundSets, tier
   colour = colour.mul(mix(vec3(1), vec3(...PRAIRIE_TINT), prairie));
   const rows = sin(xz.y.mul(Math.PI * 2)).mul(float(1).sub(smoothstep(15, 70, p.sub(cameraPosition).length())));
   colour = colour.mul(mix(vec3(1), vec3(0.85, 0.76, 0.7).mul(rows.mul(0.28).add(1)), soil));
+  // from afar the woods are the green of their crowns and undergrowth, not the brown of the leaf litter
+  colour = mix(colour, vec3(0.034, 0.05, 0.018), biomeA.r.mul(smoothstep(70, 260, p.sub(cameraPosition).length())).mul(0.8));
   colour = colour.mul(clamp(float(1).sub(nt.a.sub(0.5).mul(1.6)), 0.75, 1)); // 128 is flat; hollows hold more, so darker
   // Moisture is e^(−d/40), d metres from the water. A broad damp margin (full within about 4 m, dry by 11 m), and the
   // soaked strip the water laps (full within 1.5 m, gone by 3 m), so the waterline reads darker next to the real water.
@@ -328,6 +339,10 @@ export function createGroundMaterial(tex: ValleyTextures, sets: GroundSets, tier
   const under = smoothstep(0, 0.15, depth);
   colour = mix(colour, colour.mul(mix(vec3(0.9), vec3(0.6, 0.74, 0.72), smoothstep(0.3, 3, depth))), under);
   roughness = mix(roughness, 0.9, under); // no sky sheen from the bed under the water
+
+  const snow = snowNode(p, nt.g.mul(2).sub(1)).mul(float(1).sub(under));
+  colour = mix(colour, vec3(0.78, 0.82, 0.88), snow);
+  roughness = mix(roughness, 0.7, snow);
 
   const mat = new GroundMaterial({ metalness: 0 });
   mat.groundColorNode = colour;

@@ -1,13 +1,15 @@
 /**
  * Walking. The speeds, jump, crouch and "slide along the shore" rule come from Least Concern's player/controller.ts, on top of
  * Island Survival by Alexander Angelov (MIT, licenses/island-survival-LICENSE.txt), rewritten to stand on the land's own height
- * instead of a physics world. Rapier joins when there are buildings to bump into.
+ * instead of a physics world. Buildings are simple solid shapes for now; Rapier joins when you can go inside or build.
  */
 export type Ground = {
   heightAt(x: number, z: number): number;
   waterDepthAt(x: number, z: number): number;
   trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[];
   inside(x: number, z: number, margin?: number): boolean;
+  /** If a body of radius `r` here is in a wall, the nearest place outside it. */
+  wallPush?(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 /** What the player wants: forward and strafe from -1 to 1. */
 export type Wish = { forward: number; strafe: number; run: boolean; crouch: boolean; jump: boolean };
@@ -100,8 +102,10 @@ export class Walker {
     if (this.y <= floor) { this.y = floor; this.vy = 0; this.grounded = true; }
   }
 
-  /** Tree trunks and boulders are round posts: step out of any you have walked into, unless that would leave open ground. */
+  /** Step out of any building, then of any trunk. Tree trunks and boulders are round posts: step out of any you have walked into, unless that would leave open ground. */
   private pushOut() {
+    const out = this.ground.wallPush?.(this.x, this.z, BODY);
+    if (out) { this.x = out.x; this.z = out.z; }
     for (const t of this.ground.trunksNear(this.x, this.z, BODY)) {
       const dx = this.x - t.x, dz = this.z - t.z, d = Math.hypot(dx, dz), need = t.r + BODY;
       if (d >= need) continue;

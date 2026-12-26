@@ -15,6 +15,7 @@
 import { between, mulberry32 } from '../land/util/rng';
 import { catmullRomAt } from '../land/valley/geom';
 import type { Area, Layout, Pt } from '../land/valley/types';
+import { YARD } from './farmyard';
 
 const SEED = 40160;
 const P = (x: number, z: number): Pt => ({ x, z });
@@ -54,17 +55,17 @@ const area = (kind: Area['kind'], soft: number, points: Pt[]): Area => ({ kind, 
 const STRIPS: Area[] = [-360, -250, -140].map((z) => area('soil', 1.5, box(425, z, 765, z + 62)));
 
 export const SQUARE_0_0: Layout = {
-  seed: SEED, size: 1600, floor: 3, rim: 7, base: 'meadow', horizon: 'farmland', warp: 0.25, roll: 0.42, rough: 0.5,
+  seed: SEED, size: 1600, floor: 3, rim: 7, base: 'meadow', clear: [YARD], warp: 0.25, roll: 0.42, rough: 0.5,
   ridges: [
-    // Big Woods: the hilliest ground on the map
-    { points: [P(90, -640), P(250, -590), P(430, -650), P(700, -590)], height: 30, width: 170, rocky: 0.15 },
-    { points: [P(150, -760), P(420, -775), P(760, -740)], height: 22, width: 130, rocky: 0.1 },
+    // Big Woods: mountain forest, climbing to a snow-capped ridge along the north edge
+    { points: [P(90, -640), P(250, -600), P(430, -650), P(700, -590)], height: 46, width: 170, rocky: 0.2 },
+    { points: [P(110, -790), P(270, -745), P(480, -755), P(800, -740)], height: 150, width: 250, rocky: 0.4 },
     // the rocky bluff over the river bottoms, along the west edge
     { points: [P(-775, -340), P(-762, -170), P(-778, 20), P(-768, 230)], height: 23, width: 105, rocky: 0.7 },
     // Orchard Hill
     { points: [P(-690, 630), P(-430, 585), P(-160, 645)], height: 33, width: 200, rocky: 0 },
-    // a low rise behind the lake
-    { points: [P(-780, -785), P(-300, -790), P(-20, -770)], height: 13, width: 90, rocky: 0 },
+    // wooded hills behind the lake
+    { points: [P(-800, -800), P(-300, -800), P(-20, -795)], height: 62, width: 125, rocky: 0.2 },
     // long swells under the prairie
     { points: [P(90, 560), P(420, 500), P(760, 590)], height: 9, width: 150, rocky: 0 },
     { points: [P(180, 740), P(520, 700), P(780, 760)], height: 11, width: 140, rocky: 0 },
@@ -94,8 +95,8 @@ export const SQUARE_0_0: Layout = {
   },
   areas: [
     // woods
-    area('forest', 26, [P(20, -800), P(800, -800), P(800, -452), P(560, -455), P(300, -450), P(30, -455)]),
-    area('forest', 24, [P(-800, -800), P(20, -800), P(20, -735), P(-330, -745), P(-640, -738), P(-800, -738)]),
+    area('forest', 26, [P(20, -900), P(900, -900), P(900, -452), P(560, -455), P(300, -450), P(30, -455)]),
+    area('forest', 24, [P(-900, -900), P(20, -900), P(20, -735), P(-330, -745), P(-640, -738), P(-900, -738)]),
     area('forest', 14, [P(-500, -455), P(-486, -330), P(-500, -160), P(-488, -40), P(-520, -40), P(-540, -200), P(-535, -400)]), // river trees, west bank
     area('forest', 12, [P(165, -330), P(265, -345), P(285, -245), P(190, -225)]), // Back Forty's woodlot
     area('forest', 14, [P(-690, 90), P(-540, 80), P(-530, 210), P(-640, 270), P(-700, 220)]), // behind the Old Mill
@@ -113,10 +114,10 @@ export const SQUARE_0_0: Layout = {
   ],
   // The number keys go to these, in order (0 is the tenth). Each also pins the ground near it to where the map draws it.
   viewpoints: [
-    { name: 'Home', pos: { x: -180, z: -62, h: 1.7 }, look: { x: -250, z: -125, h: 0 } },
+    { name: 'Home', pos: { x: -212, z: -60, h: 1.7 }, look: { x: -182, z: -118, h: 5 } },
     { name: 'The Lake', pos: { x: -262, z: -502, h: 1.7 }, look: { x: -430, z: -610, h: 0 } },
     { name: 'The Creek', pos: { x: 118, z: -401, h: 1.7 }, look: { x: 165, z: -404, h: 0 } },
-    { name: 'Big Woods', pos: { x: 330, z: -560, h: 1.7 }, look: { x: 400, z: -640, h: 3 } },
+    { name: 'Big Woods', pos: { x: 330, z: -560, h: 1.7 }, look: { x: 380, z: -780, h: 20 } },
     { name: 'River Bottoms', pos: { x: -600, z: -95, h: 1.7 }, look: { x: -640, z: -220, h: 0 } },
     { name: 'The Bluff', pos: { x: -752, z: -90, h: 1.7 }, look: { x: -430, z: -130, h: 0 } },
     { name: 'The Marsh', pos: { x: 366, z: 222, h: 1.7 }, look: { x: 430, z: 236, h: 0 } },

@@ -1,4 +1,5 @@
 import type { Layout } from '../types';
+import { sdPolygon } from '../geom';
 import { createNoise2D, fbm, ridged } from './noise';
 
 /** Square grid of terrain heights: `grid` samples per side, `cell` metres apart, index `iz * grid + ix`. */
@@ -134,7 +135,8 @@ export function baseShape(layout: Layout, grid: number): HeightGrid {
       }
       land += up;
       const dLake = (Math.hypot((x - lcx) / lrx, (z - lcz) / lrz) - 1) * lr, dRiver = Math.min(...courses.map((c) => polyDist(c.points, x, z)));
-      const dl = Math.max(0, dLake - 20); // the ellipse is only roughly the shore, so measure conservatively
+      // the ellipse is only roughly the shore, so measure conservatively; far from a long lake it reads much too near, so there the real shore counts
+      const dl = Math.max(0, dLake - 20, sdPolygon({ x, z }, lake.outline) - 60);
       land = smin(land, 1 + SHORE_SLOPE * dl + LAKE_BOWL * Math.max(0, dl - 30), 4); // the hills step back from the lake: a basin, not a wall at the shore
       const fade = smoothstep(10, 140, dRiver) * smoothstep(20, 160, dLake);
       const roll = rolling * fade * (ROLL_BIAS + ROLL * fbm(nf, x / ROLL_SCALE, z / ROLL_SCALE, 3) + HUMMOCK * fbm(nf, x / HUMMOCK_SCALE + 51.3, z / HUMMOCK_SCALE, 2));

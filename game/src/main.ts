@@ -1,8 +1,12 @@
 /** Open Most Days: load the first square mile and walk around it. */
 import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, viewpointPose, type LoadStage, type Tier } from './land';
 import { fpsMeter } from './fps';
+import { elevationDeg, sunDirection } from './land/world/clock';
+import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
-import { Walker } from './player/walker';
+import { BODY, DEEP, Walker } from './player/walker';
+import { createBuildings } from './world/buildings';
+import { FARMYARD, pushOutOf } from './world/farmyard';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
 
@@ -21,6 +25,9 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, onProgress: (stage) => (say.textContent = `${STAGES[stage]}...`) });
   const { camera, renderer, valley } = land;
+  say.textContent = 'Raising the barn...';
+  const farm = await createBuildings(valley, tier);
+  land.scene.add(farm.object);
   land.setHour(PRESETS.golden - 1);
   window.addEventListener('resize', land.resize);
   const lost = renderer.onDeviceLost.bind(renderer);
@@ -30,22 +37,44 @@ async function main() {
     fail(new Error('The graphics chip stopped responding. Reload the page.'));
   };
 
-  const player = new Walker(valley), steps = new Footsteps(valley), ambience = createAmbience(land);
+  const wallPush = (x: number, z: number, r: number) => {
+    for (const b of FARMYARD) { const out = pushOutOf(b, x, z, r); if (out) return out; }
+    return null;
+  };
+  const player = new Walker({ ...valley, wallPush }), steps = new Footsteps(valley), ambience = createAmbience(land);
+  let fly: FreeFly | null = null;
+  const sign = (text: string) => {
+    place.textContent = text;
+    place.classList.remove('show');
+    void place.offsetWidth; // restart the fade
+    place.classList.add('show');
+  };
   const goTo = (i: number) => {
     const v = SQUARE_0_0.viewpoints[i];
     if (!v) return;
     const pose = viewpointPose(v, valley);
     player.place(v.pos.x, v.pos.z, pose.yaw, pose.pitch);
-    place.textContent = v.name;
-    place.classList.remove('show');
-    void place.offsetWidth; // restart the fade
-    place.classList.add('show');
+    if (fly) fly = new FreeFly({ x: v.pos.x, y: player.eyeY + 12, z: v.pos.z }, pose.yaw, pose.pitch);
+    sign(v.name);
+  };
+  /** Flying: a camera that goes anywhere, for looking the place over. F again lands you where you are, or back where you left if that is deep water. */
+  const toggleFly = () => {
+    if (!fly) {
+      fly = new FreeFly({ x: player.x, y: player.eyeY + 2, z: player.z }, player.yaw, player.pitch);
+      sign('Flying');
+      return;
+    }
+    const { pos: { x, z }, yaw, pitch } = fly, ok = valley.waterDepthAt(x, z) <= DEEP, spot = (ok && wallPush(x, z, BODY)) || { x, z };
+    player.place(ok ? spot.x : player.x, ok ? spot.z : player.z, yaw, pitch);
+    fly = null;
+    sign('Walking');
   };
 
   const pace = pacing({ renderer, min: WORLD_QUALITY[tier].minScale, tier, measure: false, done: gpuDone(renderer), remember: () => {}, label: () => {} });
   const info = (renderer.backend as unknown as { device?: { adapterInfo?: GPUAdapterInfo } }).device?.adapterInfo;
   const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(' ') || 'unknown' });
 
+  const turn = { yaw: 0, pitch: 0 }; // mouse movement since the last frame, for flying
   const keys = new Set<string>(), playing = () => document.pointerLockElement === canvas;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) meter.test(); return; }
@@ -55,11 +84,12 @@ async function main() {
     if (e.repeat) return;
     const n = /^Digit(\d)$/.exec(e.code);
     if (n) goTo((Number(n[1]) + 9) % 10);
+    if (e.code === 'KeyF') toggleFly();
     if (e.code === 'KeyT') land.setHour((land.clock.hour + 3) % 24);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   window.addEventListener('blur', () => keys.clear());
-  document.addEventListener('mousemove', (e) => { if (playing()) player.look(e.movementX * LOOK, e.movementY * LOOK); });
+  document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else player.look(e.movementX * LOOK, e.movementY * LOOK); } });
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
     cover.classList.toggle('gone', playing());
@@ -74,15 +104,29 @@ async function main() {
   const axis = (plus: string, minus: string) => Number(keys.has(plus)) - Number(keys.has(minus));
   let last = performance.now();
   goTo(0);
+  camera.position.set(player.x, player.eyeY, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  await land.warm(); // the first frame's work happens behind the cover, not after the click
+  last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     meter.frame(now);
     // C to crouch, not Ctrl: Ctrl and W together would close the tab
-    player.update(dt, { forward: axis('KeyW', 'KeyS'), strafe: axis('KeyD', 'KeyA'), run: keys.has('ShiftLeft') || keys.has('ShiftRight'), crouch: keys.has('KeyC'), jump: keys.has('Space') });
-    camera.position.set(player.x, player.eyeY, player.z);
-    camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
-    steps.update(dt, player);
+    const forward = axis('KeyW', 'KeyS'), strafe = axis('KeyD', 'KeyA'), fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    if (fly) {
+      const n = Math.max(1, Math.hypot(forward, strafe)), up = Math.max(axis('Space', 'KeyC'), Number(keys.has('KeyE'))) - Number(keys.has('KeyQ'));
+      fly.update(dt, { move: { x: strafe / n, y: Math.max(-1, Math.min(1, up)), z: forward / n }, look: { ...turn }, fast, toggleWalk: false }, valley);
+      fly.apply(camera);
+    } else {
+      player.update(dt, { forward, strafe, run: fast, crouch: keys.has('KeyC'), jump: keys.has('Space') });
+      camera.position.set(player.x, player.eyeY, player.z);
+      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      steps.update(dt, player);
+    }
+    turn.yaw = turn.pitch = 0;
+    const sun = elevationDeg(sunDirection(land.clock.hour));
+    farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     land.update(dt);
     ambience.update(dt);
     if (canvas.width === 0) return;
@@ -91,7 +135,7 @@ async function main() {
   });
   cover.classList.add('ready');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, goTo } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   await land.compileRest();
 }
 

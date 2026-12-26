@@ -1,23 +1,27 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
-import { cameraPosition, color, dot, floor, fract, mix, positionWorld, sin, smoothstep, step as above, vec2 } from 'three/tsl';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh } from 'three/webgpu';
+import { cameraPosition, color, float, mix, mx_noise_float, normalWorldGeometry, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import type { Tier } from '../render/quality';
 import { createNoise2D, ridged } from '../valley/generate/noise';
 import { sampleHeight, type HeightGrid } from '../valley/generate/shape';
 import type { ValleyData } from '../valley/types';
+import { GroundMaterial, snowNode } from './ground';
 
-const AROUND = 256, OUT = 48, FAR = 6000, SKIRT = 40;
+const FAR = 6000, SKIRT = 40;
+/** Height (m) where snow starts on the far peaks, and where it covers them. */
+const PEAK_SNOW: readonly [number, number] = [330, 440];
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
 /**
- * The mountains around the Valley: a polar grid (256 around × 48 out) from the valley square's edge out to 6 km.
- * The inner ring takes the valley's border height (the lowest along its two neighbouring segments, so it never pokes
- * above the terrain's edge) with a short skirt below it; heights rise outward to 300–900 m of ridged noise.
- * `seed` is the layout's (so the mountains stay put when only the generator or the grid changes). Casts no shadows.
+ * The mountains around the square mile: a polar grid from the square's edge out to 6 km, wooded on the lower slopes, then
+ * rock, then snow. The inner ring takes the square's border height (the lowest along its two neighbouring segments, so it
+ * never pokes above the terrain's edge) with a short skirt below it. The range is highest to the north and west and lower to
+ * the south, where the sun comes from. `seed` is the layout's. Casts no shadows.
  */
-export function createBackdrop(d: ValleyData, seed: number, horizon: 'mountains' | 'farmland' = 'mountains'): Mesh {
-  const farm = horizon === 'farmland';
+export function createBackdrop(d: ValleyData, seed: number, tier: Tier = 'high'): Mesh {
+  const AROUND = tier === 'low' ? 420 : 640, OUT = tier === 'low' ? 60 : 96;
   const half = d.size / 2, g: HeightGrid = { grid: d.grid, size: d.size, cell: d.size / (d.grid - 1), h: d.height };
   const noise = createNoise2D(seed ^ 0x6d6f756e);
   const edge = (a: number) => {
@@ -29,7 +33,7 @@ export function createBackdrop(d: ValleyData, seed: number, horizon: 'mountains'
   const step = (2 * Math.PI) / AROUND;
   for (let i = 0; i < AROUND; i++) {
     let lo = Infinity;
-    for (let t = -1; t <= 1; t += 1 / 32) {
+    for (let t = -1; t <= 1; t += 1 / 16) {
       const p = edge((i + t) * step);
       lo = Math.min(lo, sampleHeight(g, p.x, p.z));
     }
@@ -39,13 +43,14 @@ export function createBackdrop(d: ValleyData, seed: number, horizon: 'mountains'
   const rings = OUT + 2, pos = new Float32Array(AROUND * rings * 3); // ring 0 is the skirt
   for (let i = 0; i < AROUND; i++) {
     const a = i * step, e = edge(a), c = Math.cos(a), s = Math.sin(a);
+    const tall = 0.78 + 0.27 * (-0.45 * c - 0.89 * s); // the north (−z) and west (−x) sides
     for (let j = 0; j < rings; j++) {
       const o = (j * AROUND + i) * 3;
       if (j === 0) { pos.set([e.x, border[i] - SKIRT, e.z], o); continue; }
       const t = (j - 1) / OUT, r = e.r + (FAR - e.r) * t ** 1.6, x = c * r, z = s * r;
-      const peak = farm ? 4 + 34 * ridged(noise, x / 900, z / 900, 3) : 300 + 600 * ridged(noise, x / 1700, z / 1700, 5);
-      const foot = border[i] + (farm ? 4 : 25) * ridged(noise, x / 300 + 40, z / 300, 3) * smooth(0, 0.04, t);
-      pos.set([x, foot + (peak - foot) * smooth(0.02, 0.4, t), z], o);
+      const peak = tall * (190 + 1050 * ridged(noise, x / 2100, z / 2100, 6) ** 1.25);
+      const foot = border[i] + 46 * ridged(noise, x / 420 + 40, z / 420, 4) * smooth(0, 0.08, t);
+      pos.set([x, foot + (peak - foot) * smooth(0.03, 0.5, t), z], o);
     }
   }
   const idx: number[] = [];
@@ -58,14 +63,22 @@ export function createBackdrop(d: ValleyData, seed: number, horizon: 'mountains'
   geo.setIndex(idx);
   geo.computeVertexNormals();
 
-  const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, side: DoubleSide });
-  const dist = positionWorld.sub(cameraPosition).length();
-  const rock = mix(color('#2e3f3c'), color('#46554f'), smoothstep(250, 800, positionWorld.y));
-  // farm country: a patchwork of fields 200 m across, with woods on the rises
-  const plot = floor(positionWorld.xz.div(200)), pick = fract(sin(dot(plot, vec2(12.9898, 78.233))).mul(43758.5453));
-  const field = mix(mix(color('#6f7a3c'), color('#a9995e'), above(0.35, pick)), color('#6a5540'), above(0.75, pick));
-  const land = farm ? mix(field, color('#39492c'), smoothstep(16, 24, positionWorld.y)) : rock;
-  mat.colorNode = mix(land, color(farm ? '#8b9388' : '#6f7c80'), smoothstep(900, 5000, dist).mul(0.7)); // greyer with distance; fog does the rest
+  const mat = new GroundMaterial({ roughness: 1, metalness: 0, side: DoubleSide });
+  const p = positionWorld, up = normalWorldGeometry.y.abs(), dist = p.sub(cameraPosition).length();
+  // the woods: clumps of darker and lighter trees, with a meadow here and there low down
+  const clumps = mx_noise_float(p.xz.div(34)).mul(0.5).add(mx_noise_float(p.xz.div(150)).mul(0.5));
+  // each tree a lit crown and a shadow, until they are too small to see
+  const px = dist.div(900), crowns = smoothstep(-0.35, 0.35, mx_noise_float(p.div(5.5))).sub(0.5).mul(0.9).add(mx_noise_float(p.div(16)).mul(0.6));
+  const trees = mix(crowns, float(0), smoothstep(3.5, 9, px)).toVar();
+  const woods = mix(color('#26351f'), color('#4a5a33'), smoothstep(-0.4, 0.5, clumps)).mul(trees.mul(1.15).add(1).max(0.25));
+  const open = smoothstep(0.12, 0.3, mx_noise_float(p.xz.div(260).add(9.1))).mul(float(1).sub(smoothstep(60, 130, p.y))).mul(smoothstep(0.86, 0.95, up));
+  const crags = mx_noise_float(vec3(p.x, p.y.mul(2.2), p.z).div(38)).add(mx_noise_float(vec3(p.x, p.y.mul(2.5), p.z).div(13)).mul(0.6));
+  const rock = mix(color('#4a4d4a'), color('#6b6a63'), smoothstep(-0.4, 0.5, mx_noise_float(p.div(70)))).mul(crags.mul(0.55).add(1));
+  const ragged = mx_noise_float(p.xz.div(120)).mul(60).add(trees.mul(26));
+  const bare = smoothstep(230, 340, p.y.add(ragged)).max(smoothstep(0.62, 0.5, up)); // above the trees, and on cliffs
+  const land = mix(mix(woods, color('#76803f'), open), rock, bare);
+  const snow = snowNode(p, up.sub(crags.mul(0.13)), PEAK_SNOW, 80); // rock shows through where it is steep and rough
+  mat.groundColorNode = mix(mix(land, color('#6f7c80'), smoothstep(1200, 5500, dist).mul(0.4)), color('#e3e9f0'), snow); // greyer with distance; fog does the rest
   const mesh = new Mesh(geo, mat);
   mesh.name = 'backdrop';
   mesh.castShadow = mesh.receiveShadow = false;

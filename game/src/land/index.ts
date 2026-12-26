@@ -98,6 +98,8 @@ export type Landscape = {
   render(): void;
   /** Match the canvas's size on the page. Call when it changes. */
   resize(): void;
+  /** Get everything the camera sees now ready to draw, and draw it once, so the first real frame does not stall. Call after adding objects. */
+  warm(): Promise<void>;
   /** Go straight to this hour of the day (0..24), with the light snapped to it. */
   setHour(hour: number): void;
   /**
@@ -137,7 +139,7 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
 
   const tex = valleyTextures(data);
   const terrain = createTerrain(tex, tier, sets);
-  scene.add(terrain.object, createBackdrop(data, layout.seed, layout.horizon));
+  scene.add(terrain.object, createBackdrop(data, layout.seed, tier));
 
   const clock = new ValleyClock();
   const sky = createSky(scene, renderer, tier, tex);
@@ -227,6 +229,13 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   return {
     renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, update, resize,
     render: () => post.render(),
+    async warm() {
+      update(0);
+      light(Infinity);
+      await compileTogether(renderer, scene, camera);
+      post.render();
+      await gpuDone(renderer)?.();
+    },
     setHour(hour) {
       clock.jumpTo(hour);
       light(Infinity);

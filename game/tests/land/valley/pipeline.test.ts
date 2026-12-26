@@ -41,7 +41,7 @@ describe('generateValley', () => {
   it('matches the golden hash for this GENERATOR_VERSION', () => {
     // If this fails, the generator's output changed: bump GENERATOR_VERSION (src/valley/types.ts), so cached valleys are
     // made again, and add the new version's hash here. (Grid 257 only: a quick stand-in for the full 2049.)
-    const GOLDEN: Record<number, string> = { 5: 'f9e335a8' };
+    const GOLDEN: Record<number, string> = { 6: 'ad6e749e' };
     expect(GOLDEN[GENERATOR_VERSION]).toBe(hash(hashValley({ ...a, key: '' }))); // the key hashes the layout's text, not the land
   });
 

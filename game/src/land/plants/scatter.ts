@@ -1,8 +1,9 @@
 /** Seeded scattering of trees, shrubs and props over the Valley, one 64 m tile at a time. */
 import { hash } from '../util/hash';
+import { sdPolygon } from '../valley/geom';
 import { mulberry32 } from '../util/rng';
 import type { Valley } from '../valley/valley';
-import { INSTANCE_STRIDE, TILE_SIZE, TILES, WORLD_SIZE, type TileData } from '../valley/types';
+import { INSTANCE_STRIDE, TILE_SIZE, TILES, WORLD_SIZE, type Pt, type TileData } from '../valley/types';
 import { PLANT_KINDS, SPECIES, TREE_KINDS, type PlantKind, type SiteInfo } from './species';
 
 /** Tile area in hectares (0.4096). */
@@ -40,11 +41,12 @@ class Points {
 }
 
 /** One tile's plants and trunks. Every random number comes from the tile's own generator, so a tile never depends on its neighbours. */
-export function scatterTile(valley: Valley, tx: number, tz: number, seed: number): TileData {
+export function scatterTile(valley: Valley, tx: number, tz: number, seed: number, clear: Pt[][] = []): TileData {
   const rng = mulberry32(parseInt(hash([seed, tx, tz]), 16));
   const x0 = -WORLD_SIZE / 2 + tx * TILE_SIZE, z0 = -WORLD_SIZE / 2 + tz * TILE_SIZE;
   const bearing = new Points(), data = new Map<PlantKind, number[]>(), trunks: number[] = [];
-  const site: SiteInfo = { b: undefined as never, slope: 0, moisture: 0, waterDepth: 0, wet: false, edge: 0, northness: 0 };
+  const site: SiteInfo = { b: undefined as never, slope: 0, moisture: 0, waterDepth: 0, wet: false, edge: 0, northness: 0, height: 0 };
+  const yards = clear.filter((c) => c.some((p) => p.x > x0 - 200 && p.x < x0 + 264 && p.z > z0 - 200 && p.z < z0 + 264)); // near this tile
 
   for (const kind of ORDER) {
     const rule = SPECIES[kind].scatter, isTree = TREE_KINDS.includes(kind), cap = Math.round(rule.perHa * HA);
@@ -55,10 +57,11 @@ export function scatterTile(valley: Valley, tx: number, tz: number, seed: number
       if (own.near(lx, lz, rule.spacing) || bearing.near(lx, lz, CLEARANCE)) continue;
       // Every rule's suitability is zero in water, so skip the rest of the survey there.
       if (valley.isWater(x, z) || valley.coverAt(x, z) < -0.15) continue; // nor in a tilled field
+      if (yards.some((c) => sdPolygon({ x, z }, c) < 0)) continue; // nor in a yard
       const n = valley.normalAt(x, z), b = valley.biomeAt(x, z);
       site.b = b; site.slope = Math.acos(Math.min(1, n.y)) * RAD2DEG; site.moisture = valley.moistureAt(x, z);
       site.waterDepth = valley.waterDepthAt(x, z); site.wet = false;
-      site.edge = 4 * b.forest * (1 - b.forest); site.northness = -n.z;
+      site.edge = 4 * b.forest * (1 - b.forest); site.northness = -n.z; site.height = valley.heightAt(x, z);
       if (roll >= rule.suit(site)) continue;
 
       const yaw = rng() * Math.PI * 2, scale = 0.85 + 0.3 * rng();
@@ -93,8 +96,8 @@ export function scatterTile(valley: Valley, tx: number, tz: number, seed: number
 }
 
 /** Every tile (`TILES` x `TILES`, row-major `tz * TILES + tx`). */
-export function scatterAll(valley: Valley, seed: number): TileData[] {
+export function scatterAll(valley: Valley, seed: number, clear: Pt[][] = []): TileData[] {
   const out: TileData[] = [];
-  for (let tz = 0; tz < TILES; tz++) for (let tx = 0; tx < TILES; tx++) out.push(scatterTile(valley, tx, tz, seed));
+  for (let tz = 0; tz < TILES; tz++) for (let tx = 0; tx < TILES; tx++) out.push(scatterTile(valley, tx, tz, seed, clear));
   return out;
 }
