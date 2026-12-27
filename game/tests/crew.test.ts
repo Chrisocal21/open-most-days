@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Farmhand, HOME, PARK, drivePath, walkTo } from '../src/farm/farmhand';
-import { BASKET, CROP_IDS, MOST_BEDS, dig, newGarden, none, pass, total, type CropId, type Garden } from '../src/farm/garden';
-import { JOBS, PATCH, STRIPS, needs, report, stripBeds } from '../src/farm/needs';
+import { BASKET, BY_HAND, CROP_IDS, MOST_BEDS, dig, newGarden, none, pass, total, type CropId, type Garden } from '../src/farm/garden';
+import { FIELD_BEDS, HEADS, STRIPS, stripBeds, stripOf } from '../src/farm/field';
+import { JOBS, PATCH, needs, report } from '../src/farm/needs';
+import { placeBox } from '../src/farm/planters';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 import { BETWEEN, OUT, PRICE, STORE, collect, newStand, onCounter, sell, sellWhileAway, stock, stored } from '../src/farm/stand';
 import { FARMYARD, pushOutOf } from '../src/world/farmyard';
@@ -84,26 +86,46 @@ describe('the farmhand', () => {
     expect(needs(g).dry.length).toBe(PATCH.length);
     expect(report(g).water).toEqual({ text: '12 plants dry', wants: true });
   });
-  it('plows the field with the tractor, parks it, and then keeps up with the bigger farm', () => {
-    const g = newGarden(), h = new Farmhand(g, () => {});
+  it('plows the whole field, parks, seeds it with the seeder, and the sprinklers grow it to the last bed', () => {
+    const g = newGarden(), h = new Farmhand(g, () => {}); let seeded = 0;
+    for (const z of [-120, -118, -113, -111, -106, -104]) for (let x = -270; x <= -261; x++) dig(g, x, z); // the beds an older farm already has
     all(g, 'plow');
-    let drove = 0;
-    play(g, h, 3, () => { if (h.tractor.driving) drove++; });
-    expect(drove).toBeGreaterThan(200);
+    play(g, h, 6);
     for (const z of STRIPS) for (const s of stripBeds(z)) expect(g.beds.has(`${s.x},${s.z}`)).toBe(true);
     expect(h.tractor).toMatchObject({ ...PARK, driving: false });
-    all(g, 'plant', 'corn', 'water', 'pick', 'stand');
-    play(g, h, 8);
-    expect([...g.beds.values()].every((b) => b.plant?.crop === 'corn')).toBe(true);
-    play(g, h, 14);
-    const n = needs(g);
-    expect(n.planted + n.empty.corn.length).toBe(STRIPS.length * 20); // some are picked clean and waiting for seed
-    expect(n.planted).toBeGreaterThan(40);
-    expect(n.ripe.length).toBeGreaterThan(10);
-    expect(n.dry.length).toBeLessThan(15);
-  }, 30_000);
+    expect(needs(g)).toMatchObject({ strips: [], drill: [], blocked: 0 });
+    all(g, 'corn', 'potato');
+    play(g, h, 6, () => { if (h.tractor.seeding) seeded++; });
+    expect(seeded).toBeGreaterThan(200);
+    const field = [...g.beds.values()].filter((b) => stripOf(b) >= 0);
+    expect(field.length).toBe(FIELD_BEDS);
+    expect(field.every((b) => b.plant?.crop === (stripOf(b) % 2 ? 'potato' : 'corn'))).toBe(true);
+    play(g, h, 3); // nobody carries a can: the water job is off
+    expect(field.every((b) => b.wet > 0.5)).toBe(true); expect(needs(g).dry.filter((b) => stripOf(b) >= 0)).toEqual([]);
+    const was = field.map((b) => b.plant!.grown); pass(g, 0.5);
+    for (let i = 0; i < 30; i++) pass(g, 0.5);
+    field.forEach((b, i) => expect(b.plant!.grown - was[i]).toBeCloseTo(15.5)); // not an hour lost to dry soil
+    expect(needs(g).ripe.length).toBeGreaterThan(FIELD_BEDS * 0.9);
+    all(g, 'plant', 'dig', 'pick');
+    h.update(0.05); expect(h.tractor.driving).toBe(false); // nothing left for the tractor
+  }, 60_000);
+  it('leaves a strip alone while a planter stands in it, and says so', () => {
+    const g = newGarden(), h = new Farmhand(g, () => {});
+    expect(placeBox(g, -250, STRIPS[2])).toBe(true);
+    all(g, 'plow', 'corn');
+    expect(needs(g).strips).toEqual(STRIPS.filter((_, i) => i !== 2)); expect(report(g).plow.text).toContain('A planter is in the way of 1');
+    play(g, h, 13);
+    expect([...g.beds.values()].filter((b) => stripOf(b) === 2).length).toBe(1);
+    expect(needs(g)).toMatchObject({ strips: [], drill: [] });
+  }, 60_000);
+  it('saves and loads the whole field', () => {
+    const g = newGarden(); for (const z of STRIPS) for (const s of stripBeds(z)) dig(g, s.x, s.z);
+    for (let i = 0; i < BY_HAND; i++) expect(dig(g, i, 500)).toBe(true);
+    expect(dig(g, 0, 501)).toBe(false); expect(g.beds.size).toBe(MOST_BEDS);
+    expect(unpack(JSON.parse(JSON.stringify(pack(g, new Date())))).beds).toEqual(g.beds);
+  });
   it('brings in a whole corn harvest: every ear and dollar adds up, and the beds are sown again', () => {
-    const g = newGarden(), beds = stripBeds(STRIPS[0]).slice(0, 8); let picked = 0, sown = 0;
+    const g = newGarden(), beds = stripBeds(STRIPS[2]).slice(0, 8); let picked = 0, sown = 0;
     const h = new Farmhand(g, (d) => { if (d.what === 'picked') picked += d.n!; if (d.what === 'planted') sown++; });
     for (const b of beds) dig(g, b.x, b.z);
     all(g, 'corn', 'water', 'pick', 'stand');
@@ -113,9 +135,9 @@ describe('the farmhand', () => {
     expect(picked * PRICE.corn).toBe((g.stand.shelf.corn + g.hand.load.corn) * PRICE.corn + g.stand.box + g.stand.cash);
     expect(g.stand.shelf.tomato).toBe(0);
   }, 30_000);
-  it('has room for every crop at once: a row each in the field, side by side in the garden, and all of them reach the stand', () => {
+  it('has room for every crop at once: a strip each in the field, side by side in the garden, and all of them reach the stand', () => {
     const g = newGarden(), seen = new Set<CropId>(), h = new Farmhand(g, (d) => { if (d.what === 'planted') seen.add(d.bed!.plant!.crop); });
-    for (const z of STRIPS) for (const b of stripBeds(z).filter((q) => q.x < -267)) dig(g, b.x, b.z);
+    for (const z of STRIPS.slice(0, 4)) for (const b of stripBeds(z).filter((q) => q.x < -271)) dig(g, b.x, b.z);
     all(g, 'dig', 'plant', 'lettuce', 'strawberry', 'corn', 'carrot', 'potato', 'onion', 'water', 'pick', 'stand');
     const sold = new Set<CropId>();
     play(g, h, 40, () => { for (const c of CROP_IDS) if (g.stand.shelf[c]) sold.add(c); });
@@ -124,7 +146,7 @@ describe('the farmhand', () => {
   it('shares the field between the crops that are on, a strip each, and brings in every carrot and potato', () => {
     const g = newGarden(); let picked = 0;
     const h = new Farmhand(g, (d) => { if (d.what === 'picked') picked += d.n!; });
-    for (const z of STRIPS) for (const b of stripBeds(z).slice(0, 4)) dig(g, b.x, b.z);
+    for (const z of STRIPS.slice(0, 3)) for (const b of stripBeds(z).slice(0, 4)) dig(g, b.x, b.z);
     expect([needs(g).empty.corn.length, report(g).carrot.wants]).toEqual([12, true]);
     all(g, 'corn'); expect(needs(g).empty.corn.length).toBe(12); expect(report(g).carrot).toEqual({ text: 'Turn on to give it a share of the field', wants: false });
     all(g, 'carrot', 'potato', 'water', 'pick', 'stand');
@@ -144,23 +166,25 @@ describe('the farmhand', () => {
     play(g, h, 14);
     expect(total(g.hand.load)).toBe(0);
   });
-  it('stops at the most beds a garden can have', () => {
+  it('stops at the most beds you can dig, and the field still has room', () => {
     const g = newGarden(), h = new Farmhand(g, () => {});
     for (let i = 0; i < MOST_BEDS; i++) dig(g, i, 500);
-    all(g, 'plow', 'dig');
+    all(g, 'dig');
     play(g, h, 0.5);
-    expect(g.beds.size).toBe(MOST_BEDS);
-    expect(h.tractor.driving).toBe(false);
+    expect(g.beds.size).toBe(BY_HAND);
+    expect(needs(g).strips).toEqual(STRIPS); // the field keeps its own room
   });
   it('never walks or drives through a building', () => {
     const ways = [walkTo(HOME, { x: -170, z: -1.5 }), walkTo({ x: -170, z: -1.5 }, { x: -223, z: -109 })];
     let at = HOME;
     for (const w of ways) for (const p of w) { for (let k = 0; k <= 1; k += 0.02) for (const b of FARMYARD) expect(pushOutOf(b, at.x + (p.x - at.x) * k, at.z + (p.z - at.z) * k, 0.3)).toBeNull(); at = p; }
-    for (const strips of [STRIPS, STRIPS.slice(1), STRIPS.slice(2)]) {
+    for (const strips of [STRIPS, STRIPS.slice(1), STRIPS.slice(2), [STRIPS[1], STRIPS[5]], [STRIPS[3], STRIPS[4], STRIPS[5], STRIPS[6]], ...STRIPS.map((z) => [z])]) {
       const path = drivePath(strips);
       for (const [i, p] of path.entries()) {
-        expect(p.x).toBeGreaterThan(-285); expect(p.x).toBeLessThan(-226); expect(p.z).toBeGreaterThan(-150); expect(p.z).toBeLessThan(-84);
+        expect(p.x).toBeGreaterThan(-285); expect(p.x).toBeLessThan(p.z > -120 ? -228 : -215); expect(p.z).toBeGreaterThan(-150); expect(p.z).toBeLessThan(-84);
         if (i) expect(Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z)).toBeLessThan(0.6);
+        for (const b of FARMYARD) expect(pushOutOf(b, p.x, p.z, 1.6)).toBeNull();
+        for (const d of HEADS) expect(Math.hypot(p.x - d.x, p.z - d.z)).toBeGreaterThan(2);
       }
     }
   });

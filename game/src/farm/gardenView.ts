@@ -4,20 +4,22 @@
  */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Node,
+  MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RepeatWrapping, Sphere, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Node,
 } from 'three/webgpu';
 import { attribute, cameraViewMatrix, clamp, cos, exp, float, max, mix, mx_noise_float, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { createCornView, type Loose } from './cornView';
 import { createGreensView } from './greensView';
 import { createRootView } from './rootView';
 import { SOIL, createPlanterView } from './planterView';
+import { FIELDS } from '../world/plan';
+import { createSprinklerView } from './sprinklerView';
 import { MOST_BEDS, SPOTS, bedKey, middleOf, ripeness, sizeOf, type Bed, type Garden } from './garden';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 /** How high a bed stands over the ploughed soil (m). */
 export const MOUND = 0.1;
 /** Plants nearer than this get their full shape; tomatoes are drawn at all only this near (m). */
-const FULL = 5, FRUIT_FAR = 34, FRUIT_NEAR = 3.5, FRUITS = 1600, CLOSE_FRUITS = 160, BITS = 220;
+const FULL = 5, CRUMBLY = 8, FRUIT_FAR = 34, FRUIT_NEAR = 3.5, FRUITS = 1600, CLOSE_FRUITS = 160, BITS = 220;
 
 type Shape = { verts: number; tris: number; pos: number; nor: number; col: number; index: number };
 type Stage = { growth: number; bloom: boolean; variant: number; top: number; spots: number[][]; lods: Shape[] };
@@ -78,9 +80,11 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   object.name = 'garden';
 
   // ---------- beds ----------
-  const grid = new PlaneGeometry(1, 1, 18, 18).rotateX(-Math.PI / 2), beds = new InstancedBufferGeometry();
-  beds.setAttribute('position', grid.getAttribute('position')); beds.setIndex(grid.getIndex()); beds.instanceCount = 0;
-  const bedAt = stream(beds, 'at', MOST_BEDS), at = attribute('at', 'vec4') as V4; // middle of the bed; how wet
+  const mounds = [18, 6].map((n) => { // near ones crumbly, far ones plain
+    const grid = new PlaneGeometry(1, 1, n, n).rotateX(-Math.PI / 2), g = new InstancedBufferGeometry();
+    g.setAttribute('position', grid.getAttribute('position')); g.setIndex(grid.getIndex()); g.instanceCount = 0;
+    return { g, at: stream(g, 'at', MOST_BEDS), n: 0 };
+  }), at = attribute('at', 'vec4') as V4; // middle of the bed; how wet
   const soilMat = new MeshStandardNodeMaterial({ metalness: 0 });
   const heap = (q: Node<'vec2'>) => { // a raked mound: crumbly on top, spilling a little at the sides
     const w = q.add(at.xz), rough = mx_noise_float(vec3(w.mul(5.5), 0)).mul(0.6).add(mx_noise_float(vec3(w.mul(17), 3)).mul(0.4)), edge = max(q.x.abs(), q.y.abs().mul(1.04)).add(rough.mul(0.035));
@@ -95,7 +99,7 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   soilMat.colorNode = vec4(crumbs.mul(vec3(1.04, 0.86, 0.72)).mul(mix(1.4, 0.36, damp)).mul(smoothstep(-0.05, 0.09, lift).mul(0.55).add(0.5)), 1);
   soilMat.roughnessNode = mix(0.98, 0.78, damp);
   soilMat.normalNode = cameraViewMatrix.mul(vec4(slope.normalize().add(vec3(tilt.x, 0, tilt.y.negate()).mul(0.55)).normalize(), 0)).xyz.normalize();
-  const bedMesh = new Mesh(beds, soilMat);
+  const bedMeshes = mounds.map((m) => new Mesh(m.g, soilMat));
 
   // ---------- plants ----------
   /** How far a point `y` up a plant rooted at (x, z) leans: the breeze, and a rustle that starts at `hit`. */
@@ -169,21 +173,28 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   const launch = (kind: 0 | 1, p: Vector3, v: Vector3, life: number, size: number) => { const s = bits[kind], b = s.list[s.next++ % BITS]; b.p.copy(p); b.v.copy(v); b.life = life; b.size = size; };
   const m4 = new Matrix4(), spinQ = new Quaternion(), scale = new Vector3(), up = new Vector3(0, 1, 0), dir = new Vector3();
 
-  const all = [bedMesh, stakes, ...plants.map((p) => p.m), ...corn.meshes, ...roots.meshes, ...greens.meshes, ...fruits.map((f) => f.m), ...planters.meshes, outline, crumb, bead];
-  for (const m of all) { m.frustumCulled = false; m.receiveShadow = m !== outline; object.add(m); }
+  const sprinklers = createSprinklerView(heightAt);
+  const all = [...bedMeshes, ...sprinklers.meshes, stakes, ...plants.map((p) => p.m), ...corn.meshes, ...roots.meshes, ...greens.meshes, ...fruits.map((f) => f.m), ...planters.meshes, outline, crumb, bead];
+  // every plant's place is worked out in the shader, so say where they can be: anywhere on the garden's soil. Out of view, none of it is drawn
+  const soils = FIELDS.filter((f) => f.crop === 'garden'), x0 = Math.min(...soils.map((f) => f.x0)), x1 = Math.max(...soils.map((f) => f.x1)), z0 = Math.min(...soils.map((f) => f.z0)), z1 = Math.max(...soils.map((f) => f.z1));
+  const whole = new Sphere(new Vector3((x0 + x1) / 2, heightAt((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 8), planted = new Set<Mesh>(all.filter((m) => m !== outline && m.geometry instanceof InstancedBufferGeometry && !(m instanceof InstancedMesh)));
+  for (const m of planted) m.geometry.boundingSphere = whole;
+  for (const m of all) { m.frustumCulled = planted.has(m); m.receiveShadow = m !== outline; object.add(m); }
   const shaken = new Map<Bed, number>(), hanging: Hanging[] = [], eye = new Vector3(Infinity, 0, 0);
   let clock = 0, wait = 0, dirty = true, warming = false, aimed: Hanging | null = null;
 
   const foot = (b: Bed) => { let h = heights.get(b); if (h === undefined) { const m = middleOf(b); h = heightAt(m.x, m.z); heights.set(b, h); } return h; };
   const redraw = () => {
-    let n = 0, posts = 0;
+    let posts = 0;
+    for (const m of mounds) m.n = 0;
     for (const p of plants) p.g.instanceCount = 0;
     for (const f of fruits) f.n = 0;
     corn.begin(); roots.begin(); greens.begin();
     hanging.length = 0;
     for (const b of garden.beds.values()) {
       const m = middleOf(b), y = foot(b) + (b.box ? SOIL : 0), away = Math.hypot(m.x - eye.x, m.z - eye.z), p = b.plant;
-      bedAt.setXYZW(n++, m.x, y, m.z, b.wet);
+      const mound = mounds[Number(away > CRUMBLY)];
+      mound.at.setXYZW(mound.n++, m.x, y, m.z, b.wet);
       if (!p) continue;
       const root = y + MOUND - 0.015, size = sizeOf(p), turn = hash(b.x, b.z) * 6.283, hit = shaken.get(b) ?? -99, big = 0.88 + 0.2 * hash(b.x, b.z, 1);
       if (p.crop === 'corn') { corn.add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }
@@ -209,11 +220,12 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     }
     corn.end(); roots.end(); greens.end();
     planters.draw(garden, (s) => { const m = middleOf(s); return heightAt(m.x, m.z); });
-    beds.instanceCount = n; stake.instanceCount = posts;
-    flush(bedAt, n); flush(stakeAt, posts);
+    stake.instanceCount = posts; flush(stakeAt, posts);
+    mounds.forEach((m, i) => { m.g.instanceCount = m.n; flush(m.at, m.n); bedMeshes[i].visible = m.n > 0; });
+    sprinklers.place(garden);
     for (const p of plants) { flush(p.a, p.g.instanceCount); flush(p.b, p.g.instanceCount); p.m.visible = p.g.instanceCount > 0; }
     for (const f of fruits) { f.g.instanceCount = f.n; flush(f.a, f.n); flush(f.b, f.n); flush(f.c, f.n); f.m.visible = f.n > 0; }
-    bedMesh.visible = n > 0; stakes.visible = posts > 0;
+    stakes.visible = posts > 0;
   };
 
   return {
@@ -243,8 +255,10 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     },
     update(dt, camera) {
       clock += dt; time.value = clock; wait -= dt;
-      if (dirty || wait <= 0 || eye.distanceToSquared(camera.position) > 0.36) {
-        eye.copy(camera.position); dirty = false; wait = 0.5;
+      sprinklers.update(dt, garden, camera);
+      const off = Math.max(0, whole.center.distanceTo(camera.position) - whole.radius), step = 0.6 + off * 0.08; // from far away nothing changes much
+      if ((dirty && (off < 40 || wait < 0.4)) || wait <= 0 || eye.distanceToSquared(camera.position) > step * step) {
+        eye.copy(camera.position); dirty = false; wait = off < 40 ? 0.5 : 2;
         redraw();
       }
       for (const [i, s] of bits.entries()) {
@@ -262,7 +276,7 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     },
     ready(on) {
       warming = on;
-      for (const m of all) { m.visible = on; if (on) { if (m instanceof InstancedMesh) m.count = Math.max(1, m.count); else if (m.geometry instanceof InstancedBufferGeometry) m.geometry.instanceCount = Math.max(1, m.geometry.instanceCount as number); } } // nothing to draw would mean nothing gets ready
+      for (const m of all) { m.frustumCulled = !on && planted.has(m); m.visible = on; if (on) { if (m instanceof InstancedMesh) m.count = Math.max(1, m.count); else if (m.geometry instanceof InstancedBufferGeometry) m.geometry.instanceCount = Math.max(1, m.geometry.instanceCount as number); } } // nothing to draw would mean nothing gets ready
       if (!on) dirty = true;
     },
   };

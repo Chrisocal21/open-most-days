@@ -2,7 +2,7 @@
  * Planter boxes that hook together, with nothing about how they look. A planter is a bed in a box, one square metre. Planters side by side
  * are hooked up, and one barrel anywhere in the row waters them all and picks what is ripe into its crate.
  */
-import { BASKET, CROPS, CROP_IDS, GONE, MOST_BEDS, bedKey, none, total, type Bed, type Garden, type Goods, type Plant } from './garden';
+import { BASKET, CROPS, CROP_IDS, GONE, bedKey, noRoom, none, total, type Bed, type Garden, type Goods, type Plant } from './garden';
 
 /** A water barrel with a crate in front, on its own square. */
 export type Barrel = { x: number; z: number; crate: Goods };
@@ -31,7 +31,7 @@ export function hookups(g: Garden): Map<Bed, Barrel> {
 /** Set a planter down on open soil, or over an empty bed. */
 export function placeBox(g: Garden, x: number, z: number): boolean {
   const k = bedKey(x, z), b = g.beds.get(k);
-  if (g.barrels.has(k) || b?.box || b?.plant || boxes(g) >= MOST_BOXES || (!b && g.beds.size >= MOST_BEDS)) return false;
+  if (g.barrels.has(k) || b?.box || b?.plant || boxes(g) >= MOST_BOXES || (!b && noRoom(g, x, z))) return false;
   g.beds.set(k, { x, z, wet: b?.wet ?? 0, plant: null, box: true });
   return true;
 }

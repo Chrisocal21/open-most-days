@@ -1,7 +1,7 @@
 import { placeBarrel, placeBox } from '../src/farm/planters';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { BASKET, DRY_HOURS, MOST_BEDS, POUR_SECONDS, SPOTS, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, ripeness, sizeOf, squareAt, water, type Garden } from '../src/farm/garden';
+import { BASKET, DRY_HOURS, BY_HAND, POUR_SECONDS, SPOTS, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, ripeness, sizeOf, squareAt, water, type Garden } from '../src/farm/garden';
 import { VERSION, loadFarm, pack, saveFarm, unpack, type SaveFile } from '../src/farm/save';
 
 const start = (): Garden => { const g = newGarden(); dig(g, 3, -4); plant(g, 3, -4, 'tomato'); return g; };
@@ -17,8 +17,8 @@ describe('the garden', () => {
     expect(dig(g, 0, 0)).toBe(false);
     expect(plant(g, 0, 0, 'tomato')).toBe(true);
     expect(plant(g, 0, 0, 'tomato')).toBe(false);
-    for (let i = 1; i < MOST_BEDS + 5; i++) dig(g, i, 0);
-    expect(g.beds.size).toBe(MOST_BEDS);
+    for (let i = 1; i < BY_HAND + 5; i++) dig(g, i, 0);
+    expect(g.beds.size).toBe(BY_HAND);
   });
   it('finds the square you point at', () => {
     for (const q of [{ x: -240, z: -121 }, { x: 0, z: 0 }]) { const m = middleOf(q); for (const [dx, dz] of [[0, 0], [0.49, 0.49], [-0.49, -0.49]]) expect(squareAt(m.x + dx, m.z + dz)).toEqual(q); }

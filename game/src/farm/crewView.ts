@@ -1,13 +1,13 @@
 /**
  * Draws the farmhand, his tools, the tractor and plow. No rules in here.
- * The farmhand, tractor and plow are Chris's own models, made with Meshy, put together by tools/farmhand.
+ * The farmhand, tractor and plow are Chris's own models, made with Meshy, put together by tools/farmhand. The seeder is from vehicles/improved, made by Codex.
  */
 import { AnimationMixer, Box3, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Sphere, Vector3, type AnimationAction, type BufferGeometry, type Camera, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Loose } from './cornView';
 import { total, type Goods } from './garden';
-import { RUN, TOW, WALK, type Farmhand, type Move } from './farmhand';
+import { RUN, SEEDER, TOW, WALK, type Farmhand, type Move } from './farmhand';
 import { BERRY, CARROT, HEAD, HEADED, createHoe, layCobs, pileUp, tomatoSkin } from './held';
 import type { Person } from './hunterView';
 
@@ -22,7 +22,7 @@ export type CrewView = { object: Group; /** Another body just like his, for the 
 
 export async function createCrewView(heightAt: (x: number, z: number) => number, fruit: BufferGeometry, loose: Loose): Promise<CrewView> {
   const loader = new GLTFLoader(), load = (f: string) => loader.loadAsync(`${BASE}${f}.glb`);
-  const [man, machine, canFile, basketFile] = await Promise.all([load('farmhand/farmhand'), load('farmhand/tractor'), load('garden/watering-can'), load('garden/basket')]);
+  const [man, machine, drill, canFile, basketFile] = await Promise.all([load('farmhand/farmhand'), load('farmhand/tractor'), load('farmhand/seeder'), load('garden/watering-can'), load('garden/basket')]);
   const object = new Group(), body = new Group(), size = new Box3().setFromObject(man.scene), scale = TALL / (size.max.y - size.min.y);
   object.name = 'crew';
   const matte = (o: Object3D, rough: number) => o.traverse((c) => {
@@ -64,6 +64,11 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
   const tractor = new Group(), part = (n: string) => { const o = machine.scene.getObjectByName(n); if (!o) throw new Error(`tractor.glb has no ${n}`); return o; };
   const wheels = [['rearL', 0.875], ['rearR', 0.875], ['frontL', 0.655], ['frontR', 0.655]].map(([n, r]) => ({ o: part(n as string), r: r as number })), plow = part('plow'), chassis = part('body');
   tractor.add(chassis, ...wheels.map((w) => w.o), plow);
+  // the seeder keeps its own colours, and its wheels and discs roll
+  const seeder = drill.scene, rolls: { o: Object3D; r: number }[] = [];
+  seeder.traverse((o) => { if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true; if (/^wheel_(left|right)$/.test(o.name)) rolls.push({ o, r: 0.44 }); else if (/^disc_\d+$/.test(o.name)) rolls.push({ o, r: 0.2 }); });
+  if (rolls.length !== 12) throw new Error(`seeder.glb has ${rolls.length} wheels and discs, not 12`);
+  tractor.add(seeder);
   object.add(tractor);
 
   const inv = new Quaternion(), turn = new Quaternion(), a = v(0, 0, 0), b = v(0, 0, 0), c = v(0, 0, 0);
@@ -91,9 +96,10 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
         tractor.position.set(t.x, (front * 0.87 + rear * 1.56) / 2.43, t.z);
         tractor.rotation.set(Math.atan2(rear - front, 2.43), t.yaw, 0, 'YXZ');
         const went = Math.hypot(t.x - lastX, t.z - lastZ);
-        if (went < 2) for (const w of wheels) w.o.rotation.x += went / w.r;
+        if (went < 2) for (const w of t.seeding ? [...wheels, ...rolls] : wheels) w.o.rotation.x += went / w.r;
         lastX = t.x; lastZ = t.z;
-        plow.position.set(0, 0.42 - t.down * 0.62, -TOW);
+        plow.visible = !t.seeding; seeder.visible = t.seeding;
+        if (seeder.visible) seeder.position.set(0, 0.06 - t.down * 0.08, -SEEDER); else plow.position.set(0, 0.42 - t.down * 0.62, -TOW);
       }
       const away = Math.hypot(hand.x - camera.position.x, hand.z - camera.position.z);
       body.visible = !t.driving && away < SEEN;
@@ -121,7 +127,7 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
     },
     ready(on) {
       object.traverse((o) => { if ((o as Mesh).isMesh) o.frustumCulled = !on; });
-      for (const o of [body, tractor, carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
+      for (const o of [body, tractor, plow, seeder, carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
       if (on) { carried.count = spuds.count = bulbs.count = berries.count = heads.count = ears.count = roots.count = 1; mesh.castShadow = true; }
     },
   };

@@ -22,6 +22,7 @@ import { clearFarm, pack, rawFarm } from './farm/save';
 import { Watch, firstPick, readChoice, readPick, type Pick } from './graphics/auto';
 import { chip as findChip, chipName, probe } from './graphics/probe';
 import { readComputer, readFiles } from './report/computer';
+import { createIntro } from './intro/intro';
 import { LENGTH, SHOTS, STARTS, filmAt } from './report/film';
 import { Recorder, summarize } from './report/recorder';
 import { fileName, write, type Report } from './report/report';
@@ -59,6 +60,7 @@ const doing = (what: string) => {
 };
 
 const asked = new URLSearchParams(location.search).get('tier'), forced = asked === 'low' || asked === 'medium' || asked === 'high' ? asked : null;
+const intro = createIntro(!!forced); // the trailer plays while everything below loads
 const choice = forced ?? readChoice(stored('omd.graphics', 'auto'));
 // works even while loading, so a quality that is too much can always be changed back
 const quality = $<HTMLSelectElement>('graphics');
@@ -177,7 +179,7 @@ async function main() {
   const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: known.chip });
   const watch = choice === 'auto' && known.pick ? new Watch(known.pick, WORLD_QUALITY[tier].minScale) : null;
   const settle = (pick: Pick) => {
-    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up && !map.open && !help.open;
+    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !intro.open && !settings.open && !show.up && !map.open && !help.open;
     known.pick = pick;
     remember('omd.autoGraphics', pick);
     event(`automatic graphics: ${pick.tier} next time (${pick.why})`);
@@ -322,7 +324,7 @@ async function main() {
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
-    last = now;
+    last = now; if (intro.open) return; // nobody can see the game under the trailer, and drawing it made the video stop
     if (film) {
       film.rec.start(real);
       if (film.shot >= 0) film.t += Math.min(1, real / 1000); // a trip to another tab is not part of the film
@@ -390,6 +392,7 @@ async function main() {
   cover.classList.add('ready');
   doing('');
   say.textContent = 'Click to walk';
+  intro.ready();
   if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, hunting, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
@@ -399,6 +402,7 @@ async function main() {
 
 function fail(e: Error) {
   console.error(e);
+  intro.close();
   known.stopped = `${e.message} (while: ${step.what || 'playing'})`;
   document.body.classList.remove('filming');
   $('crash-report').hidden = false;

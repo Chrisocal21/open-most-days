@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 39 | 28% |
-| Still to do | 97 | 71% |
-| **All** | **137** | `▒▒▒░░░░░░░` |
+| Built or partly built, waiting for you to look | 41 | 30% |
+| Still to do | 96 | 70% |
+| **All** | **138** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
 
@@ -37,7 +37,9 @@ Say yes to one and its tasks get ticked.
 | 10 | **The smokehouse:** jerky, bacon, smoked cuts and fish, and Gus | 9.14 |
 | 11 | **The bear and bear suit.** The knockdown stays. | 9.12 |
 | 12 | **Slower crops, and the time button:** pause, half, 1x, 2x, 5x, 15x | 16.8 |
-| 13 | **The world:** the land, buildings, highway, track, town, 3D map, Utah mountains, and the F9 film | 0.7 to 0.9, 2.1 to 2.3, 2.5, 2.8, 2.11, 2.12 |
+| 13 | **The whole field:** the tractor plows and seeds all of it, and sprinklers water it | 16.9 |
+| 14 | **The world:** the land, buildings, highway, track, town, 3D map, Utah mountains, and the F9 film | 0.7 to 0.9, 2.1 to 2.3, 2.5, 2.8, 2.11, 2.12 |
+| 15 | **The trailer:** a funny video that plays before the title and can be shared | 15.6 |
 
 ## Next, in Chris's order
 
@@ -45,14 +47,13 @@ One at a time. Stop after each so he can look.
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The whole field** (16.9): the tractor plows and seeds all of it, and sprinklers water it | Next up |
-| 2 | **A harvester, a grain trailer and a grain truck** (16.10) | Simple models are made, in [vehicles](vehicles/README.md). ChatGPT improves them, then they go in the game. |
-| 3 | **Two more farmhands** (16.11) | You hire them on the phone |
-| 4 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
-| 5 | **Someone to fish for you** (8.3) | Plan written. A new hired worker, not the farmhand. Needs a name and a personality. |
-| 6 | **A farm supply store and a car dealer** (Phase 17): start by hand, then buy your own equipment and truck | New idea from Chris, in [the game design](docs/GAME_DESIGN.md). Needs a plan and prices first. |
-| 7 | **A vehicle for each worker** (17.5), bought on their own with money they earn: they drive out to hunt, fish and farm, load up and bring it to the market | Simple models for everyone are made, in [vehicles](vehicles/README.md). ChatGPT improves them first. The farmhand's pickup is improved and waiting for Chris to look. The main dock is about 500 m from the market, so fishing gains most. See [the people](docs/NPC_ROSTER.md) and [the hunter's truck](docs/HUNTING_AND_CARGO.md). |
-| 8 | **Plant houses,** supply drops and hydroponics (Phase 7) | Not planned yet |
+| 1 | **A harvester, a grain trailer and a grain truck** (16.10) | Next up. The improved models are in [vehicles/improved](vehicles/improved/), waiting for Chris to look. The field grows far more than one man can pick by hand. |
+| 2 | **Two more farmhands** (16.11) | You hire them on the phone |
+| 3 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
+| 4 | **Someone to fish for you** (8.3) | Plan written. A new hired worker, not the farmhand. Needs a name and a personality. |
+| 5 | **A farm supply store and a car dealer** (Phase 17): start by hand, then buy your own equipment and truck | New idea from Chris, in [the game design](docs/GAME_DESIGN.md). Needs a plan and prices first. |
+| 6 | **A vehicle for each worker** (17.5), bought on their own with money they earn: they drive out to hunt, fish and farm, load up and bring it to the market | Simple models for everyone are made, in [vehicles](vehicles/README.md). ChatGPT improves them first. All fifteen are improved. The farmhand's is approved. The main dock is about 500 m from the market, so fishing gains most. See [the people](docs/NPC_ROSTER.md) and [the hunter's truck](docs/HUNTING_AND_CARGO.md). |
+| 7 | **Plant houses,** supply drops and hydroponics (Phase 7) | Not planned yet |
 
 ## Later: ideas written up, not in the order yet
 
@@ -89,7 +90,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 9 | 5 | 64% |
-| Now | 16. The farmhand and the fields | `▒▒▒▒▒░░░░░` | 0 | 6 | 6 | 50% |
+| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
@@ -97,7 +98,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
-| Later | 15. The look and the sound | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
+| Later | 15. The look and the sound | `▒▒░░░░░░░░` | 0 | 1 | 5 | 17% |
 | On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |

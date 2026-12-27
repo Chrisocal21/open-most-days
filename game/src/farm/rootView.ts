@@ -3,12 +3,12 @@
  * Chris's own models from Least Concern, made with Meshy, put together by tools/garden/roots.mjs. The garden's leaf material does the wind and the light.
  */
 import type { Material, Vector3 } from 'three/webgpu';
-import { finish, openPieces, put, type Part } from './cornView';
+import { KEEP, finish, openPieces, put, type Part } from './cornView';
 import { CARROTS, GONE, MOST_BEDS, POTATO_PLANTS, TUBERS, ripeness, sizeOf, type Bed, type Plant } from './garden';
 import { MOUND, hash, type Hanging } from './gardenView';
 
-/** Plants nearer than this get their full shape; what is in the ground is drawn only this near (m). */
-const FULL = 5, SEEN = 30;
+/** Plants nearer than this get their full shape; what is in the ground is drawn only this near, and past the last they get a few big leaves (m). */
+const FULL = 5, SEEN = 14, FEW = 10;
 /** Full-grown size, of the models as they come. */
 const CARROT = 0.78, POTATO = 1.05;
 
@@ -16,7 +16,7 @@ const CARROT = 0.78, POTATO = 1.05;
 export const dip = (x: number, z: number) => { const t = Math.min(1, Math.max(0, (0.5 - Math.max(Math.abs(x), Math.abs(z))) / 0.3)); return MOUND * (1 - t * t * (3 - 2 * t)); };
 
 export async function createRootView(url: string, leaf: Material) {
-  const { part, loose } = await openPieces(url, leaf), pair = (n: string, most: number) => [part(n, true, most), part(`${n}Far`, false, most)];
+  const { part, loose } = await openPieces(url, leaf), pair = (n: string, most: number) => [part(n, true, most), part(`${n}Far`, false, most), part(`${n}Far`, false, most, KEEP.root)];
   const tops = { carrot: pair('carrot', MOST_BEDS * CARROTS), potato: pair('potato', MOST_BEDS * POTATO_PLANTS) }, root = part('carrotRoot', false, MOST_BEDS * CARROTS), tuber = part('tuber', false, MOST_BEDS * POTATO_PLANTS * TUBERS);
   const all: Part[] = [...tops.carrot, ...tops.potato, root, tuber];
   return {
@@ -24,7 +24,7 @@ export async function createRootView(url: string, leaf: Material) {
     begin() { for (const p of all) p.g.instanceCount = 0; },
     /** One bed's plants, the bed's top at height `top`. Those near enough to pull up are added to `hanging`; `lit` is the one under the crosshair. */
     add(b: Bed, p: Plant, mx: number, top: number, mz: number, eye: Vector3, hit: number, lit: Hanging | null, hanging: Hanging[]) {
-      const size = 0.12 + 0.88 * sizeOf(p), away = Math.hypot(mx - eye.x, mz - eye.z), far = Number(away > FULL), carrots = p.crop === 'carrot';
+      const size = 0.12 + 0.88 * sizeOf(p), away = Math.hypot(mx - eye.x, mz - eye.z), far = away > FEW ? 2 : Number(away > FULL), carrots = p.crop === 'carrot';
       /** Something you can pull up, at a place in the bed. */
       const show = (what: Part, spot: number, dx: number, y: number, dz: number, turn: number, s: number, ripe: number, r: number, up: number) => {
         put(what, mx + dx, y, mz + dz, turn, s, -99, Number(lit?.bed === b && lit.spot === spot), 1);

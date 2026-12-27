@@ -20,7 +20,12 @@
       <h1><img src="/assets/title-logo.webp" alt="Open Most Days" width="1200" height="614" /></h1>
       <p id="say">Loading...</p>
       <button id="open-settings" type="button">Settings</button>
+      <button id="play-trailer" type="button">Watch the trailer</button>
       <button id="crash-report" type="button" hidden>Save report</button>
+    </div>
+    <div id="trailer" hidden>
+      <video playsinline preload="none"></video>
+      <div class="row"><button id="trailer-sound" type="button">Turn sound on</button><a href="/assets/trailer.mp4" download="open-most-days-trailer.mp4">Save the video</a><button id="trailer-skip" type="button">Skip</button></div>
     </div>
     <dialog id="phone" aria-label="Your phone"></dialog>
     <dialog id="market" class="panel" aria-labelledby="market-title">

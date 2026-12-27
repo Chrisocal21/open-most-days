@@ -302,20 +302,21 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.3 Town signs, price cards and seed packets
 - [ ] 15.4 Animal, town and ski hill sounds
 - [ ] 15.5 Photo mode
+- [~] 15.6 A funny trailer that plays before the title while the game loads, and is a video file anybody can share. The hunter rides a deer, the fisherman swims after his boat, and a bear gets a neighbor while the farmer goes on selling and the store worker films it. Asked for by Chris, Dec 27. [claude]
 
 ## Phase 16: The farmhand and the fields
 
 Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right after Phase 1.
 
 - [ ] 16.1 Field rules, with tests: plow, sow, grow, harvest, and what each crop earns
-- [~] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor and plow built. No seeder or trailer yet.
-- [~] 16.3 The tractor drives a field row by row, and the field changes behind it. [claude] Built: it plows 60 beds in the garden field.
+- [~] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor, plow and seeder built. No trailer yet.
+- [~] 16.3 The tractor drives a field row by row, and the field changes behind it. [claude] Built: it plows and seeds the whole home field.
 - [~] 16.4 The farmhand: a person who walks out, climbs in and drives. [claude] Built. He digs, plants, waters, picks, carries and drives.
 - [~] 16.5 The job menu: pick a field, a crop and a buyer, then start the job. [claude] Basic menu, now in the phone on J: what the farm needs, and a switch for each job. No choice of field, crop or buyer yet.
 - [~] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives. [claude] Built for the stand, on foot.
 - [ ] 16.7 Review by Codex: money and crops always add up, even after a reload in the middle of a job
 - [~] 16.8 Slower crops, and time you can stop, slow down or speed up without changing how fast anyone works. [claude] Built: `[` and `]`, or the buttons on the phone. Crops and drying take three times as long.
-- [ ] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. Today he only uses three short strips and a small patch.
+- [~] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. [claude] Built: 1,019 beds in eight strips, up from 60. The corner by the barn stays yours. It is still picked by hand until the harvester (16.10).
 - [ ] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy.
 - [ ] 16.11 Two more farmhands to hire, who split the jobs between them
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
@@ -334,3 +335,5 @@ Start by hand, then work up to owning machines. Added by Chris, Dec 27. The idea
 - [ ] 17.6 Farms saved before this keep what they already have, with tests
 
 **Stop and look:** does buying the first truck feel earned?
+
+[codex] Vehicle art review requested by Chris. The Farmhand is approved. The other fourteen exports are ready for review in `vehicles/improved/`.

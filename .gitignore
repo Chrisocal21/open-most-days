@@ -4,3 +4,6 @@ dist/
 
 # Original full-size models, kept on this laptop only. The repo is public.
 /assets-library/
+
+# Finished trailer files to share. The game has its own copy in game/public/assets, and tools/trailer films new ones.
+/trailer/

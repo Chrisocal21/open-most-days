@@ -8,6 +8,7 @@ import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
 import { newSmokehouse, passSmoke, smokeBusy, type Smokehouse } from './smokehouse';
 import { newHand, type Hand } from './needs';
+import { FIELD_BEDS, FLOW, sprinkle, stripOf } from './field';
 import { hookups, selfPick, type Barrel } from './planters';
 import { newClerk, newStand, pace, sell, type Clerk, type Stand } from './stand';
 
@@ -36,8 +37,8 @@ export const DRY_HOURS = 11, POUR_SECONDS = 1.1;
 export const FULL_GROWN = 7.5, FIRST_SET = 7, LAST_SET = 11.5, RIPENING = 5.5;
 /** Damp hours before a picked spot sets a new tomato. */
 export const REST = 1.5;
-/** Tomatoes on one plant, how many the basket holds, and how many beds a garden can have. */
-export const SPOTS = 15, BASKET = 40, MOST_BEDS = 240;
+/** Tomatoes on one plant, how many the basket holds, how many beds you can dig besides the field's, and how many there can be in all. */
+export const SPOTS = 15, BASKET = 40, BY_HAND = 240, MOST_BEDS = BY_HAND + FIELD_BEDS;
 /** Corn stalks in a bed, and ears on a stalk. */
 export const STALKS = 3, EARS = 2;
 /** Carrots in a bed. Potato plants in a bed, and potatoes under each. */
@@ -68,18 +69,26 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse };
+export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), smoke: newSmokehouse() });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), smoke: newSmokehouse(), sprinklers: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
 export const squareAt = (x: number, z: number) => ({ x: Math.floor(x), z: Math.floor(z - RIDGE + 0.5) });
 export const middleOf = (b: { x: number; z: number }) => ({ x: b.x + 0.5, z: b.z + RIDGE });
 
+/** No room for another bed here. The field's own squares are never taken up by beds dug somewhere else. */
+export function noRoom(g: Garden, x: number, z: number): boolean {
+  if (g.beds.size < BY_HAND) return false;
+  if (stripOf({ x, z }) >= 0) return g.beds.size >= MOST_BEDS;
+  let n = 0;
+  for (const b of g.beds.values()) n += Number(stripOf(b) < 0);
+  return n >= BY_HAND;
+}
 export function dig(g: Garden, x: number, z: number): boolean {
   const k = bedKey(x, z);
-  if (g.beds.has(k) || g.barrels.has(k) || g.beds.size >= MOST_BEDS) return false;
+  if (g.beds.has(k) || g.barrels.has(k) || noRoom(g, x, z)) return false;
   g.beds.set(k, { x, z, wet: 0, plant: null });
   return true;
 }
@@ -114,10 +123,11 @@ export function pass(g: Garden, hours: number, growing = hours): void {
   passButcher(g, hours);
   passSmoke(g, hours);
   cook(g, hours);
-  const hooked = hookups(g);
+  sprinkle(g);
+  const hooked = hookups(g), on = g.sprinklers.some(Boolean);
   for (const b of g.beds.values()) {
-    const barrel = hooked.get(b), damp = barrel ? growing : Math.min(growing, b.wet * DRY_HOURS);
-    b.wet = barrel ? 1 : Math.max(0, b.wet - growing / DRY_HOURS);
+    const barrel = hooked.get(b), rain = on && !b.box && !!g.sprinklers[stripOf(b)], damp = barrel || rain ? growing : Math.min(growing, b.wet * DRY_HOURS);
+    b.wet = barrel ? 1 : rain ? Math.min(1, b.wet + growing * FLOW) : Math.max(0, b.wet - growing / DRY_HOURS);
     if (b.plant) { b.plant.grown += damp; if (barrel) { selfPick(b.plant, barrel.crate, growing); if (b.plant.set.every((s) => s >= GONE)) b.plant = null; } }
   }
 }

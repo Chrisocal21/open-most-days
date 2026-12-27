@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Farmhand, PARK, onTrack } from '../src/farm/farmhand';
 import { BASKET, bedKey, dig, newGarden, pass, pick, plant, ripeCount, total, water, type Garden } from '../src/farm/garden';
-import { PATCH, STRIPS, needs, report, stripBeds } from '../src/farm/needs';
+import { STRIPS, stripBeds } from '../src/farm/field';
+import { PATCH, needs, report } from '../src/farm/needs';
 import { CRATE, MOST_BARRELS, MOST_BOXES, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from '../src/farm/planters';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 
@@ -72,7 +73,7 @@ describe('planters', () => {
     for (const z of STRIPS) for (const b of stripBeds(z)) expect(onTrack(b.x, b.z)).toBe(true);
     expect(onTrack(Math.floor(PARK.x), Math.floor(PARK.z))).toBe(true);
     for (const b of PATCH) expect(onTrack(b.x, b.z)).toBe(false);
-    for (let x = -227; x < -217; x++) for (let z = -146; z < -98; z++) expect(onTrack(x, z)).toBe(false);
+    for (let x = -227; x < -217; x++) for (let z = -119; z < -98; z++) expect(onTrack(x, z)).toBe(false);
   });
   it('are saved, and a save from before them still loads', () => {
     const g = row(3); crate(g).crate.tomato = 12; water(g, X + 1, Z, 1);

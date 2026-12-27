@@ -2,7 +2,7 @@
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
-import { BASKET, BOXED, CROP_NAME, MOST_BEDS, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
+import { BASKET, BOXED, CROP_NAME, noRoom, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
 import { onTrack } from './farmhand';
 import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
@@ -122,7 +122,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
     if (!square || !at) return { hint: '', ok: false };
     const p = bed?.plant;
     if (tool === 'box' || tool === 'barrel') {
-      const { x, z } = square, isBox = tool === 'box', full = isBox ? boxes(garden) >= MOST_BOXES || (!bed && garden.beds.size >= MOST_BEDS) : garden.barrels.size >= MOST_BARRELS;
+      const { x, z } = square, isBox = tool === 'box', full = isBox ? boxes(garden) >= MOST_BOXES || (!bed && noRoom(garden, x, z)) : garden.barrels.size >= MOST_BARRELS;
       const act = (what: (g: Garden, x: number, z: number) => boolean) => () => { if (what(garden, x, z)) { sounds.play('hoe', 1.6, 0.55); changed(); } };
       if (isBox && bed?.box) return p ? { hint: 'Something is growing in it', ok: false } : { hint: 'Click to take the empty planter away', ok: true, act: act(takeBox) };
       if (bed && (p || !isBox)) return { hint: 'This bed is in use', ok: false };
