@@ -5,6 +5,8 @@ import { elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
+import { createDeer } from './animals/deerView';
+import { Herds } from './animals/herds';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -42,6 +44,8 @@ async function main() {
     heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
     waterDepthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
   }), steps = new Footsteps(valley), ambience = createAmbience(land);
+  const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), deer = await createDeer(herds.deer, valley.heightAt, tier);
+  land.scene.add(deer.object);
   let fly: FreeFly | null = null;
   const sign = (text: string) => {
     place.textContent = text;
@@ -107,7 +111,11 @@ async function main() {
   camera.position.set(player.x, player.eyeY, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
   farm.update(0, camera);
+  herds.update(0, land.clock.hour, camera.position, null);
+  deer.update(0, camera);
+  deer.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
+  deer.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -129,6 +137,8 @@ async function main() {
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     farm.update(dt, camera);
+    herds.update(dt, land.clock.hour, camera.position, fly ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2 });
+    deer.update(dt, camera);
     land.update(dt);
     ambience.update(dt);
     if (canvas.width === 0) return;
@@ -137,7 +147,7 @@ async function main() {
   });
   cover.classList.add('ready');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   await land.compileRest();
 }
 

@@ -151,8 +151,8 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/110). Another 8 are built or partly built and waiting for Chris to look.
-**Now:** Utah mountains are in (2.11). Chris looks at them.
+**Game build:** 1% (1/110). Another 9 are built or partly built and waiting for Chris to look.
+**Now:** Wild deer are in (14.5). Chris looks at them, the mountains and the title screen.
 
 **Next up, in Chris's order.** One at a time, stop after each so he can look.
 
@@ -179,7 +179,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 | Phase 11: Give it away | 0/5 |  | 0% |
 | Phase 12: The ski hill | 0/7 |  | 0% |
 | Phase 13: Town shops | 0/5 |  | 0% |
-| Phase 14: Animals | 0/7 |  | 0% |
+| Phase 14: Animals | 0/7 | 1 | 0% |
 | Phase 15: The look and the sound | 0/5 |  | 0% |
 
 **Tick a box only when it works in the game and Chris has seen it.**
@@ -442,11 +442,11 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 
 ## Phase 14: Animals
 
-- [ ] 14.1 Write down where the deer, rabbit and chicken came from. Make a lighter chicken.
+- [ ] 14.1 Write down where the deer, rabbit and chicken came from. Make a lighter chicken. Deer: Chris made it with Meshy.
 - [ ] 14.2 Chicken pens
 - [ ] 14.3 Cow fields
 - [ ] 14.4 Horse fields
-- [ ] 14.5 Wild deer and rabbits in the woods
+- [ ] 14.5 Wild deer and rabbits in the woods. [claude] Deer built, 27 in eight herds, waiting for his look. Rabbits not yet.
 - [ ] 14.6 Feed them, and collect eggs and milk for the stand
 - [ ] 14.7 Buy your own
 
@@ -475,7 +475,8 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Strip malls | We build them, with free textures | 13 | To do |
 | Shelves, counters, store goods | Free (Poly Haven) and ours | 13 | To do |
 | Shopkeepers | Not found yet | 13 | Open |
-| Chicken, deer, rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
+| Deer | Chris's own, made with Meshy | 14 | In the game, waiting for a look |
+| Chicken, rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
 | Cow | Chris's own (C17), more detail added | 14 | To do |
 | Horse | We build it, or free (A1) made realistic | 14 | To do |
 | Pens, troughs, feeders | Free fences (B5) and ours | 14 | To do |
@@ -501,6 +502,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Buildings: `game/src/world/farmyard.ts` says where they stand and what you bump into, `buildings.ts` draws them, `tools/buildings` makes the files. F flies. Change anything in `game/src/land` and `GENERATOR_VERSION` has to go up.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
+- [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `deerView.ts` draws them. No hunting yet.
 - [codex to claude]
 
 ---
@@ -1295,6 +1297,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris moved buildings up. The farmhouse, barn, silo and coop went in at Home, weathered with the Part 4 recipe. He also asked for mountains, snow and a fly mode. His first F9 on our map: 92 fps on low. |
 | Dec 26, 2026 | Chris wanted land that other people already farm, businesses, docks and a hunting camp, with every building on a road. Then he asked for the south side to be Pacific Northwest mountains, with a small mountain town and thick woods around Home. All built. |
 | Dec 26, 2026 | Chris asked for Utah mountains, strip malls, a ski hill, an F9 trailer, animals and hunting areas, and for as many free parts as possible. Phases 12 to 15 and the list of everything to make were added. The mountains were traced from USGS maps. |
+| Dec 26, 2026 | The map logo went on the title screen. Chris asked for the deer from Least Concern before the F9 trailer. He wants all his own assets and free assets used and reused. |
 
 ## Inbox
 
