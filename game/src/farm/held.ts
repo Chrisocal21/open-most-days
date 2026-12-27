@@ -1,0 +1,250 @@
+/**
+ * What is in your hands: gloved hands, the hoe, a seed packet, the watering can and the basket, and how each one moves.
+ * The hands are Chris's from Zombie Siege, made from Amazon's (MIT, licenses/hands-LICENSE.txt); the bob and swing began in Least
+ * Concern's player/viewmodel.ts. The can and basket are Poly Haven's (CC0). The hoe and the packet are made here.
+ */
+import {
+  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, SphereGeometry, TubeGeometry, Vector3,
+  type Bone, type Camera, type MeshStandardMaterial, type Node, type Object3D, type SkinnedMesh,
+} from 'three/webgpu';
+import { attribute, vec3, vec4 } from 'three/tsl';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { BASKET, type Tool } from './garden';
+
+const BASE = `${import.meta.env.BASE_URL}assets/garden/`;
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+/** Seconds a swing of the hoe takes, and when in it the blade lands. */
+export const SWING = 0.62, LAND = 0.36;
+
+const FINGERS = ['index', 'middle', 'ring', 'pinky'] as const;
+const chain = (f: string) => (f === 'thumb' ? ['metacarpal', 'phalanx-proximal', 'phalanx-distal', 'tip'].map((b) => `thumb-${b}`) : ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((b) => `${f}-finger-${b}`));
+/** How far each finger joint is bent (radians), from the knuckle out; and the thumb: across the palm, then each joint. */
+type Curl = { fingers: [number, number, number]; thumb: [number, number, number, number]; spread?: number };
+const FIST: Curl = { fingers: [1.25, 1.5, 0.8], thumb: [0.55, 0.25, 0.5, 0.5] }, WIDE: Curl = { fingers: [0.75, 0.95, 0.6], thumb: [0.5, 0.1, 0.3, 0.3] }, PINCH: Curl = { fingers: [0.85, 0.75, 0.35], thumb: [0.55, 0.1, 0.35, 0.2], spread: 0.16 };
+
+/** A hand whose fingers can be curled. Its joints all hang from one root, so a bend is passed down the finger here. */
+class Hand {
+  readonly root = new Group();
+  private readonly bones = new Map<string, { bone: Bone; at: Vector3; turn: Quaternion }>();
+  /** Out of the palm. Fingers point down (-y) and the thumb is at -z in the model. */
+  private readonly palm: number;
+  constructor(scene: Object3D, right: boolean, glove: MeshStandardNodeMaterial, sleeve: MeshStandardNodeMaterial) {
+    this.palm = right ? -1 : 1;
+    scene.traverse((o) => {
+      if ((o as SkinnedMesh).isSkinnedMesh) { const m = o as SkinnedMesh; m.material = glove; m.frustumCulled = false; m.receiveShadow = true; }
+      if ((o as Bone).isBone) this.bones.set(o.name, { bone: o as Bone, at: o.position.clone(), turn: o.quaternion.clone() });
+    });
+    this.root.add(scene);
+    const wrist = this.bones.get('wrist')!.at, cuff = new Mesh(new CylinderGeometry(0.036, 0.031, 0.055, 20, 1, true).translate(0, 0.0275, 0), glove), arm = new Mesh(new CylinderGeometry(0.052, 0.036, 0.5, 20, 3, true).translate(0, 0.29, 0), sleeve);
+    glove.side = sleeve.side = 2;
+    this.forearm.position.copy(wrist); this.forearm.position.y -= 0.012; this.forearm.scale.x = 0.86;
+    for (const m of [cuff, arm]) { m.frustumCulled = false; m.receiveShadow = true; this.forearm.add(m); }
+    this.root.add(this.forearm);
+  }
+  readonly forearm = new Group();
+  curl(c: Curl) {
+    const bend = (names: string[], turns: { axis: Vector3; angle: number }[]) => {
+      const all = new Quaternion(), at = this.bones.get(names[0])!.at.clone(), one = new Quaternion();
+      names.forEach((n, i) => {
+        const b = this.bones.get(n)!;
+        if (i) at.add(b.at.clone().sub(this.bones.get(names[i - 1])!.at).applyQuaternion(all));
+        if (turns[i]) all.premultiply(one.setFromAxisAngle(turns[i].axis, turns[i].angle));
+        b.bone.position.copy(at);
+        b.bone.quaternion.copy(b.turn).premultiply(all);
+      });
+    };
+    const inward = v(0, 0, this.palm); // turns a finger that points down toward the palm
+    FINGERS.forEach((f, i) => bend(chain(f), c.fingers.map((a, j) => ({ axis: inward, angle: a * (1 + (c.spread ?? 0.04) * (j ? 1 : i)) }))));
+    const across = v(0, -this.palm, 0), tuck = v(-0.35, 0, this.palm * 0.55).normalize();
+    const [swing, ...rest] = c.thumb;
+    bend(chain('thumb'), [{ axis: across, angle: swing }, ...rest.map((a) => ({ axis: tuck, angle: a }))]);
+  }
+  /** Put the middle of the grip at `at`, thumb end toward `thumb`, knuckles toward `reach`. `deep` is how far the handle sits off the palm bones. */
+  grip(at: Vector3, thumb: Vector3, reach: Vector3, deep = 0.034) {
+    const z = thumb.clone().normalize().negate(), y = reach.clone().addScaledVector(z, -reach.dot(z)).normalize().negate(), x = y.clone().cross(z);
+    this.root.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
+    this.root.position.copy(at).sub(v(-this.palm * 0.037 + this.palm * deep, -0.03, 0.012).applyQuaternion(this.root.quaternion));
+  }
+  /** Point the forearm at an elbow (both in the space the hand is in). */
+  elbow(at: Vector3) {
+    const to = this.root.worldToLocal(this.root.parent!.localToWorld(at.clone())).sub(this.forearm.position).normalize();
+    this.forearm.quaternion.setFromUnitVectors(v(0, 1, 0), to);
+  }
+}
+
+/** A picture painted once. */
+function painted(w: number, h: number, paint: (g: OffscreenCanvasRenderingContext2D) => void) {
+  const c = new OffscreenCanvas(w, h);
+  paint(c.getContext('2d')!);
+  const t = new CanvasTexture(c as unknown as HTMLCanvasElement);
+  t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+const speckle = (g: OffscreenCanvasRenderingContext2D, w: number, h: number, n: number, dark: number) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,215'},${Math.random() * dark})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
+const flannel = () => painted(128, 128, (g) => {
+  g.fillStyle = '#7a2a26'; g.fillRect(0, 0, 128, 128);
+  for (const [at, w, c] of [[0, 34, '#1d1a1a99'], [64, 20, '#1d1a1a88'], [48, 4, '#d8c7a455'], [96, 4, '#d8c7a455']] as const) { g.fillStyle = c; g.fillRect(at, 0, w, 128); g.fillRect(0, at, 128, w); }
+  for (let i = 0; i < 128; i += 2) { g.fillStyle = '#0000001c'; g.fillRect(0, i, 128, 1); g.fillRect(i, 0, 1, 128); }
+});
+const leather = () => painted(256, 256, (g) => { g.fillStyle = '#b08a55'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 5000, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(62,42,24,${0.05 + Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 30, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } });
+const ash = () => painted(64, 512, (g) => { g.fillStyle = '#9b7748'; g.fillRect(0, 0, 64, 512); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${Math.random() < 0.6 ? '58,38,18' : '214,178,122'},${0.08 + Math.random() * 0.22})`; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * 64; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, 170, x - 5, 340, x + 1, 512); g.stroke(); } });
+const packet = () => painted(256, 360, (g) => {
+  g.fillStyle = '#e9dcba'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#6c1f1c'; g.fillRect(0, 0, 256, 66); g.fillRect(0, 316, 256, 44);
+  g.fillStyle = '#f1e7cb'; g.textAlign = 'center'; g.font = 'bold 40px Georgia'; g.fillText('TOMATO', 128, 47); g.font = 'italic 20px Georgia'; g.fillText('garden seed', 128, 344);
+  for (const [x, y, r] of [[92, 210, 46], [164, 224, 50], [128, 150, 42]]) {
+    const s = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 3, x, y, r); s.addColorStop(0, '#f0785a'); s.addColorStop(0.45, '#c4281c'); s.addColorStop(1, '#761410');
+    g.fillStyle = s; g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0, 0, 7); g.fill();
+    g.strokeStyle = '#3f5f26'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; g.beginPath(); g.moveTo(x, y - r * 0.72); g.lineTo(x + Math.cos(a) * r * 0.42, y - r * 0.72 + Math.sin(a) * r * 0.24); g.stroke(); }
+  }
+  speckle(g, 256, 360, 1600, 0.1);
+});
+
+const HOE = 1.42;
+/** Along +y with the grip end at 0. The blade is at the top and faces -z. */
+function hoe(): Group {
+  const g = new Group(), wood = new MeshStandardNodeMaterial({ map: ash(), roughness: 0.72 }), steel = new MeshStandardNodeMaterial({ color: 0x8a8580, roughness: 0.6, metalness: 0.35 }), edge = new MeshStandardNodeMaterial({ color: 0xd6d3cc, roughness: 0.35, metalness: 0.5 });
+  const add = (geo: BufferGeometry, m: MeshStandardNodeMaterial) => { const o = new Mesh(geo, m); g.add(o); return o; };
+  add(new CylinderGeometry(0.0145, 0.0165, HOE, 14, 6).translate(0, HOE / 2, 0), wood);
+  add(new SphereGeometry(0.0168, 14, 8).scale(1, 0.6, 1), wood);
+  add(new CylinderGeometry(0.0165, 0.018, 0.13, 14).translate(0, HOE - 0.05, 0), steel);
+  add(new TubeGeometry(new CatmullRomCurve3([v(0, HOE, 0), v(0, HOE + 0.06, 0.004), v(0, HOE + 0.105, -0.02), v(0, HOE + 0.1, -0.075)]), 14, 0.0075, 8), steel);
+  const blade = new BoxGeometry(0.165, 0.006, 0.125, 8, 1, 4), p = blade.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - p.getX(i) ** 2 * 1.4 - (p.getZ(i) - 0.06) ** 2 * 0.9); // dished a little
+  blade.computeVertexNormals();
+  const plate = add(blade, steel), lip = add(new BoxGeometry(0.165, 0.004, 0.014, 8), edge);
+  for (const o of [plate, lip]) { o.position.set(0, HOE + 0.097, -0.135); o.rotation.x = -0.32; }
+  lip.position.set(0, HOE + 0.072, -0.196);
+  return g;
+}
+
+/** Where the tomatoes lie in the basket, from the bottom up. */
+function heap(): Vector3[] {
+  const at: Vector3[] = [], r = (i: number) => Math.abs(Math.sin(i * 91.7) * 43758.5) % 1;
+  for (const [layer, nx, nz] of [[0, 4, 3], [1, 4, 3], [2, 4, 3], [3, 3, 2]]) for (let i = 0; i < nx * nz; i++) {
+    const x = (i % nx) - (nx - 1) / 2 + (layer % 2) * 0.16, z = Math.floor(i / nx) - (nz - 1) / 2, k = at.length;
+    at.push(v(x * 0.078 + (r(k) - 0.5) * 0.014, 0.043 + layer * 0.034 - (x * x + z * z) * (layer > 1 ? 0.006 : 0.001), z * 0.078 + (r(k + 50) - 0.5) * 0.014));
+  }
+  return at;
+}
+
+export type Held = {
+  object: Group;
+  /** Swing the hoe. `land` runs when the blade hits. False if it is still swinging. */
+  swing(land: () => void): boolean;
+  /** A short dip of the right hand: dropping a seed. */
+  dip(): void;
+  /** Reach out and bring a tomato back from this place in the world. */
+  take(from: Vector3): void;
+  update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; tomatoes: number }): void;
+  /** Where the water comes out, in the world. */
+  spout(out: Vector3): Vector3;
+  /** 0 to 1, how far the can is tipped. */
+  readonly tipped: number;
+  ready(on: boolean): void;
+};
+
+export async function createHeld(fruit: BufferGeometry): Promise<Held> {
+  const loader = new GLTFLoader(), [left, right, can, basket] = await Promise.all(['left-hand', 'right-hand', 'watering-can', 'basket'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)));
+  const glove = new MeshStandardNodeMaterial({ map: leather(), roughness: 0.88 }), sleeveMap = flannel(), sleeve = new MeshStandardNodeMaterial({ map: sleeveMap, roughness: 0.95 });
+  glove.map!.repeat.set(3, 3); sleeveMap.repeat.set(4, 6);
+  const L = new Hand(left, false, glove, sleeve), R = new Hand(right, true, glove, sleeve);
+  const object = new Group(), rig = new Group(), tools: Record<Tool, Group> = { hands: new Group(), hoe: new Group(), seeds: new Group(), can: new Group(), basket: new Group() };
+  object.name = 'held';
+  object.add(rig);
+  rig.add(L.root, R.root);
+  for (const t of Object.values(tools)) { rig.add(t); t.visible = false; }
+
+  tools.hoe.add(hoe());
+  const paper = new Mesh(new BoxGeometry(0.082, 0.115, 0.004), new MeshStandardNodeMaterial({ map: packet(), roughness: 0.8 }));
+  tools.seeds.add(paper);
+  can.rotation.y = Math.PI; // spout away from you
+  tools.can.add(can);
+  tools.basket.add(basket);
+  const red = new MeshStandardNodeMaterial({ roughness: 0.34 }), paint = attribute('color', 'vec4') as Node<'vec4'>;
+  red.colorNode = vec4(paint.w.greaterThan(0.5).select(vec3(0.6, 0.03, 0.012), paint.xyz.mul(paint.xyz)), 1);
+  const piled = new InstancedMesh(fruit, red, BASKET), put = new Matrix4();
+  heap().slice(0, BASKET).forEach((p, i) => piled.setMatrixAt(i, put.compose(p, new Quaternion().setFromEuler(new Euler(Math.sin(i * 1.3) * 0.9, i * 2.1, Math.sin(i * 2.7) * 0.9)), v(1, 1, 1).multiplyScalar(0.078 + (i % 5) * 0.0025))));
+  tools.basket.add(piled);
+  const flying = new Mesh(fruit, red);
+  flying.visible = false; flying.scale.setScalar(0.082);
+  object.add(flying);
+  object.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.frustumCulled = false; m.receiveShadow = true; const old = m.material as MeshStandardMaterial; if (old.map) old.map.anisotropy = 4; } });
+
+  let shown: Tool = 'hands', down = 1, swingT = SWING, hit: (() => void) | null = null, dipT = 1, tip = 0, bob = 0, sway = 0, flyT = 1, reach = 0;
+  const from = new Vector3(), home = new Vector3(), tmp = new Vector3();
+  const ease = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+  /** Hands on the tool, in the rig's space (metres from the eye: x right, y up, -z ahead). */
+  const pose = (tool: Tool) => {
+    const g = tools[tool];
+    L.root.visible = tool === 'hoe' || tool === 'seeds' || tool === 'basket';
+    R.root.visible = tool !== 'hands' && tool !== 'basket' ? true : reach > 0.01;
+    g.updateMatrix();
+    const on = (p: Vector3) => p.applyMatrix4(g.matrix), way = (p: Vector3) => p.applyQuaternion(g.quaternion);
+    if (tool === 'hoe') {
+      R.curl(FIST); L.curl(FIST);
+      R.grip(on(v(0, 0.12, 0)), way(v(0, 1, 0)), way(v(-1, 0, -0.35)), 0.03);
+      L.grip(on(v(0, 0.52, 0)), way(v(0, 1, 0)), way(v(1, 0, 0.1)), 0.03);
+      R.elbow(v(0.5, -0.62, 0.12)); L.elbow(v(-0.3, -0.95, -0.2));
+    } else if (tool === 'seeds') {
+      L.curl(WIDE); R.curl(PINCH);
+      L.grip(on(v(-0.012, -0.045, -0.012)), way(v(0.55, 0.8, 0.25)), way(v(0.75, 0.25, -0.5)), 0.03);
+      const d = Math.sin(Math.min(1, dipT) * Math.PI);
+      R.grip(v(mix(0.17, 0.07, d), mix(-0.2, -0.2, d), mix(-0.48, -0.58, d)), v(-1, -0.15, 0.1), v(-0.3, 0, -0.95), 0.05);
+      R.elbow(v(0.42, -0.6, 0.1)); L.elbow(v(-0.4, -0.6, 0.05));
+    } else if (tool === 'can') {
+      R.curl(FIST);
+      R.grip(on(v(0, 0.135, 0.158)), way(v(0, 0.85, -0.55)), way(v(-1, 0, 0)), 0.03);
+      R.elbow(v(0.52, -0.55, 0.2));
+    } else if (tool === 'basket') {
+      L.curl(WIDE);
+      L.grip(on(v(-0.187, 0.098, 0.02)), way(v(0, 0.25, -1)), way(v(0.45, -1, 0)), 0.024);
+      L.elbow(v(-0.55, -0.5, 0.2));
+      if (reach > 0.01) { R.curl(PINCH); R.grip(v(mix(0.34, 0.1, reach), mix(-0.5, -0.16, reach), mix(-0.25, -0.55, reach)), v(-0.7, 0.6, -0.1), v(-0.25, 0.1, -1), 0.05); R.elbow(v(0.5, -0.65, 0.1)); }
+    }
+  };
+
+  return {
+    object,
+    get tipped() { return tip; },
+    swing(land) { if (swingT < SWING) return false; swingT = 0; hit = land; return true; },
+    dip() { dipT = 0; },
+    take(p) { from.copy(p); flyT = 0; },
+    spout: (out) => can.localToWorld(out.set(0, 0.17, 0.268)),
+    update(dt, camera, s) {
+      object.position.copy(camera.position); object.quaternion.copy(camera.quaternion);
+      // put one thing down before the next comes up
+      if (s.tool !== shown) { down += dt * 6.5; if (down >= 1) { down = 1; tools[shown].visible = false; shown = s.tool; swingT = SWING; hit = null; tools[shown].visible = true; } } else down = Math.max(0, down - dt * 5);
+      if (swingT < SWING) { const was = swingT; swingT += dt; if (was < LAND && swingT >= LAND) { hit?.(); hit = null; } }
+      dipT = Math.min(1, dipT + dt * 2.8);
+      flyT = Math.min(1, flyT + dt * 2.6);
+      reach = flyT < 1 ? Math.sin(Math.min(1, flyT * 1.15) * Math.PI) : 0;
+      tip += (Number(s.pour && shown === 'can' && down < 0.2) - tip) * Math.min(1, dt * 9);
+      bob += dt * (1.6 + s.moving * 2.1); sway += (s.moving - sway) * Math.min(1, dt * 8);
+      const step = Math.min(1.4, sway / 3);
+      rig.position.set(Math.cos(bob) * 0.007 * step, -Math.abs(Math.sin(bob)) * 0.014 * step + Math.sin(bob * 0.7) * 0.0018 - ease(down) * 0.55, 0);
+      const h = tools.hoe;
+      if (shown === 'hoe') {
+        // up over the shoulder, down hard, then a drag back toward you
+        const t = swingT, lift = ease(Math.min(1, t / 0.2)) * (1 - ease(Math.min(1, Math.max(0, (t - 0.2) / (LAND - 0.2))))), dig = t >= SWING ? 0 : ease(Math.min(1, Math.max(0, (t - 0.24) / (LAND - 0.24)))) * (1 - ease(Math.max(0, (t - LAND - 0.05) / (SWING - LAND - 0.05))));
+        h.position.set(mix(0.3, 0.16, Math.max(lift, dig)), -0.4 - lift * 0.05 + dig * 0.03, -0.26 - lift * 0.05 - dig * 0.22);
+        h.rotation.set(-1.02 + lift * 0.55 - dig * 0.27, 0, mix(0.34, 0.08, Math.max(lift, dig)), 'YXZ');
+      }
+      tools.seeds.position.set(-0.13, -0.17, -0.44); tools.seeds.rotation.set(-0.25, 0.32, 0.12);
+      tools.can.position.set(mix(0.24, 0.17, tip), mix(-0.34, -0.3, tip), mix(-0.62, -0.64, tip)); tools.can.rotation.set(-tip * 0.42, mix(0.32, 0.12, tip), 0, 'YXZ');
+      tools.basket.position.set(-0.05, -0.335, -0.7); tools.basket.rotation.set(0.42, 0.1, 0);
+      piled.count = Math.max(0, s.tomatoes - Number(flyT < 0.98)); piled.visible = piled.count > 0;
+      if (shown !== 'hands' || reach > 0.01) pose(shown); else L.root.visible = R.root.visible = false;
+      flying.visible = flyT < 1;
+      if (flyT < 1) {
+        home.set(-0.04, -0.27, -0.6);
+        const k = ease(Math.max(0, (flyT - 0.25) / 0.75));
+        object.updateMatrixWorld();
+        flying.position.copy(object.worldToLocal(tmp.copy(from))).lerp(home, k);
+        flying.position.y += Math.sin(k * Math.PI) * 0.1;
+      }
+      object.updateMatrixWorld();
+    },
+    ready(on) { for (const t of Object.values(tools)) t.visible = on; L.root.visible = R.root.visible = flying.visible = piled.visible = on; if (on) piled.count = Math.max(1, piled.count); if (!on) tools[shown].visible = true; },
+  };
+}

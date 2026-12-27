@@ -1,0 +1,59 @@
+/**
+ * The save file, kept in the player's own browser. It says what each plant is and when it was planted, never its shape, and it
+ * names the square mile everything is in. Old saves must always load: when the format changes, raise VERSION and add a step to `upgrade`.
+ */
+import { openDB } from 'idb';
+import { BASKET, DRY_HOURS, MOST_BEDS, SPOTS, bedKey, newGarden, type Garden } from './garden';
+
+export const VERSION = 1, SQUARE = '0,0';
+type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null };
+export type SaveFile = {
+  version: number;
+  /** The real date and time it was saved. */
+  savedAt: string;
+  hours: number;
+  basket: { tomato: number };
+  /** By square mile, positions inside it. */
+  squares: Record<string, { beds: SavedBed[] }>;
+};
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+export const pack = (g: Garden, now: Date): SaveFile => ({
+  version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
+  squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) } })) } },
+});
+
+/** Old formats, brought up to date one version at a time. None yet. */
+const upgrade = (f: SaveFile): SaveFile => {
+  if (f.version > VERSION) throw new Error(`this save is from a newer game (version ${f.version})`);
+  return f;
+};
+
+const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
+export function unpack(file: SaveFile): Garden {
+  const f = upgrade(file), g = newGarden();
+  g.hours = num(f.hours, 0, 1e9, 0);
+  g.basket.tomato = Math.round(num(f.basket?.tomato, 0, BASKET, 0));
+  for (const b of f.squares?.[SQUARE]?.beds ?? []) {
+    if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;
+    const p = b.plant?.crop === 'tomato' && b.plant;
+    g.beds.set(bedKey(b.x, b.z), {
+      x: b.x, z: b.z, wet: num(b.wet, 0, 1, 0),
+      plant: p ? { crop: 'tomato', planted: num(p.planted, 0, 1e9, 0), grown: num(p.grown, 0, 1e9, 0), set: Array.from({ length: SPOTS }, (_, i) => num(p.set?.[i], 0, 1e9, DRY_HOURS)) } : null,
+    });
+  }
+  return g;
+}
+
+const DB = 'open-most-days', STORE = 'saves', SLOT = 'farm';
+const open = () => openDB(DB, 1, { upgrade(d) { d.createObjectStore(STORE); } });
+
+/** The saved farm, or null if there is none. A save that cannot be read throws, so it is never quietly written over. */
+export async function loadFarm(): Promise<Garden | null> {
+  const db = await open();
+  try { const f = (await db.get(STORE, SLOT)) as SaveFile | undefined; return f ? unpack(f) : null; } finally { db.close(); }
+}
+export async function saveFarm(g: Garden): Promise<void> {
+  const db = await open();
+  try { await db.put(STORE, pack(g, new Date()), SLOT); } finally { db.close(); }
+}

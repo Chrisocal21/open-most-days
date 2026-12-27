@@ -7,6 +7,7 @@ import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
+import { createGardening } from './farm/gardening';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -50,6 +51,9 @@ async function main() {
   }), steps = new Footsteps(valley), ambience = createAmbience(land);
   const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), deer = await createDeer(herds.deer, valley.heightAt, tier);
   land.scene.add(deer.object);
+  say.textContent = 'Fetching the hoe...';
+  const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
+  land.scene.add(gardening.view.object, gardening.held.object);
   let fly: FreeFly | null = null;
   const sign = (text: string) => {
     place.textContent = text;
@@ -93,17 +97,24 @@ async function main() {
     const n = /^Digit(\d)$/.exec(e.code);
     if (n) goTo((Number(n[1]) + 9) % 10);
     if (e.code === 'KeyF') toggleFly();
+    if (e.code === 'KeyQ' && !fly) gardening.turn(1);
     if (e.code === 'KeyT') land.setHour((land.clock.hour + 3) % 24);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => { keys.clear(); gardening.press(false); });
+  window.addEventListener('wheel', (e) => { if (playing() && !fly && e.deltaY) gardening.turn(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  window.addEventListener('mousedown', (e) => { if (playing() && e.button === 0) gardening.press(true); });
+  window.addEventListener('mouseup', (e) => { if (e.button === 0) gardening.press(false); });
   document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else player.look(e.movementX * LOOK, e.movementY * LOOK); } });
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
+    gardening.press(false);
+    if (!playing()) void gardening.save();
     cover.classList.toggle('gone', playing());
   });
   const enter = () => {
     steps.start();
+    gardening.sounds.start();
     void ambience.resume();
     void canvas.requestPointerLock()?.catch?.(() => {}); // refused for a moment after Esc: the next click works
   };
@@ -118,8 +129,11 @@ async function main() {
   herds.update(0, land.clock.hour, camera.position, null);
   deer.update(0, camera);
   deer.ready(true);
+  gardening.update(0, camera, land.clock.hours, { speed: 0 });
+  gardening.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   deer.ready(false);
+  gardening.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -144,6 +158,7 @@ async function main() {
     herds.update(dt, land.clock.hour, camera.position, fly ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2 });
     deer.update(dt, camera);
     land.update(dt);
+    gardening.update(dt, camera, land.clock.hours, fly ? null : { speed: player.speed });
     ambience.update(dt);
     if (canvas.width === 0) return;
     land.render();
@@ -152,7 +167,7 @@ async function main() {
   });
   cover.classList.add('ready');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   await land.compileRest();
 }
 

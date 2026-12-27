@@ -110,7 +110,7 @@ Do not upgrade, add or swap a library without asking Chris.
 ## Hard rules
 
 1. **Build only the current phase.** No parked code for later phases.
-2. **The hands rule.** You plant and pick the garden yourself. Your farmhand works the big fields with the tractor, once you give them the job. Changed by Chris, Dec 26.
+2. **The hands rule.** Every job in the game can run itself. Doing it by hand is the fun choice, never a chore you are stuck with. The garden starts out by hand, and your farmhand works the big fields. Changed by Chris, Dec 26.
 3. **Nothing is lost for good.** Dry crops pause. Rabbits nibble. No wipeouts.
 4. **Old saves always load.** Land that exists never moves, changes shape or gets a new seed.
 5. **The laptop is the judge.** At least 60 fps there. Run F9 before and after anything visual. If it fails, make it lighter or take it out.
@@ -120,7 +120,7 @@ Do not upgrade, add or swap a library without asking Chris.
 
 ## Borrowing rules
 
-1. Look in this order: Chris's own games, then the free parts already in Part 6, then something new
+1. Look in this order: Chris's own games, then the free parts already in Part 6, then something new. For anything done by hand, prefer a free repo that has already tested the feel and the physics.
 2. Take the smallest useful piece and rewrite it to fit. That is how it becomes ours.
 3. **Making it ours does not remove the credit.** Put a comment at the top saying where it came from, who made it and the license. Save the license text in `licenses/`. Add a line to `CREDITS.md` in the same commit.
 4. **This repo is public. Only clean files go in.** A model or texture with no written source stays out, even if it came from another game of ours.
@@ -151,17 +151,17 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/119). Another 9 are built or partly built and waiting for Chris to look.
+**Game build:** 1% (1/121). Another 15 are built or partly built and waiting for Chris to look.
 **Now:** Farming comes first. The world building is on hold.
 
-**The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. You do the garden by hand. Your farmhand works the fields.
+**The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. All of it can run itself. You step in and do it by hand when you feel like it.
 
 **Next up, in Chris's order.** One at a time, stop after each so he can look.
 
-1. The first tomatoes: dig, plant, water, grow, pick (1.1 to 1.6)
+1. The first tomatoes: dig, plant, water, grow, pick (1.1 to 1.6). Built, waiting for his look.
 2. Sell them at the stand (1.7 and 1.8)
 3. The farmhand, the tractor and the job menu (Phase 16)
-4. Planters and hydroponics that hook together (Phase 7)
+4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7)
 5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
 
 **On hold until the farm is fun:** F9 trailer (2.12), ski hill (Phase 12), strip malls (Phase 13), farm animals (Phase 14).
@@ -169,13 +169,13 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 | Phase | Done | Built, waiting for a look | Percent |
 |---|---|---|---|
 | Phase 0: Prove it | 1/11 | 3 | 9% |
-| Phase 1: One crop, the whole loop | 0/9 |  | 0% |
+| Phase 1: One crop, the whole loop | 0/9 | 6 | 0% |
 | Phase 2: The first square mile | 0/12 | 5 | 0% |
 | Phase 3: A real garden | 0/7 |  | 0% |
 | Phase 4: Building | 0/7 |  | 0% |
 | Phase 5: More land | 0/7 |  | 0% |
 | Phase 6: The train stop | 0/5 |  | 0% |
-| Phase 7: Better ways to grow | 0/7 |  | 0% |
+| Phase 7: Better ways to grow | 0/9 |  | 0% |
 | Phase 8: Fishing | 0/5 |  | 0% |
 | Phase 9: Hunting | 0/9 |  | 0% |
 | Phase 10: The second square mile | 0/4 |  | 0% |
@@ -269,34 +269,40 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 
 **Moved ahead of the rest of Phase 0 by Chris, Dec 26.**
 
-### [ ] 1.1 Hands and a hoe
+### [ ] 1.1 Hands and a hoe [claude]
+- Built, waiting for his look
 - **Who:** Claude Code
 - Use Chris's hands from Zombie Siege (C2), with work gloves on them
 - Build a hoe. Swing it at the ground and a bed appears, one square at a time.
 - **Done when:** digging ten squares feels good
 
-### [ ] 1.2 Plant one seed at a time
+### [ ] 1.2 Plant one seed at a time [claude]
+- Built, waiting for his look
 - **Who:** Claude Code
 - Hold seeds. Aim at a square. Press once, one seed goes in.
 - **Done when:** Chris can plant a neat row without thinking about it
 
-### [ ] 1.3 Water it
+### [ ] 1.3 Water it [claude]
+- Built, waiting for his look
 - **Who:** Claude Code
 - A watering can that pours where you aim. Soil goes dark, then dries over 11 game hours.
 - Look at how Flowerbed (G2) does the pour before writing ours
 - **Done when:** you can tell which squares are dry from standing height
 
-### [ ] 1.4 It grows
+### [ ] 1.4 It grows [claude]
+- Built, waiting for his look. The growth rule has tests.
 - **Who:** Claude Code
 - Clear stages from sprout to ripe, in 12 to 18 game hours. It only grows while damp. Dry means paused, never dead.
 - **Done when:** the growth rule has tests, and Chris can see each stage
 
-### [ ] 1.5 Pick each tomato
+### [ ] 1.5 Pick each tomato [claude]
+- Built, waiting for his look. 15 on a plant, and each one grows back.
 - **Who:** Claude Code
 - Reach out and take one tomato. The plant stays and makes more.
 - **Done when:** every tomato picked is one less on the vine
 
-### [ ] 1.6 The basket
+### [ ] 1.6 The basket [claude]
+- Built, waiting for his look. It holds 40, and the garden and basket are saved in the browser.
 - **Who:** Claude Code
 - Carry a basket. You can see it fill up.
 - **Done when:** a full basket looks full
@@ -387,7 +393,9 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 7.4 Simple power: solar, and the Old Mill
 - [ ] 7.5 Hydroponic channels and mixing plant food
 - [ ] 7.6 Towers and grow lights
-- [ ] 7.7 Planters hook together, so a row shares water, plant food and power and looks after itself
+- [ ] 7.7 Planters hook together, so a row shares water, plant food and power, picks itself and looks after itself
+- [ ] 7.8 Plant houses: hook up the water, and the house does the growing and picking
+- [ ] 7.9 Supply drops: call one in, and a crate lands with seeds, plant food and parts
 
 ## Phase 8: Fishing
 
@@ -503,16 +511,18 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Blinds and tree stands | One blind is in. More are ours. | 9 | Started |
 | Parked trucks, cars, highway traffic | Free (B4) and Chris's own (M6) | 2, 9, 13 | To do |
 | Freight and passenger trains, crossing lights | Free (T2) and Chris's own (C5, C6) | 2, 6 | To do |
-| Hands and gloves | Chris's own (C2) | 1 | To do |
-| Crops you pick | Free (G1) | 1, 3, 5 | To do |
-| Watering can, baskets, crates, hand tools | Free (G3) | 1 | To do |
-| Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | To do |
+| Hands and gloves | Chris's own (C2) | 1 | In the game, waiting for a look |
+| Crops you pick | Free (G1) | 1, 3, 5 | Tomatoes are in the game. The rest to do. |
+| Watering can, baskets, crates, hand tools | Free (G3) | 1 | Can and basket are in the game |
+| Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | The hoe is in the game |
 | Tractor, plow, seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
 | The farmhand | Chris's own fisherman from Least Concern. Walks, runs and stands idle. | 16 | To do |
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
 | Hydroponics | We build it | 7 | To do |
+| Plant houses | Free greenhouse (B5) and ours | 7 | To do |
+| Supply drop crate | Chris's own supply case from Least Concern, made with Meshy | 7 | To do |
 | Snap-together building pieces | Chris's own (C3) and ours | 4 | To do |
 | Logo, title picture, signs | Codex draws, Chris picks | 15 | Map logo is on the start screen, waiting for a look. Drafts are in the main folder. |
 | Radio music | Chris's own (C11), more free (N2) | 3 | To do |
@@ -525,6 +535,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `deerView.ts` draws them. No hunting yet.
+- [claude to codex] Garden: `game/src/farm/garden.ts` is the rules (no graphics, tested), `save.ts` the save file (version 1, tested), `gardenView.ts` draws beds and plants, `held.ts` the hands and tools, `gardening.ts` ties aim and clicks together. `tools/garden` bakes the tomato plant and slims the tools. Never edit the old save in `garden.test.ts`.
 - [codex to claude]
 
 ---
@@ -1223,7 +1234,9 @@ Plain-language guide, not legal advice.
 - A ski and snowboard hill, strip malls with stores you can use, farm animals, and hunting areas with blinds and parking
 - The garden is by hand. A farmhand with a tractor does the big fields: you start the job in a menu, pick the buyer, and they grow it and deliver it.
 - Early game goal: planting, growing, farming and selling, with money coming in on its own
-- Planters and hydroponics hook together and look after themselves
+- Planters and hydroponics hook together and look after themselves, picking included
+- Plant houses: all you do is hook up water and call for a supply drop
+- The whole game can run itself. Some of it can also be done by hand, in fun ways, built on free repos that are already tested.
 - Hunting includes skinning and butchering
 - Use as many good free parts as we can, as long as they fit the look, the license and the 60 fps rule
 
@@ -1247,7 +1260,6 @@ Chris can change any of these.
 ## Still open
 
 - [ ] Which Meshy plan made each of Chris's models? Needed for task 0.4.
-- [ ] Do hooked-together planters also pick themselves, or only water, feed and light? Needed for 7.7.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
 
@@ -1325,6 +1337,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris asked for Utah mountains, strip malls, a ski hill, an F9 trailer, animals and hunting areas, and for as many free parts as possible. Phases 12 to 15 and the list of everything to make were added. The mountains were traced from USGS maps. |
 | Dec 26, 2026 | The map logo went on the title screen. Chris asked for the deer from Least Concern before the F9 trailer. He wants all his own assets and free assets used and reused. |
 | Dec 26, 2026 | Chris put the trailer, ski hill, strip malls and farm animals on hold to work on farming. New: a farmhand who drives a tractor and delivers to a buyer you choose, planters that hook together, and skinning and butchering. The start screen now shows the farm while it loads, with the keys behind a Settings button. |
+| Dec 26, 2026 | The tomato garden went in: a hoe, seeds, a watering can and a basket, with 15 tomatoes on each plant and the garden saved in the browser. Chris added plant houses, supply drops, and the rule that everything can run itself. |
 
 ## Inbox
 

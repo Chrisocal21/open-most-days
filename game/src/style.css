@@ -21,6 +21,17 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; col
 .keys { margin: 0; padding: 0; list-style: none; font: 15px/1.4 system-ui, sans-serif; }
 .keys li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid #e5ddd01f; }
 .keys b { color: #fff; }
+/* Gardening: a dot to aim with, a line saying what a click does, and the tools. */
+#dot, #hint, #tools { position: fixed; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+#dot { left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; }
+#dot.show { opacity: 0.55; }
+#dot.show.ok { opacity: 1; transform: scale(1.5); }
+#hint { left: 0; right: 0; top: calc(50% + 26px); text-align: center; opacity: 1; font: 16px/1.4 system-ui, sans-serif; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+#tools { left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 6px; font: 14px/1.4 system-ui, sans-serif; }
+#tools.show { opacity: 1; }
+#tools span { padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; color: #e5ddd0b3; }
+#tools span.on { background: #7a2e2a; color: #fff; }
+body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
 #place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
 #place.show { animation: place 3s; }
 @keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
