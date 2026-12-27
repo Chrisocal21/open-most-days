@@ -1,7 +1,7 @@
 # Open Most Days — NPC cast and vehicles
 
 **Updated:** December 27, 2026  
-**Status:** Proposed creative direction by ChatGPT for Chris to review. Existing characters and code names are facts; new surnames, names, costumes, dialogue, schedules, vehicles and future residents are proposals. Not a gameplay implementation or a change to the approved phase order.
+**Status:** Chris liked the existing roster direction and explicitly requested a hunter cargo truck, field-vs-full animal processing, hollow NPC buildings, and a mysterious garage resident. Broad creative direction accepted; exact dialogue, detailed visuals, balance, new NPC name and schedules remain proposals for review. No live code was changed or phase reordered.
 
 ## Creative direction
 
@@ -15,7 +15,7 @@ A small town of believable people with specific, slightly odd habits. The player
 |---|---|---|---|---|
 | **Eli Mercer** — farmhand | Farmhand exists; name proposed. Existing approved flannel/cap model. | Early/mid-30s; navy cap, faded cream/barn-red/navy flannel, work jeans and muddy boots. Even, brief, dry delivery. | Dependable, practical, proud of getting more done while the player relaxes. Names his tools, quietly resents the weeds' work ethic. Knows the local shortcuts. Never incompetent. | Faded blue work pickup; mismatched fender, toolbox. Tractor remains field machinery. |
 | **Hal Bennett** — market clerk | Hal is already the name in `game/src/farm/clerk.ts`; surname proposed. Existing clerk mesh, idle/talk. | Late 50s; faded cream work shirt, dark green apron, old glasses if mesh permits. Warm, measured and conversational. | Makes tiny events sound like local news. Knows regular customers, likes an orderly shelf, calls a busy morning a "rush" even with two people. Excellent at running the market. | Beige older compact sedan; exceptionally clean dashboard, slightly dusty exterior. |
-| **Dale Rusk** — hunter | Hunter is built; name proposed. Reuses farmhand mesh with coat/hat in code. | Early 40s; olive field jacket, brown cap, weathered trousers/boots. Quiet, matter-of-fact, never an exaggerated tough guy. | Tracks animals competently; gets distracted describing what birds are up to. Insists the woods have office hours. Friendly outdoorsman, not a threatening loner. | Olive pickup, dark bed cap and a little mud; same base pickup. |
+| **Dale Rusk** — hunter | Hunter is built; name proposed. Reuses farmhand mesh with coat/hat in code. | Early 40s; olive field jacket, brown cap, weathered trousers/boots. Quiet, matter-of-fact, never an exaggerated tough guy. | Tracks animals competently; gets distracted describing what birds are up to. Insists the woods have office hours. Friendly outdoorsman, not a threatening loner. | Old olive hunting pickup with a low front game/cargo rack, open bed with rails, cooler and extra cargo room; same V01 base. See [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md). |
 | **Walt Kessler** — butcher | Walt is already in `game/src/farm/butcher.ts`; surname proposed. Existing butcher mesh. | Mid-40s; plain light work shirt, apron, clean work boots. Precise, gentle deadpan, short sentences. | Organized, a stickler for clean labels and sharp tools. Has remarkably strong opinions about handwriting. A genuinely caring coworker who quietly helps when business is slow. | Off-white panel van with blank sides and a clean cargo area. |
 | **Gus Voss** — smokehouse worker | Gus is already in `game/src/farm/smokehouse.ts`; surname proposed. Existing smoker mesh. | Late 50s; faded maroon overshirt, denim apron or existing apron, soot-worn cap. Relaxed, thoughtful delivery. | Patient smokehouse expert; treats wood selection like a philosophical discipline. A friendly rivalry with Walt over labeling and recipes. Brings unexpected smoked snacks to coworkers. | Two-tone cream/barn-red pickup, wood rack; same base pickup. |
 
@@ -26,7 +26,7 @@ A small town of believable people with specific, slightly odd habits. The player
 - **Walt:** "Label what you bring me. I'm a butcher, not a detective." / "Gus says the smoke is an ingredient. I say it gets in my laundry." / "Good cuts, good day."
 - **Gus:** "Hickory is honest. Applewood has a little bit of showmanship." / "I smoked some cheese once. Now everyone thinks I'm a wizard." / "Walt gave me a label maker. I haven't forgiven him."
 
-## Future residents (parked, not a request to build)
+## Future residents (creative direction accepted; parked pending feature/phase approval)
 
 Keep the town broader than the farm's five employees. MASTER already places the Millers' farms and a diner, general store and seed store at the Crossroads; the people below are new proposals, not claims about live code. Introduce them when those locations have an approved gameplay purpose, one at a time.
 
@@ -36,6 +36,11 @@ Keep the town broader than the farm's five employees. MASTER already places the 
 | **Jo Raines** — diner owner | 40s; navy apron, rolled sleeves; brisk, generous, suspiciously confident pie forecasts. | "Pie forecast says scattered crumbs by three." | Muted sage sedan (existing base family). |
 | **Nina Patel** — seed shop owner | 30s; practical fleece vest, earth-tone trousers; horticulture nerd, dry and cheerful, allergic to gardening misinformation (figuratively). | "Plants don't read the instructions either. I checked." | Pale blue sedan (existing base family). |
 | **Denny Kline** — retired neighbor | 60s; worn rain jacket, reading glasses; extremely committed to his homemade weather station, harmlessly eccentric. At first simply a resident, not a new shop or quest. | "My rain gauge disagrees with the forecast. We're working through it." | Faded green pickup (existing base family). |
+
+| **Vernon "Vern" Bell** — garage theorist | Late 50s; former maintenance electrician, faded navy hoodie, plain work jeans, reading glasses. Friendly, intensely curious and socially awkward; thinks the town has hidden patterns. Optional mystery, not a villain or a copy of another game character. | "I'm not saying we're living in a system. I'm saying the system has excellent corn." | Charcoal/primer-gray sedan with mismatched hubcap (V02 family). |
+
+### Vern's discovery
+Night: his ordinary house has a conspicuously bright lit garage visible from the street, around 10 pm–2 am (tunable). Day: garage shut; approach/knock at the door and it opens when he is available. No initial map marker or mandatory quest. His fictional evidence is mundane patterns in this world, not real-world conspiracies; leave it ambiguous and funny. Full encounter, interior, schedules and dialogue in [TOWN_INTERIORS.md](TOWN_INTERIORS.md).
 
 ## Travel and behavior — proposed design, later implementation
 
@@ -59,7 +64,14 @@ A **Found** record is an identified candidate, not an asset delivery, legal clea
 
 ## Handoff order
 
-1. Chris reviews cast and character direction, especially proposed Eli/Dale names and keeping Hal/Walt/Gus.
+1. Chris likes the existing cast. Review the new Vern character, final appearances, proposed names and the details in the new handoffs before implementation.
 2. Inspect existing five meshes and actual dialogue; identify reusable clothing/rigging/animations. No duplicate model requests.
 3. Verify/trial V01 then V02 and V03, using free sources only; keep traffic and car use light.
 4. Claude Code implements the approved work when Chris authorizes the phase. Play-test, check F9, and only then mark it complete.
+
+## Linked handoffs — Dec 27 expansion
+
+- [NPC_CHARACTER_PROMPTS.md](NPC_CHARACTER_PROMPTS.md): ten individual concept/animation prompts, no new models.
+- [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md): Dale's rack/bed configuration, whole-animal cargo and field vs full yield.
+- [TOWN_INTERIORS.md](TOWN_INTERIORS.md): hollow building plan, work/home destinations and Vern's garage discovery.
+- [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md): current inventory, recipes, proposed restaurant buyers and physical delivery loop.
