@@ -1,5 +1,5 @@
 /**
- * Where the deer are and what they do: graze the edges of the fields morning and evening, lie up in the woods the rest of the
+ * Where the deer, rabbits and boar are and what they do: graze the edges of the fields morning and evening, lie up in the woods the rest of the
  * time, and run for the trees when they notice you. No drawing in here. Grew out of Least Concern's enemies/animals.ts.
  */
 import { mulberry32 } from '../land/util/rng';
@@ -7,11 +7,12 @@ import { sdPolygon } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
 import type { Valley } from '../land/valley/valley';
 import { LAWNS } from '../world/plan';
+import { NATURE, type Kind } from './kinds';
 import { SIGHT, TOUCH, inView, sightRange, stepNoise, type You } from './senses';
 
 export type Spot = { x: number; z: number; r: number };
 /** Each herd has somewhere to eat and somewhere to hide. */
-export const HERDS: { name: string; count: number; feed: Spot; cover: Spot }[] = [
+export const HERDS: { name: string; /** Deer, unless it says. */ kind?: Kind; count: number; feed: Spot; cover: Spot }[] = [
   { name: 'Home garden', count: 3, feed: { x: -250, z: -142, r: 20 }, cover: { x: -262, z: -208, r: 22 } },
   { name: 'Home hay', count: 4, feed: { x: -110, z: -310, r: 34 }, cover: { x: -8, z: -318, r: 22 } },
   { name: 'Hunting camp', count: 4, feed: { x: 420, z: -500, r: 26 }, cover: { x: 470, z: -560, r: 34 } },
@@ -20,18 +21,24 @@ export const HERDS: { name: string; count: number; feed: Spot; cover: Spot }[] =
   { name: 'Marsh', count: 3, feed: { x: 420, z: 288, r: 18 }, cover: { x: 420, z: 372, r: 24 } },
   { name: 'Prairie', count: 3, feed: { x: 462, z: 552, r: 32 }, cover: { x: 560, z: 580, r: 26 } },
   { name: 'Orchard', count: 3, feed: { x: -236, z: 572, r: 40 }, cover: { x: -390, z: 540, r: 26 } },
+  { name: 'Home rabbits', kind: 'rabbit', count: 4, feed: { x: -172, z: -262, r: 14 }, cover: { x: -176, z: -236, r: 14 } },
+  { name: 'Home boar', kind: 'boar', count: 3, feed: { x: -92, z: -222, r: 18 }, cover: { x: -140, z: -232, r: 16 } },
+  { name: 'Camp rabbits', kind: 'rabbit', count: 3, feed: { x: 372, z: -506, r: 14 }, cover: { x: 392, z: -530, r: 14 } },
+  { name: 'Camp boar', kind: 'boar', count: 3, feed: { x: 292, z: -540, r: 20 }, cover: { x: 280, z: -575, r: 20 } },
 ];
 
 /** What the deer need to know about the place. */
 export type Place = Pick<Valley, 'heightAt' | 'waterDepthAt' | 'trunksNear' | 'inside' | 'biomeAt'> & { wallPush(x: number, z: number, r: number): Pt | null };
 
-export type Deer = {
-  herd: number; x: number; y: number; z: number; yaw: number; speed: number;
-  /** Nose to tail against a grown doe. */
+export type Animal = {
+  kind: Kind; herd: number; x: number; y: number; z: number; yaw: number; speed: number;
+  /** Against a grown one. */
   size: number;
   /** Has antlers: one to a herd. */
   buck: boolean;
-  state: 'stand' | 'walk' | 'flee';
+  state: 'stand' | 'walk' | 'flee' | 'dead';
+  /** Game hours since it was shot, and whether somebody has skinned it. */
+  gone: number; taken: boolean;
   /** Head down in the grass. */
   graze: boolean;
   /** 0 standing, 1 lying down, and which one it wants. */
@@ -39,14 +46,15 @@ export type Deer = {
   /** Seconds left staring at whatever it heard. */
   alert: number;
 };
-type Mind = Deer & { want: number; timer: number; look: number; steer: number; startle: number; goal: Pt; from: Pt; seen: number; side: number; spot: Spot;
+type Mind = Animal & { want: number; timer: number; look: number; steer: number; startle: number; goal: Pt; from: Pt; seen: number; side: number; spot: Spot;
   /** Where it last made headway, and how long ago (s). A deer that gets nowhere tries going round. */
   mark: Pt; stuck: number };
 
-export const WALKING = 1.15, RUNNING = 9;
+/** Game hours until another one comes in to take the place of one that was shot. */
+export const BACK = 8;
 /** Deer farther from the camera than this hold still (m): nobody can see them. */
 export const AWAKE = 260;
-const BODY = 0.55, WADE = 0.3, STEEP = 0.95, EDGE = 22, SAFE = 75, HERD_HEARS = 50;
+const BODY = 0.55, WADE = 0.3, STEEP = 0.95, EDGE = 22, SAFE = 75, HERD_HEARS = 50, /** How far you must be from where the new one turns up (m). */ UNSEEN = 60;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const toward = (v: number, to: number, step: number) => (v < to ? Math.min(to, v + step) : Math.max(to, v - step));
 
@@ -55,17 +63,17 @@ export const feeding = (hour: number) => (hour >= 4.5 && hour < 9) || (hour >= 1
 const isNight = (hour: number) => hour < 5.5 || hour > 20;
 
 export class Herds {
-  readonly deer: Deer[];
+  readonly animals: Animal[];
   private minds: Mind[];
   private rand: () => number;
 
   constructor(private place: Place, hour: number, seed = 1) {
     this.rand = mulberry32(seed);
     this.minds = HERDS.flatMap((h, herd) => Array.from({ length: h.count }, (_, i): Mind => ({
-      herd, x: 0, y: 0, z: 0, yaw: 0, speed: 0, buck: i === 0, size: i === 0 ? 1.06 : i === h.count - 1 ? 0.8 : 0.92 + this.rand() * 0.08, state: 'stand', graze: false, down: 0, bed: false, alert: 0,
+      kind: h.kind ?? 'deer', gone: 0, taken: false, herd, x: 0, y: 0, z: 0, yaw: 0, speed: 0, buck: i === 0, size: i === 0 && !h.kind ? 1.06 : i === h.count - 1 ? 0.8 : 0.92 + this.rand() * 0.08, state: 'stand', graze: false, down: 0, bed: false, alert: 0,
       want: 0, timer: 0, look: this.rand() * 0.3, steer: 0, startle: 0, goal: h.feed, from: h.feed, mark: { x: 0, z: 0 }, stuck: 0, seen: 0, side: 1, spot: feeding(hour) ? h.feed : h.cover,
     })));
-    this.deer = this.minds;
+    this.animals = this.minds;
     for (const d of this.minds) this.settle(d);
   }
 
@@ -96,7 +104,7 @@ export class Herds {
   }
   private rest(d: Mind) {
     d.state = 'stand';
-    d.bed = d.spot === HERDS[d.herd].cover && this.rand() < 0.6;
+    d.bed = NATURE[d.kind].beds && d.spot === HERDS[d.herd].cover && this.rand() < 0.6;
     d.graze = !d.bed && this.rand() < 0.7;
     d.timer = d.bed ? 30 + this.rand() * 60 : 4 + this.rand() * 10;
   }
@@ -105,7 +113,9 @@ export class Herds {
   update(dt: number, hour: number, eye: Pt, you: You | null) {
     const eats = feeding(hour), night = isNight(hour), far = (p: Pt) => Math.hypot(p.x - eye.x, p.z - eye.z) > AWAKE;
     for (const d of this.minds) {
-      const h = HERDS[d.herd], spot = eats ? h.feed : h.cover, moved = spot !== d.spot;
+      const h = HERDS[d.herd];
+      if (d.state === 'dead') { this.lie(d, dt, h.cover, eye); continue; }
+      const spot = eats ? h.feed : h.cover, moved = spot !== d.spot;
       d.spot = spot;
       if (far(d)) {
         // out of sight: skip the walk, unless it would pop up in front of you
@@ -121,11 +131,33 @@ export class Herds {
     }
   }
 
+  /** Shot down. It lies there until somebody skins it. */
+  kill(a: Animal) { Object.assign(a as Mind, { state: 'dead', gone: 0, taken: false, speed: 0, bed: false, graze: false, alert: 0, startle: 0 }); }
+  /** An arrow, a shout: everything near runs from it. */
+  scare(at: Pt, r: number) { for (const d of this.minds) if (d.state !== 'dead' && Math.hypot(d.x - at.x, d.z - at.z) < r) { d.from = { x: at.x, z: at.z }; if (d.state === 'flee') d.seen = 2; else if (d.startle <= 0) d.startle = 0.05 + this.rand() * 0.4; } }
+  /** The living animal this point is inside, if any. */
+  hit(x: number, y: number, z: number): Animal | null {
+    for (const d of this.minds) {
+      if (d.state === 'dead') continue;
+      const n = NATURE[d.kind], dx = x - d.x, dz = z - d.z, s = Math.sin(d.yaw), c = Math.cos(d.yaw), along = Math.max(0, Math.abs(dx * s + dz * c) - n.half * d.size), across = dx * c - dz * s, up = y - d.y - n.high * d.size * (1 - 0.5 * d.down);
+      if (Math.hypot(along, across, up) < n.thick) return d;
+    }
+    return null;
+  }
+  /** Time passes for a dead one. Later another comes out of the woods in its place, where you will not see it appear. */
+  private lie(d: Mind, dt: number, cover: Spot, eye: Pt) {
+    d.gone += dt / 60;
+    if (d.gone < BACK * (d.taken ? 1 : 2) || Math.hypot(cover.x - eye.x, cover.z - eye.z) < UNSEEN) return;
+    d.spot = cover; d.taken = false;
+    this.settle(d);
+  }
+
   private sense(d: Mind, you: You, night: boolean) {
     const dx = you.x - d.x, dz = you.z - d.z, dist = Math.hypot(dx, dz);
+    const { wary } = NATURE[d.kind];
     if (dist > SIGHT * 2) return;
-    const range = sightRange(you, night, d.graze && d.speed < 0.1, this.place.biomeAt(d.x, d.z).forest) * (d.alert > 0 ? 1.25 : 1) * (d.bed ? 0.8 : 1);
-    const noise = stepNoise(you), sees = dist < TOUCH || (dist < range && (d.state === 'flee' || inView(d.yaw, dx, dz)));
+    const range = sightRange(you, night, d.graze && d.speed < 0.1, this.place.biomeAt(d.x, d.z).forest) * (d.alert > 0 ? 1.25 : 1) * (d.bed ? 0.8 : 1) * wary;
+    const noise = stepNoise(you) * wary, sees = dist < TOUCH || (dist < range && (d.state === 'flee' || inView(d.yaw, dx, dz)));
     if (sees || dist < noise * 0.4) this.notice(d, you);
     else if (dist < noise && d.state !== 'flee') { // heard something: head up, stare that way
       d.from = { x: you.x, z: you.z };
@@ -137,7 +169,7 @@ export class Herds {
     if (d.state === 'flee') { d.from = from; d.seen = 2; return; }
     this.bolt(d, from);
     // one white tail goes up and the rest follow
-    for (const o of this.minds) if (o.herd === d.herd && o !== d && o.state !== 'flee' && o.startle <= 0 && Math.hypot(o.x - d.x, o.z - d.z) < HERD_HEARS) { o.from = from; o.startle = 0.15 + this.rand() * 0.6; }
+    for (const o of this.minds) if (o.herd === d.herd && o !== d && o.state !== 'flee' && o.state !== 'dead' && o.startle <= 0 && Math.hypot(o.x - d.x, o.z - d.z) < HERD_HEARS) { o.from = from; o.startle = 0.15 + this.rand() * 0.6; }
   }
   private bolt(d: Mind, from: Pt) {
     Object.assign(d, { state: 'flee', from, seen: 3, timer: 25, steer: 0, startle: 0, alert: 0, graze: false, bed: false });
@@ -194,7 +226,8 @@ export class Herds {
   private move(d: Mind, dt: number) {
     const flee = d.state === 'flee';
     d.down = toward(d.down, d.bed ? 1 : 0, dt * (flee ? 2.6 : 0.7));
-    let target = flee ? RUNNING : d.state === 'walk' ? WALKING : 0;
+    const n = NATURE[d.kind];
+    let target = flee ? n.run : d.state === 'walk' ? n.walk : 0;
     if (d.down > 0.25) target = 0;
     if (target > 0) {
       // go round whatever is in the way: try turning a little, then more, first to the side that worked last time

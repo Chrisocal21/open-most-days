@@ -1,0 +1,104 @@
+/** Hunting by hand: drawing the bow, the arrows in the air, and skinning what you shot. It also keeps the hunter going. The bow and arrows began in Chris's Least Concern, player/archery.ts. */
+import { Group, Vector3, type PerspectiveCamera } from 'three/webgpu';
+import type { Animal, Herds } from '../animals/herds';
+import { NATURE } from '../animals/kinds';
+import type { Gardening, Special } from './gardening';
+import { MEAT_BAG, skin, worn } from './hunt';
+import { FLIGHT, GROUND, Hunter } from './hunter';
+import { createArrow, createHunterView, type Person } from './hunterView';
+import { createRoutes } from './route';
+
+/** Seconds to draw all the way; how fast an arrow flies then (m/s); how it falls; and how long it sticks where it hit (s). */
+const DRAWN = 0.95, SPEED = 52, FALL = 5, STUCK = 20;
+/** Drawn less than this it does not go through. */
+const ENOUGH = 0.5;
+/** Seconds to skin one, by its size, and how near you must be (m). */
+const SKIN = { deer: 3, rabbit: 1.4, boar: 3 }, NEAR = 2.3;
+type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
+type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
+export type Hunting = { object: Group; hunter: Hunter; /** The hunter's day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
+
+export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person): Promise<Hunting> {
+  const { garden, held, sounds } = gardening, view = await createHunterView(ground.heightAt, person), object = new Group(), eye = new Vector3(), before = gardening.special;
+  object.name = 'hunting'; object.add(view.object);
+  const shots: Shot[] = Array.from({ length: 12 }, () => { const mesh = createArrow(); mesh.visible = false; mesh.traverse((o) => { o.castShadow = true; }); object.add(mesh); return { mesh, at: new Vector3(), way: new Vector3(), life: 0, stuck: 0, power: 0, mark: null }; });
+  let nextShot = 0, pulling = false, draw = 0, cutting: Animal | null = null, cut = 0, busy = false, sound = 0, said = '', saidFor = 0;
+  const loose = () => { const s = shots[nextShot++ % shots.length]; s.life = 4; s.stuck = 0; s.mark = null; s.mesh.visible = true; return s; };
+  const loud = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 40) ** 2;
+  const tell = (t: string) => { said = t; saidFor = 3; };
+  const routes = createRoutes((x, z) => herds.open(x, z), GROUND), hunter = new Hunter(garden, herds, routes, (d) => {
+    if (d.what === 'shot' && d.at) {
+      const s = loose(), n = NATURE[d.at.kind], { x, z } = d.at;
+      s.mark = { from: new Vector3(d.x, ground.heightAt(d.x, d.z) + 1.4, d.z), to: new Vector3(x, d.at.y + n.high * d.at.size, z) }; s.life = FLIGHT;
+      sounds.play('hoe', 0.6 * loud(d.x, d.z), 2.4);
+    } else { if (loud(d.x, d.z)) sounds.play('plant', loud(d.x, d.z)); gardening.changed(); }
+  });
+
+  gardening.special = (e, ahead, dt): Special | null => {
+    // something to skin comes before the bow, whatever you are holding
+    let body: Animal | null = null, least = NEAR;
+    for (const a of herds.animals) if (a.state === 'dead' && !a.taken) { const dx = a.x - e.x, dz = a.z - e.z, d = Math.hypot(dx, dz); if (d < least && (d < 0.8 || (dx * ahead.x + dz * ahead.z) / d > 0.2)) { least = d; body = a; } }
+    if (body && draw <= 0) {
+      const a = body, n = NATURE[a.kind], { hunt } = garden, room = MEAT_BAG - hunt.meat;
+      return { hint: cutting === a && cut > 0 ? `Skinning, ${Math.round((cut / SKIN[a.kind]) * 100)}%` : room < n.meat ? `Hold to skin the ${n.name}. You can only carry ${room} more meat` : `Hold to skin the ${n.name}: ${n.meat} meat and a ${n.fur}`, ok: true, hold: true, act: () => {
+        busy = true;
+        if (cutting !== a) { cutting = a; cut = 0; }
+        if ((cut += dt) < SKIN[a.kind]) return;
+        cutting = null; cut = 0; a.taken = true;
+        const got = skin(hunt, a.kind);
+        tell(`${got} meat and a ${n.fur}. Meat sells at the stand, furs make clothes (J)`); sounds.play('pick', 1); gardening.changed();
+      } };
+    }
+    if (saidFor > 0 && draw <= 0) return { hint: said, ok: false };
+    if (gardening.tool !== 'bow') return before?.(e, ahead, dt) ?? null;
+    return { hint: draw <= 0 ? 'Hold to draw. Let go to shoot' : '', ok: draw >= 1, hold: true, act: () => { pulling = true; } };
+  };
+
+  return {
+    object, hunter,
+    work(dt) { if (dt > 0 && routes.prepare(90)) hunter.update(dt); },
+    update(dt, camera, walking) {
+      eye.copy(camera.position); saidFor -= dt; sound -= dt;
+      if (busy && sound <= 0) { sound = 0.55; sounds.play('plant', 0.5, 1.5); }
+      if (!busy) cut = 0;
+      busy = false;
+      if (gardening.tool !== 'bow' || !walking) draw = 0;
+      else if (pulling) { if (!draw) sounds.play('plant', 0.25, 0.7); draw = Math.min(1, draw + dt / (DRAWN * worn(garden.hunt).draw)); }
+      else if (draw > 0) {
+        if (draw > 0.25) {
+          const s = loose();
+          camera.getWorldDirection(s.way); s.at.copy(eye).addScaledVector(s.way, 0.5); s.at.y -= 0.04; s.power = draw; s.way.multiplyScalar(SPEED * (0.35 + 0.65 * draw)); s.way.y += 1;
+          sounds.play('hoe', 0.7, 2.4);
+        }
+        draw = 0;
+      }
+      pulling = false;
+      held.bow.draw = draw;
+      for (const s of shots) {
+        if (!s.mesh.visible) continue;
+        if (s.stuck > 0) { if ((s.stuck -= dt) <= 0) s.mesh.visible = false; continue; }
+        s.life -= dt;
+        if (s.mark) { const k = 1 - Math.max(0, s.life) / FLIGHT; s.at.lerpVectors(s.mark.from, s.mark.to, k); s.at.y += Math.sin(k * Math.PI) * 0.25; s.way.copy(s.mark.to).sub(s.mark.from); if (s.life <= 0) s.mesh.visible = false; }
+        else {
+          s.way.y -= FALL * dt;
+          const far = s.way.length() * dt, n = Math.max(1, Math.ceil(far / 0.12));
+          for (let i = 0; i < n; i++) {
+            s.at.addScaledVector(s.way, dt / n);
+            const { x, y, z } = s.at, a = herds.hit(x, y, z);
+            if (a) {
+              s.mesh.visible = false; herds.scare({ x, z }, 40);
+              if (s.power >= ENOUGH) { herds.kill(a); tell(`You got a ${NATURE[a.kind].name}. Walk up and skin it`); sounds.play('plant', 1.3, 0.7); } else tell('It bounced off. Draw all the way');
+              break;
+            }
+            const floor = ground.heightAt(x, z);
+            if (y <= floor + 0.02 || (y < floor + 5 && (ground.trunksNear(x, z, 0).length > 0 || ground.wallPush(x, z, 0)))) { s.stuck = STUCK; herds.scare({ x, z }, 12); sounds.play('hoe', 0.5 * loud(x, z), 1.6); break; }
+          }
+          if (s.life <= 0) s.mesh.visible = false;
+        }
+        const tail = s.mesh; tail.position.copy(s.at); tail.lookAt(eye.copy(s.at).sub(s.way)); tail.translateZ(0.7); eye.copy(camera.position);
+      }
+      view.update(dt, hunter, garden.hunt, camera);
+    },
+    ready(on) { view.ready(on); shots[0].mesh.visible = on; },
+  };
+}

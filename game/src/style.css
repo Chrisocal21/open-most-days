@@ -121,6 +121,26 @@ body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .f
 #jobs .sum div { padding: 0.45rem 0.2rem; border-radius: 4px; background: #1b1813; text-align: center; font: 12px/1.4 system-ui, sans-serif; color: #e5ddd0b3; }
 #jobs .sum b { display: block; font-size: 19px; color: #fff; }
 #jobs .jobs { margin-top: 0.6rem; font: 15px/1.35 system-ui, sans-serif; }
+#market { width: min(600px, 94vw); }
+#market .goods { min-height: 17.5rem; margin-top: 0.6rem; font: 15px/1.35 system-ui, sans-serif; }
+#market .item { display: flex; align-items: center; gap: 8px; padding: 0.4rem 0.4rem; border-bottom: 1px solid #e5ddd01f; }
+#market .item span { flex: 1; }
+#market .item b { display: block; color: #fff; }
+#market .item small { font-size: 13px; color: #e5ddd0b3; }
+#market .item button { min-width: 6.2rem; padding: 0.3rem 0.7rem; }
+#market .item button[hidden] { display: none; }
+#market .tabs button { padding-inline: 0.5rem; white-space: nowrap; }
+#market .item label { display: flex; align-items: center; gap: 6px; margin-left: 6px; cursor: pointer; }
+#market .row { align-items: center; }
+#market .row form { margin: 0; }
+#market .box { font: 15px/1.35 system-ui, sans-serif; }
+:is(#jobs, #market) .tabs { display: flex; gap: 6px; margin-top: 0.9rem; border-bottom: 1px solid #e5ddd033; }
+:is(#jobs, #market) .tabs button { flex: 1; margin: 0; border-bottom: 0; border-radius: 4px 4px 0 0; }
+:is(#jobs, #market) .tabs button[aria-selected='true'] { background: #7a2e2a; }
+#jobs .jobs div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.35rem 0.6rem; border-bottom: 1px solid #e5ddd01f; }
+#jobs .jobs div b { display: block; color: #fff; }
+#jobs .jobs div small { font-size: 13px; color: #e5ddd0b3; }
+#jobs .jobs div button { flex: none; margin: 0; padding: 0.3rem 0.9rem; }
 #jobs label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.3rem 0.6rem; border-bottom: 1px solid #e5ddd01f; border-left: 3px solid transparent; cursor: pointer; }
 #jobs label:hover { background: #e5ddd00d; }
 #jobs label b { display: block; color: #fff; }
@@ -129,11 +149,11 @@ body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .f
 #jobs label.wants small { color: #f0bd68; }
 #jobs label.now { border-left-color: #7fae5a; }
 #jobs label.now small { color: #a9d087; }
-#jobs input { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: #57503f; position: relative; cursor: pointer; transition: background 0.15s; }
-#jobs input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #e5ddd0; transition: transform 0.15s; }
-#jobs input:checked { background: #5f8f3c; }
-#jobs input:checked::after { transform: translateX(18px); }
-#jobs input:focus-visible { outline: 2px solid #f0bd68; outline-offset: 2px; }
+:is(#jobs, #market) input { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: #57503f; position: relative; cursor: pointer; transition: background 0.15s; }
+:is(#jobs, #market) input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #e5ddd0; transition: transform 0.15s; }
+:is(#jobs, #market) input:checked { background: #5f8f3c; }
+:is(#jobs, #market) input:checked::after { transform: translateX(18px); }
+:is(#jobs, #market) input:focus-visible { outline: 2px solid #f0bd68; outline-offset: 2px; }
 /* How near the fishing line is to breaking. */
 #tension { position: fixed; left: calc(50% - 90px); top: calc(50% + 58px); width: 180px; height: 8px; border-radius: 4px; background: #1b1813b3; overflow: hidden; pointer-events: none; }
 #tension i { display: block; height: 100%; width: 0; background: #d9c27a; }

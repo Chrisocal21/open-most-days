@@ -4,8 +4,8 @@
  */
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
-import { CROP_IDS, CROP_NAME } from '../farm/garden';
-import { BOARD, CASH, FISH_PART, HALF, KITCHEN, MEAL_PART, PART, PLACE, PRICE, STAND } from '../farm/stand';
+import { BIN, FRIDGE, SECTIONS, trays } from '../farm/market';
+import { AISLE, BACK, BOARD, CASH, FLOOR, HALF, KITCHEN, STAND } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -230,29 +230,55 @@ export function createWorks(valley: Valley): Works {
     at(-324, -455).post(-0.8, -0.2, 0, 0.1, 1.9, gray).post(0.8, -0.2, 0, 0.1, 1.9, gray); sign('BOAT RAMP', -324, ground(-324, -455) + 1.4, -454.92, 0, 2, 0.5);
   }
 
-  // ---------- Home's roadside stand ----------
+  // ---------- Home's roadside market ----------
   {
-    // one counter: every crop has its own part and its own price, with the cash box at the end
-    const { x, z, yaw } = STAND, k = at(x, z, yaw), green = paint(0.1, 0.17, 0.12), parts = CROP_IDS.map((c) => [CROP_NAME[c][1].toUpperCase(), PLACE[c], PRICE[c]] as const), y = ground(x, z);
-    for (const i of [-HALF - 0.08, HALF + 0.08]) k.post(i, -0.3, 0.42, 0.1, 2.55, gray).post(i, -0.3, -0.42, 0.1, 2.85, gray).beam([i, 0.45, -0.42], [i, 0.45, 0.42], 0.05, 0.12, gray);
-    k.beam([-HALF - 0.38, 2.42, 0], [HALF + 0.38, 2.42, 0], 1.5, 0.05, tin, [0, 1, 0.24]);
-    k.post(0, -0.3, -0.42, 0.1, 2.85, gray).box(0, 0.12, 0.38, HALF * 2, 0.72, 0.04, plank).box(0, 0.12, -0.38, HALF * 2, 0.72, 0.04, plank);
-    for (const i of [-HALF + 0.02, HALF - 0.02]) k.box(i, 0.12, 0, 0.04, 0.72, 0.72, plank);
-    k.box(CASH, 0.82, 0.02, 0.6, 0.05, 0.72, gray).box(0, 0.8, 0, HALF * 2, 0.02, 0.74, gray);
-    for (const [name, i, price] of parts) {
-      for (let s = 0; s < 4; s++) k.box(i, 0.82 + s * 0.06, 0.28 - s * 0.16, PART - 0.05, 0.05, 0.15, gray);
-      k.box(i, 0.87, 0.37, PART, 0.07, 0.03, gray);
-      for (const e of [-1, 1]) k.box(i + (e * PART) / 2, 0.82, 0, 0.03, 0.3, 0.72, gray);
-      sign(`${name} $${price}`, x + i, y + 0.52, z + 0.39, yaw, 0.94, 0.24);
+    // an open front you walk into: bins along the front, fridges on the back wall, the cash box at the end by the grill. What stands where is SECTIONS in farm/market.ts.
+    const { x, z, yaw } = STAND, y = ground(x, z), k = at(x, z, yaw, y + FLOOR), green = paint(0.1, 0.17, 0.12), white = paint(0.78, 0.8, 0.79, 0.45), W = HALF, tall = 2.95;
+    const roof = (q: number) => 2.98 + (q - 0.72) * 0.105, wood: Look = { layer: 'planks', tint: [0.92, 0.88, 0.8] };
+    const label = (text: string, lx: number, ly: number, lz: number, w: number, h: number, style?: Sign['style']) => sign(text, x + lx, y + FLOOR + ly, z + lz, yaw, w, h, style);
+    k.box(0, -0.5, (BACK + 0.85) / 2, W * 2 + 0.2, 0.5, 0.85 - BACK + 0.1, concrete); decks.push({ x, z: z + (BACK + 0.85) / 2, yaw, half: [W + 0.1, (0.95 - BACK) / 2], y: y + FLOOR });
+    // posts, walls and a tin roof that drains to the back
+    for (const i of [-W, AISLE - 1.02, AISLE + 1.02, W]) k.post(i, 0, 0.72, 0.12, tall - 0.08, gray);
+    for (const i of [-W, 0, W]) k.post(i, 0, BACK, 0.12, roof(BACK) - 0.06, gray);
+    k.box(0, 0, BACK, W * 2, roof(BACK) - 0.08, 0.05, wood);
+    for (const s of [-1, 1]) {
+      k.box(s * W, 0, (BACK - 0.7) / 2, 0.05, roof(BACK) - 0.08, -0.7 - BACK, wood).beam([s * W, roof(BACK) - 0.06, BACK], [s * W, roof(0.72) - 0.06, 0.72], 0.1, 0.14, gray);
+      wall(x, z, yaw, 0.14, -0.7 - BACK, s * W, (BACK - 0.7) / 2);
     }
-    // fish on ice, and two shelves of meals
-    for (const e of [FISH_PART + 0.5, MEAL_PART + 1]) k.box(e, 0.82, 0, 0.03, 0.3, 0.72, gray);
-    k.box(MEAL_PART, 0.82, 0.2, 1.95, 0.04, 0.32, gray).box(MEAL_PART, 0.82, -0.14, 1.95, 0.17, 0.34, gray);
-    for (const [i, w] of [[FISH_PART, 1], [MEAL_PART, 2]]) k.box(i, 0.87, 0.37, w, 0.07, 0.03, gray);
-    for (const [text, i, w] of [['BLUEGILL $4', FISH_PART - 0.24, 0.46], ['PIKE $12', FISH_PART + 0.24, 0.46], ['ROAST CORN $4', MEAL_PART - 0.72, 0.5], ['ROAST POTATO $2', MEAL_PART - 0.2, 0.5], ['SALAD $12', MEAL_PART + 0.29, 0.44], ['FISH $8 & $24', MEAL_PART + 0.76, 0.46]] as const) sign(text, x + i, y + 0.52, z + 0.39, yaw, w, 0.24);
-    k.box(CASH, 0.87, 0.1, 0.3, 0.16, 0.2, green).box(CASH, 1.03, 0.1, 0.32, 0.03, 0.22, green).box(CASH, 1.061, 0.1, 0.12, 0.004, 0.02, black);
-    wall(x, z, yaw, HALF * 2 + 0.26, 1);
-    sign('FARM STAND', x, y + 2.05, z + 0.47, yaw, 2.3, 0.4);
+    wall(x, z, yaw, W * 2, 0.14, 0, BACK);
+    for (const i of [-3.2, AISLE - 1.02, AISLE + 1.02, 3.2]) k.beam([i, roof(BACK) - 0.05, BACK], [i, roof(0.72) - 0.05, 0.72], 0.06, 0.12, gray);
+    k.beam([-W - 0.3, roof(-1.45) + 0.04, -1.45], [W + 0.3, roof(-1.45) + 0.04, -1.45], 5.3, 0.05, tin, [0, 1, -0.105]).box(0, tall - 0.24, 0.72, W * 2 + 0.1, 0.2, 0.09, gray);
+    label('FARM MARKET', AISLE, tall + 0.06, 1.23, 3.5, 0.62);
+    for (const s of SECTIONS) {
+      const all = trays(s), text = s.name.toUpperCase();
+      if (s.kind === 'fridge') {
+        const back = FRIDGE.front - FRIDGE.deep, mid = FRIDGE.front - FRIDGE.deep / 2;
+        k.box(s.x, 0, mid, s.wide, 0.32, FRIDGE.deep, white).box(s.x, 0.04, FRIDGE.front + 0.005, s.wide - 0.16, 0.18, 0.01, black).box(s.x, 0.32, back + 0.03, s.wide, FRIDGE.tall - 0.32, 0.05, white).box(s.x, FRIDGE.tall - 0.1, mid, s.wide, 0.42, FRIDGE.deep, white);
+        for (const e of [-1, 1]) k.box(s.x + e * (s.wide / 2 - 0.03), 0.32, mid, 0.06, FRIDGE.tall - 0.42, FRIDGE.deep, white);
+        k.box(s.x, 0.32, FRIDGE.front, 0.05, FRIDGE.tall - 0.42, 0.03, white);
+        for (const { at: t } of all) k.beam([t.x, t.y - 0.012, t.z + 0.02], [t.x, t.y + Math.sin(t.lean) * t.deep - 0.012, t.z - Math.cos(t.lean) * t.deep], t.wide, 0.02, steel);
+        label(text, s.x, FRIDGE.tall + 0.11, FRIDGE.front, 1.25, 0.32, 'paint');
+        wall(x, z, yaw, s.wide, FRIDGE.deep, s.x, mid);
+        continue;
+      }
+      // a boarded front, a sloping tray for each thing with a lip and sides, and the section's one big sign
+      const top = Math.min(...all.map((t) => t.at.y)), mid = (BIN.front + BIN.back) / 2;
+      k.box(s.x, 0, BIN.front - 0.03, s.wide, top - 0.02, 0.05, plank);
+      for (const e of [-1, 1]) k.box(s.x + e * (s.wide / 2 - 0.02), 0, mid, 0.04, top, BIN.front - BIN.back, plank);
+      k.box(s.x, 0, BIN.back + 0.03, s.wide, Math.max(...all.map(({ at: t }) => t.y + Math.sin(t.lean) * t.deep)), 0.04, plank);
+      for (const { at: t } of all) {
+        const up = Math.sin(t.lean) * t.deep, zb = t.z - Math.cos(t.lean) * t.deep;
+        k.beam([t.x, t.y - 0.015, t.z], [t.x, t.y + up - 0.015, zb], t.wide, 0.03, gray).box(t.x, t.y - 0.03, t.z + 0.015, t.wide, 0.1, 0.03, gray);
+        for (const e of [-1, 1]) k.beam([t.x + (e * t.wide) / 2, t.y + 0.03, t.z], [t.x + (e * t.wide) / 2, t.y + up + 0.03, zb], 0.025, 0.12, gray);
+        if (t.y > top + 0.01) k.box(t.x, top, t.z, t.wide, t.y - top, 0.02, dark);
+      }
+      const w = Math.min(s.wide - 0.1, 1.7);
+      label(text, s.x, 2.3, 0.72, w, w * 0.2);
+      for (const e of [-1, 1]) k.box(s.x + e * w * 0.4, 2.4, 0.72, 0.012, 0.32, 0.012, black);
+      wall(x, z, yaw, s.wide, BIN.front - BIN.back, s.x, mid);
+    }
+    k.box(CASH, 0, -0.08, 0.66, 0.9, 1.1, plank).box(CASH, 0.9, -0.08, 0.7, 0.04, 1.16, gray); wall(x, z, yaw, 0.7, BIN.front - BIN.back, CASH, (BIN.front + BIN.back) / 2);
+    k.box(CASH, 0.94, 0.1, 0.3, 0.16, 0.2, green).box(CASH, 1.1, 0.1, 0.32, 0.03, 0.22, green).box(CASH, 1.131, 0.1, 0.12, 0.004, 0.02, black);
     // the kitchen table, past the end; the grill beside it is drawn with the food
     const t = at(KITCHEN.x + BOARD, KITCHEN.z, yaw);
     for (const i of [-0.68, 0.68]) for (const j of [-0.3, 0.3]) t.post(i, -0.3, j, 0.08, 1.16, gray);

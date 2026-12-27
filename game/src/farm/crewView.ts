@@ -1,14 +1,15 @@
 /**
- * Draws the farmhand, his tools, the tractor and plow, and what is on the stand. No rules in here.
+ * Draws the farmhand, his tools, the tractor and plow. No rules in here.
  * The farmhand, tractor and plow are Chris's own models, made with Meshy, put together by tools/farmhand.
  */
 import { AnimationMixer, Box3, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Sphere, Vector3, type AnimationAction, type BufferGeometry, type Camera, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Loose } from './cornView';
-import { CROP_IDS, total, type CropId, type Goods } from './garden';
+import { total, type Goods } from './garden';
 import { RUN, TOW, WALK, type Farmhand, type Move } from './farmhand';
-import { BERRY, CARROT, COB, HEAD, HEADED, ONION, SPUD, createHoe, layCobs, pileUp, tomatoSkin } from './held';
-import { OUT, PART, PLACE, STAND } from './stand';
+import { BERRY, CARROT, HEAD, HEADED, createHoe, layCobs, pileUp, tomatoSkin } from './held';
+import type { Person } from './hunterView';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`, TALL = 1.8;
 /** Ground speed at which each movement, at its own pace, keeps his feet planted (m/s). */
@@ -17,7 +18,7 @@ const WALK_FITS = 1.5, RUN_FITS = 4.2;
 const SEEN = 260, SHADOW = 60;
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-export type CrewView = { object: Group; update(dt: number, hand: Farmhand, load: Goods, shelf: Goods, camera: Camera): void; /** Where the water leaves his can. */ spout(out: Vector3): Vector3; ready(on: boolean): void };
+export type CrewView = { object: Group; /** Another body just like his, for the hunter. */ twin: Person; update(dt: number, hand: Farmhand, load: Goods, camera: Camera): void; /** Where the water leaves his can. */ spout(out: Vector3): Vector3; ready(on: boolean): void };
 
 export async function createCrewView(heightAt: (x: number, z: number) => number, fruit: BufferGeometry, loose: Loose): Promise<CrewView> {
   const loader = new GLTFLoader(), load = (f: string) => loader.loadAsync(`${BASE}${f}.glb`);
@@ -34,6 +35,7 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
   matte(man.scene, 0.92); matte(machine.scene, 0.7);
   man.scene.scale.setScalar(scale);
   man.scene.position.y = -size.min.y * scale;
+  const twin: Person = { scene: clone(man.scene), clips: man.animations, scale };
   body.add(man.scene);
   let skin: SkinnedMesh | null = null;
   man.scene.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) skin = o as SkinnedMesh; });
@@ -64,19 +66,6 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
   tractor.add(chassis, ...wheels.map((w) => w.o), plow);
   object.add(tractor);
 
-  // the stand's counter: each crop on its own part, on four steps that rise toward the back
-  const counter = Object.fromEntries(CROP_IDS.map((c) => [c, c === 'tomato' ? new InstancedMesh(fruit, red, OUT) : new InstancedMesh(loose[c].geometry, loose[c].material, OUT)])) as Record<CropId, InstancedMesh>, sy = heightAt(STAND.x, STAND.z), tilt = new Quaternion(), wide = PART - 0.12;
-  for (let i = 0; i < OUT; i++) {
-    const row = Math.floor(i / 10), x = ((i % 10) / 9 - 0.5) * (wide - 0.1);
-    for (const [c, s] of [['tomato', 0.09], ['potato', SPUD * 0.9], ['onion', ONION * 0.95], ['strawberry', BERRY * 1.15]] as const) counter[c].setMatrixAt(i, m4.compose(v(STAND.x + PLACE[c] + x, sy + 0.93 + row * 0.06, STAND.z + 0.28 - row * 0.16), q.setFromAxisAngle(up, i * 2.1), v(s, s, s)));
-    if (i < OUT / HEADED) counter.lettuce.setMatrixAt(i, m4.compose(v(STAND.x + PLACE.lettuce + ((i % 4) / 3 - 0.5) * (wide - 0.24) + (row % 2) * 0.02, sy + 0.955 + Math.floor(i / 4) * 0.09, STAND.z + 0.22 - Math.floor(i / 4) * 0.22), q.setFromAxisAngle(up, i * 2.1), v(HEAD, HEAD, HEAD)));
-    // ears and carrots lie down the slope in two rows, with two more on top
-    const layer = Math.floor(i / 20), back = Math.floor(i / 10) % 2, r = Math.abs(Math.sin(i * 91.7) * 43758.5) % 1;
-    q.setFromAxisAngle(v(1, 0, 0), 0.36).multiply(tilt.setFromAxisAngle(up, -Math.PI / 2 + (r - 0.5) * 0.24)).multiply(tilt.setFromAxisAngle(v(1, 0, 0), r * 6));
-    for (const [c, s] of [['corn', COB], ['carrot', CARROT]] as const) counter[c].setMatrixAt(i, m4.compose(v(STAND.x + PLACE[c] + x * (layer ? 0.9 : 1), sy + 0.955 + back * 0.12 + layer * 0.055, STAND.z + 0.2 - back * 0.32), q, v(s, s, s)));
-  }
-  for (const m of Object.values(counter)) { m.computeBoundingSphere(); m.receiveShadow = m.castShadow = true; object.add(m); }
-
   const inv = new Quaternion(), turn = new Quaternion(), a = v(0, 0, 0), b = v(0, 0, 0), c = v(0, 0, 0);
   /** Turn a bone so that it points at `way`, given in his own frame. */
   const aim = (bone: Object3D, end: Object3D, way: Vector3) => {
@@ -91,10 +80,9 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
   let last: Move = 'idle', lastX = 0, lastZ = 0, tip = 0;
 
   return {
-    object,
+    object, twin,
     spout: (out) => can.localToWorld(out.set(0, 0.17, -0.268)),
-    update(dt, hand, load, shelf, camera) {
-      for (const c of CROP_IDS) { counter[c].count = c === 'lettuce' ? Math.ceil(Math.min(OUT, shelf[c]) / HEADED) : Math.min(OUT, shelf[c]); counter[c].visible = shelf[c] > 0; }
+    update(dt, hand, load, camera) {
       const any = total(load) > 0;
       const t = hand.tractor, tx = t.x - camera.position.x, tz = t.z - camera.position.z;
       tractor.visible = tx * tx + tz * tz < 500 * 500;
@@ -133,8 +121,8 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
     },
     ready(on) {
       object.traverse((o) => { if ((o as Mesh).isMesh) o.frustumCulled = !on; });
-      for (const o of [body, tractor, ...Object.values(counter), carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
-      if (on) { for (const m of Object.values(counter)) m.count = Math.max(1, m.count); carried.count = spuds.count = bulbs.count = berries.count = heads.count = ears.count = roots.count = 1; mesh.castShadow = true; }
+      for (const o of [body, tractor, carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
+      if (on) { carried.count = spuds.count = bulbs.count = berries.count = heads.count = ears.count = roots.count = 1; mesh.castShadow = true; }
     },
   };
 }

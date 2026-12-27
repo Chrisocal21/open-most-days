@@ -11,7 +11,7 @@ import { createHeld, type Held } from './held';
 import { loadFarm, saveFarm } from './save';
 import { GardenSounds } from './sounds';
 
-const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', corn: 'Corn seeds', carrot: 'Carrot seeds', potato: 'Seed potatoes', onion: 'Onion seeds', lettuce: 'Lettuce seeds', strawberry: 'Strawberry seeds', can: 'Watering can', basket: 'Basket', box: 'Planter box', barrel: 'Water barrel', rod: 'Fishing rod' };
+const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', corn: 'Corn seeds', carrot: 'Carrot seeds', potato: 'Seed potatoes', onion: 'Onion seeds', lettuce: 'Lettuce seeds', strawberry: 'Strawberry seeds', can: 'Watering can', basket: 'Basket', box: 'Planter box', barrel: 'Water barrel', rod: 'Fishing rod', bow: 'Bow' };
 /** How far you can work the ground, and reach a tomato (m). */
 const REACH = 3.1, ARM = 2.5;
 const SOIL = FIELDS.filter((f) => f.crop === 'garden');
@@ -79,9 +79,9 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
   const changed = () => { dirty = true; view.touch(); };
   const say = (t: string) => { if (t !== said) ui.hint.textContent = said = t; };
-  /** The garden's tools in the garden, the rod by the water. */
-  const within = (t: Tool) => t === 'hands' || t === tool || (t === 'rod') === self.shore;
-  let wasShore = false;
+  /** The garden's tools in the garden, the rod by the water, the bow everywhere else. */
+  const within = (t: Tool) => t === 'hands' || t === tool || (t === 'bow' ? !home : t === 'rod' ? self.shore : home);
+  let wasShore = false, home = false;
   const show = () => slots.forEach((s, i) => { s.classList.toggle('on', TOOLS[i] === tool); s.hidden = !within(TOOLS[i]); });
 
   const save = () => {
@@ -95,6 +95,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   const title = (t: string) => t[0].toUpperCase() + t.slice(1);
   /** What a click would do here, and whether it can. */
   const look = (bed: Bed | undefined, at: Vector3 | null, square: { x: number; z: number } | null, t: Hanging | null): { hint: string; ok: boolean; act?: () => void } => {
+    if (tool === 'bow') return { hint: '', ok: false };
     if (tool === 'rod') return { hint: self.shore ? '' : 'Take the rod to the water', ok: false };
     const full = carried(garden) >= BASKET, barrel = square && garden.barrels.get(bedKey(square.x, square.z));
     if (barrel && !(t && t.ripe >= 1)) {
@@ -157,13 +158,13 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       camera.getWorldDirection(ahead); eye.copy(camera.position);
       const at = walking && groundAhead(), square = at ? squareAt(at.x, at.z) : null, bed = square ? garden.beds.get(bedKey(square.x, square.z)) : undefined;
       const picking = tool === 'hands' || tool === 'basket', t = walking && picking ? tomatoAhead() : null, other = walking ? self.special?.(eye, ahead, dt) ?? null : null, can: Special = other ?? look(bed, at, square, t);
-      const near = !!walking && SOIL.some((f) => eye.x > f.x0 - 8 && eye.x < f.x1 + 8 && eye.z > f.z0 - 8 && eye.z < f.z1 + 8);
+      const near = !!walking && SOIL.some((f) => eye.x > f.x0 - 3 && eye.x < f.x1 + 3 && eye.z > f.z0 - 3 && eye.z < f.z1 + 3);
       say(walking ? can.hint : '');
-      if (self.shore !== wasShore) { wasShore = self.shore; show(); }
-      ui.bar.classList.toggle('show', near || (!!walking && self.shore) || (!!walking && tool !== 'hands'));
+      if (self.shore !== wasShore || (walking && near !== home)) { wasShore = self.shore; if (walking) home = near; show(); }
+      ui.bar.classList.toggle('show', !!walking);
       ui.dot.classList.toggle('show', !!walking && (near || !!other || tool !== 'hands'));
       ui.dot.classList.toggle('ok', can.ok);
-      view.mark(walking && !other && !picking && tool !== 'rod' && square && (bed || mine(square)) ? square : null, can.ok);
+      view.mark(walking && !other && !picking && tool !== 'rod' && tool !== 'bow' && square && (bed || mine(square)) ? square : null, can.ok);
       view.glow(!other && t && t.ripe >= 1 ? t : null);
       // the hoe keeps swinging while you hold the button; planting and picking are one press each
       if (walking && can.act && (fresh || (pressed && (other ? other.hold : tool === 'hoe')))) can.act();

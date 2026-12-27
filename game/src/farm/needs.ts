@@ -65,7 +65,7 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
   };
   const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length, food = FOOD_IDS.filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
   return {
-    cook: { text: [k.off && `${k.off} done on the grill`, grilling > k.off && `${grilling - k.off} grilling`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks what the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
+    cook: { text: [k.off && `${k.off} done on the grill`, grilling > k.off && `${grilling - k.off} grilling`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
     dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in his patch` : 'His patch is dug', wants: n.patch.length > 0 },
     plow: { text: n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : 'The field is plowed', wants: n.strips.length > 0 },
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),

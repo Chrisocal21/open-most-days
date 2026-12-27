@@ -10,6 +10,7 @@ import {
 import { attribute, vec3, vec4 } from 'three/tsl';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Cob, Loose } from './cornView';
+import { BOW, createArrow, loadBow } from './hunterView';
 import { BASKET, SEED, TOOLS, type CropId, type Goods, type Tool } from './garden';
 
 const BASE = `${import.meta.env.BASE_URL}assets/garden/`;
@@ -88,6 +89,7 @@ const flannel = () => painted(128, 128, (g) => {
   for (let i = 0; i < 128; i += 2) { g.fillStyle = '#0000001c'; g.fillRect(0, i, 128, 1); g.fillRect(i, 0, 1, 128); }
 });
 const leather = () => painted(256, 256, (g) => { g.fillStyle = '#b08a55'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 5000, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(62,42,24,${0.05 + Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 30, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } });
+const suede = () => painted(256, 256, (g) => { g.fillStyle = '#8f6a42'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 9000, 0.13); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${i % 2 ? '58,36,18' : '205,165,115'},${0.04 + Math.random() * 0.08})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 10 + Math.random() * 34, 8 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill(); } });
 const ash = () => painted(64, 512, (g) => { g.fillStyle = '#9b7748'; g.fillRect(0, 0, 64, 512); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${Math.random() < 0.6 ? '58,38,18' : '214,178,122'},${0.08 + Math.random() * 0.22})`; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * 64; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, 170, x - 5, 340, x + 1, 512); g.stroke(); } });
 const packet = (name: string, drawing: (g: OffscreenCanvasRenderingContext2D) => void) => painted(256, 360, (g) => {
   g.fillStyle = '#e9dcba'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#6c1f1c'; g.fillRect(0, 0, 256, 66); g.fillRect(0, 316, 256, 44);
@@ -208,6 +210,7 @@ export function layCobs(cob: Cob, long = COB): InstancedMesh {
 /** Show `n` of them, as many as there are places for, `up` metres above the bottom. Returns how high the next lot goes. */
 export function pileUp(m: InstancedMesh, n: number, up: number): number { m.count = Math.max(0, Math.min(m.instanceMatrix.count, n)); m.visible = m.count > 0; m.position.y = up; return up + Math.ceil(m.count / 12) * 0.034; }
 
+const UP = v(0, 1, 0);
 /** How much bigger the rod is than it was in Least Concern. */
 const ROD = 1.9;
 
@@ -224,6 +227,10 @@ export type Held = {
   spout(out: Vector3): Vector3;
   /** The fishing rod: seconds since a cast began, how far it is held up, and how hard the line pulls. */
   readonly rod: { swing: number; lift: number; pull: number };
+  /** The bow: how far it is drawn. */
+  readonly bow: { draw: number };
+  /** Put on, or take off, the buckskin coat and the boar-hide gloves. */
+  dress(coat: boolean, gloves: boolean): void;
   /** The tip of the rod, in the world. */
   tip(out: Vector3): Vector3;
   /** 0 to 1, how far the can is tipped. */
@@ -249,7 +256,11 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   tools.basket.add(basket);
   pole.scale.setScalar(ROD); pole.rotation.y = -Math.PI / 2; // the reel on your side
   tools.rod.add(pole);
-  const rod = { swing: 1, lift: 0, pull: 0 };
+  const rod = { swing: 1, lift: 0, pull: 0 }, bow = { draw: 0 }, buckskin = suede();
+  buckskin.repeat.set(2, 3);
+  const cord = new MeshStandardNodeMaterial({ color: 0x2a2622, roughness: 0.9 }), string = [0, 1].map(() => new Mesh(new CylinderGeometry(0.0016, 0.0016, 1, 5).translate(0, 0.5, 0), cord)), arrow = createArrow(), nock = v(0, 0, 0);
+  tools.bow.add(await loadBow(), arrow, ...string);
+  let aimed = 0;
   const red = tomatoSkin();
   const pile = (g: BufferGeometry, m: Material, size: number) => {
     const all = new InstancedMesh(g, m, BASKET), put = new Matrix4();
@@ -275,7 +286,7 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   /** Hands on the tool, in the rig's space (metres from the eye: x right, y up, -z ahead). */
   const pose = (tool: Tool) => {
     const g = tools[tool];
-    L.root.visible = tool === 'hoe' || !!SEED[tool] || tool === 'basket';
+    L.root.visible = tool === 'hoe' || tool === 'bow' || !!SEED[tool] || tool === 'basket';
     R.root.visible = tool !== 'hands' && tool !== 'basket' && tool !== 'box' && tool !== 'barrel' ? true : reach > 0.01;
     g.updateMatrix();
     const on = (p: Vector3) => p.applyMatrix4(g.matrix), way = (p: Vector3) => p.applyQuaternion(g.quaternion);
@@ -298,6 +309,11 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
       R.curl(FIST);
       R.grip(on(v(0, 0.03, 0)), way(v(0, 1, 0)), way(v(-1, 0, 0)), 0.03);
       R.elbow(v(0.5, -0.6, 0.15));
+    } else if (tool === 'bow') {
+      L.curl(FIST); R.curl(PINCH);
+      L.grip(on(v(0, -0.03, -0.085)), way(v(0, 1, 0)), way(v(0.95, 0, -0.3)), 0.03);
+      R.grip(on(v(0.012, -0.01, nock.z + 0.012)), way(v(-0.25, 0.95, 0)), way(v(-0.95, -0.1, -0.35)), 0.05);
+      L.elbow(v(-0.42, -0.5, 0.1)); R.elbow(v(0.55, -0.42, 0.25));
     } else if (tool === 'basket') {
       L.curl(WIDE);
       L.grip(on(v(-0.187, 0.098, 0.02)), way(v(0, 0.25, -1)), way(v(0.45, -1, 0)), 0.024);
@@ -307,7 +323,8 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   };
 
   return {
-    object, rod,
+    object, rod, bow,
+    dress(coat, gloves) { sleeve.map = coat ? buckskin : sleeveMap; glove.color.set(gloves ? 0x6f5a49 : 0xffffff); },
     tip: (out) => tools.rod.localToWorld(out.set(0, 0.675 * ROD, 0)),
     get tipped() { return tip; },
     swing(land) { if (swingT < SWING) return false; swingT = 0; hit = land; return true; },
@@ -339,6 +356,12 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
         const c = rod.swing, back = ease(Math.min(1, c / 0.2)) * (1 - ease(Math.min(1, Math.max(0, (c - 0.2) / 0.16))));
         tools.rod.position.set(0.22, -0.27 + rod.lift * 0.04, -0.46);
         tools.rod.rotation.set(-1.02 + back * 1.3 + rod.lift * 0.5 - rod.pull * 0.22 + Math.sin(bob * 23) * 0.012 * rod.pull, 0.05, 0.1, 'YXZ');
+      }
+      aimed += (Number(bow.draw > 0) - aimed) * Math.min(1, dt * 10);
+      if (shown === 'bow') { // low and slanted across you, then up under your eye
+        tools.bow.position.set(mix(-0.1, 0.03, aimed), mix(-0.27, -0.13, aimed), mix(-0.62, -0.66, aimed)); tools.bow.rotation.set(mix(-0.12, 0.012, aimed), mix(0.12, 0.02, aimed), mix(-0.75, -0.24, aimed), 'YXZ');
+        nock.set(0, 0.03, 0.105 + ease(bow.draw) * 0.34); arrow.position.copy(nock);
+        string.forEach((s, i) => { tmp.set(0, (i ? -1 : 1) * 0.24 * BOW, 0.105).sub(nock); s.position.copy(nock); s.scale.y = tmp.length(); s.quaternion.setFromUnitVectors(UP, tmp.normalize()); });
       }
       tools.basket.position.set(-0.05, -0.335, -0.7); tools.basket.rotation.set(0.42, 0.1, 0);
       piles.reduce((up, [c, m]) => { const n = s.basket[c] - Number(flyT < 0.98 && flying === flies[c]); return pileUp(m, c === 'lettuce' ? Math.ceil(n / HEADED) : n, up); }, 0);

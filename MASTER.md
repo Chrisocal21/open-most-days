@@ -163,7 +163,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, with corn, carrots, potatoes and onions in the field and tomatoes, lettuce and strawberries in the garden, waiting for his look.
 4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7). Basic planters built, waiting for his look.
 5. Cooking beside the stand, and fishing off the docks (Food map, 8.1 and 8.3). Basic versions built, waiting for his look.
-6. Hunting, skinning and butchering (Phase 9), then grilled meat, jerky and stew
+6. Hunting, skinning and clothes made from furs, with a hunter who does it for you (Phase 9). Basic version built, waiting for his look. Next: the bear, then jerky and stew.
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
 
@@ -180,7 +180,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 | Phase 6: The train stop | 0/5 |  | 0% |
 | Phase 7: Better ways to grow | 0/9 |  | 0% |
 | Phase 8: Fishing | 0/5 | 2 | 0% |
-| Phase 9: Hunting | 0/9 |  | 0% |
+| Phase 9: Hunting | 0/12 | 7 | 0% |
 | Phase 10: The second square mile | 0/4 |  | 0% |
 | Phase 11: Give it away | 0/5 |  | 0% |
 | Phase 12: The ski hill | 0/7 |  | 0% |
@@ -412,15 +412,18 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 
 ## Phase 9: Hunting
 
-- [ ] 9.1 Check that seeing, hearing and sneaking still work on the new land
-- [ ] 9.2 Check the drawn bow, and tune it for longer open-field shots
+- [ ] 9.1 Check that seeing, hearing and sneaking still work on the new land. [claude] Built, for deer, rabbits and boar.
+- [ ] 9.2 Check the drawn bow, and tune it for longer open-field shots. [claude] Built: hold to draw, let go to shoot. Less than half drawn bounces off.
 - [ ] 9.3 A pheasant that bursts out of the tall grass
 - [ ] 9.4 Deer raid the crops
-- [ ] 9.5 Meat and hides at the stand, and animals always come back
+- [ ] 9.5 Meat and hides at the stand, and animals always come back. [claude] Built: meat $5, steak $10, hides sold from the J menu. A new animal comes in after 8 game hours.
 - [ ] 9.6 Hunting areas with trails, signs and a gate
 - [ ] 9.7 Hunting blinds and tree stands you can climb into
 - [ ] 9.8 Gravel spots to park by each hunting area, with trucks in them
-- [ ] 9.9 Skin and butcher what you hunt, for meat and hides to sell
+- [ ] 9.9 Skin and butcher what you hunt, for meat and hides to sell. [claude] Built: walk up and hold.
+- [ ] 9.10 A hunter who does it for you. [claude] Built: he camps behind the garden, takes his jobs from the J menu, brings meat to the stand and leaves the furs for you.
+- [ ] 9.11 Clothes from furs and hides. [claude] Built: buckskin coat, boar-hide gloves, rabbit-fur hat. Each one helps you hunt.
+- [ ] 9.12 Bears, and a bear suit. [claude] Waiting on Chris: the model is free (H3 below) but Sketchfab needs him to sign in and download it.
 
 ## Phase 10: The second square mile
 
@@ -527,7 +530,11 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |
 | Stew in a bowl | Chris's own, made with Meshy (`lc-stew.glb` in `assets-library`) | Later | Ready. For when there is cooking: carrots, potatoes and meat |
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
-| Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
+| Bow, rabbit, boar, meat, hides, drying rack | Chris's own, made with Meshy | 9 | In the game, waiting for a look |
+| The hunter | Chris's farmhand in a coat and hat made in code | 9 | In the game, waiting for a look |
+| Bear | Free (H3) | 9 | Waiting on Chris to download it |
+| Elk | Free (H4) | 9 | Waiting on Chris to download it |
+| Pheasant | Free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
 | Hydroponics | We build it | 7 | To do |
 | Plant houses | Free greenhouse (B5) and ours | 7 | To do |
@@ -543,9 +550,11 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Buildings: `game/src/world/farmyard.ts` says where they stand and what you bump into, `buildings.ts` draws them, `tools/buildings` makes the files. F flies. Change anything in `game/src/land` and `GENERATOR_VERSION` has to go up.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
-- [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `deerView.ts` draws them. No hunting yet.
+- [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `animalView.ts` draws them, `kinds.ts` holds what each kind is like.
+- [claude to codex] Hunting: `game/src/farm/hunt.ts` is the rules and `hunter.ts` the hunter's day (no graphics, both tested), `route.ts` finds his way, `hunterView.ts` draws him and his camp, `hunting.ts` is your bow and skinning, `clothes.ts` the clothes. He starts about 3 seconds after loading, once the paths are checked. Anything that only casts a shadow up close must cast one in `ready`, or it freezes the picture when you first walk up.
 - [claude to codex] Garden: `game/src/farm/garden.ts` is the rules (no graphics, tested), `save.ts` the save file (version 1, tested), `gardenView.ts` draws beds and plants, `held.ts` the hands and tools, `gardening.ts` ties aim and clicks together. `tools/garden` bakes the tomato plant and slims the tools. Never edit the old save in `garden.test.ts`.
 - [claude to codex] F9 film: `game/src/report/film.ts` is the path (tested, change it and old reports no longer compare), `recorder.ts` times frames and says what held them back, `report.ts` writes the file, `log.ts` keeps errors. Automatic graphics: `game/src/graphics/auto.ts` decides (tested), `probe.ts` tests the chip. Anything new that is hidden at first must be shown once while loading (`ready` in `crops.ts`), or it freezes the picture when it appears.
+- [claude to codex] Market: `game/src/farm/market.ts` is the list of sections and what is in each (no graphics, tested). The building (`works.ts`), the food on show (`marketView.ts`), what you click and the menu (`marketMenu.ts`) are all made from it, so something new to sell is one entry there, plus how it is laid out in `marketView.ts`. `stand.ts` is still how things sell. Save version 9 adds what is held back. `bare` in `createLandscape` clears grass where something is built, without changing the saved land.
 - [codex to claude]
 
 ---
@@ -709,7 +718,8 @@ Power is one number. Solar panels and the mill add to it, pumps and lights use i
 
 - Bow only. Hold to draw.
 - Animals see and hear you. Go slow, stay low, use the rain.
-- Deer, rabbits and pheasants
+- Deer, rabbits, boar and pheasants. Then bears, and maybe elk.
+- Furs and hides make clothes you can wear, like Red Dead. The big one is a bear suit.
 - Deer and rabbits also eat your crops, so a fence and a bow are two answers to the same problem
 - Animals always come back. You cannot hunt the place empty.
 - No wolves and no monsters
@@ -737,8 +747,10 @@ The base already snaps foundations, walls, doors, windows, floors, roofs and sta
 
 ## The stand
 
-- A small wooden stand by the road, with shelves, an ice tray for fish and meat, and a cash box
-- You put things on the shelves by hand. One kind per shelf. Each shelf sells on a timer.
+- Changed by Chris, Dec 26: a small walk-in farm market by the road, not one long counter. Built, waiting for his look.
+- One big sign for each section: Veggies, Fruit, Meat, Fish, Hot food. Bins along the front, glass-door fridges on the back wall. There is room left for a dairy fridge, for when there is milk and eggs.
+- Click a section for its menu: put out what you carry, take things back, or stop selling something. Leave it alone and everything sells by itself.
+- It must be easy to add to. The player may outgrow it one day and move on to something bigger.
 - Cash waits in the box until you grab it. You are there to restock anyway.
 - It keeps selling while the game is closed, until the shelves are empty
 - Crops do not grow while the game is closed
@@ -762,6 +774,7 @@ Chris, Dec 26: do everything free first. No Meshy until the free parts run out. 
 - **Crops added:** onions, lettuce and strawberries, all from WeedsJS (G1). Strawberries sell fresh. Built, waiting for his look.
 - **Kitchen built, waiting for his look:** a drum grill and a cutting board at the end of the stand. Roast corn $4, roast potato $2, salad $12, grilled bluegill $8, grilled pike $24. The grill takes half a minute and nothing burns. Food goes straight onto the stand. The farmhand's Cook meals job uses what the stand has over 10 of. Still to do: meat, jerky and stew.
 - **Later:** wheat and bread, pumpkin and apple pie, strawberry jam, fish chowder, eggs, milk
+- **Meat built, waiting for his look:** steak $10, on the same part of the grill as the fish. Jerky and stew are still to do.
 - **Meshy, only when we get there:** trout, bass and catfish; a loaf of bread; a pie. No free realistic ones found.
 - **Maybe:** KIRI's 141 scanned fruits and vegetables. Reported as CC0, needs a free account, license not confirmed on KIRI's own page.
 - **Skip:** Kenney and KayKit food kits. CC0, but cartoon-looking.
@@ -1114,6 +1127,8 @@ No new Meshy tokens. Each one needs its Meshy plan written down first. See the l
 | F1 | **The fish fight** | River Morning, `src/fishing` | Reeling, line snapping and landing | 8 | FOUND |
 | F2 | Fish on ice | GTF: `src/fishing.ts`, `src/gear.ts` | The fish is a real thing you carry and lay on ice, with prices per kilo | 8 | FOUND |
 | H1 | **Pheasant** | Uplandin: `src/three/assets/gamebird.ts`, `gamebirdCoats.ts`, `src/game/pheasantHabitat.ts` | A pheasant built in code, and how it hides and bursts out of tall grass | 9 | FOUND |
+| H3 | **Bear** | Sketchfab, "Realistic Animated Bear 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1 | CC BY 4.0. Realistic, 7,508 faces, 81 movements. Its maker says the bones have some problems. Needs a free account to download. | 9 | FOUND |
+| H4 | **Elk** | Sketchfab, "Realistic Animated Elk 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7 | CC BY 4.0. 7,886 faces, 53 movements. Same maker, same warning. | 9 | FOUND |
 
 ### Animals, snow and sound
 
@@ -1377,6 +1392,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Corn: the farmhand plants it in the 60 beds the tractor plows, and the stand has a corn bin. The save is now version 3; old saves still load. All of Least Concern's asset library was copied to `assets-library`, which git skips because some of it cannot be public. Check there before making anything new, and check a file's source before it goes in the game. |
 | Dec 26, 2026 | Chris asked for one stand, not one per crop: each crop gets 40 places on the counter and the rest waits in storage, up to a million of each, because it is the only place to store things for now. Planter boxes that hook together went in too. The save is now version 4; old saves still load. |
 | Dec 26, 2026 | Carrots and potatoes, from Chris's Least Concern models. The field crops that are turned on in the J menu share the plowed field, a strip each. The stand has a part for each of the four crops. The save is now version 5; old saves still load. Stew is ready for when there is cooking. |
+| Dec 26, 2026 | Chris asked for hunting with a hunter who does it for you, more animals such as a bear, and clothes from skins and fur like Red Dead, with a bear suit. Free things first. Built with his own Least Concern models: deer, rabbits and boar, the bow, skinning, three clothes and the hunter. The J menu now has three pages. The save is now version 8; old saves still load. |
 
 ## Inbox
 

@@ -4,6 +4,7 @@
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
 import { cook, newKitchen, type Kitchen } from './kitchen';
+import { newHunt, type Hunt } from './hunt';
 import { newHand, type Hand } from './needs';
 import { hookups, selfPick, type Barrel } from './planters';
 import { newStand, sell, type Stand } from './stand';
@@ -20,8 +21,8 @@ export const PULLED: CropId[] = ['carrot', 'potato', 'onion'];
 export type Goods = Record<CropId, number>;
 export const none = (): Goods => ({ tomato: 0, corn: 0, carrot: 0, potato: 0, onion: 0, lettuce: 0, strawberry: 0 });
 export const total = (g: Goods) => CROP_IDS.reduce((n, c) => n + g[c], 0);
-export type Tool = 'hands' | 'hoe' | 'seeds' | 'corn' | 'carrot' | 'potato' | 'onion' | 'lettuce' | 'strawberry' | 'can' | 'basket' | 'box' | 'barrel' | 'rod';
-export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'corn', 'carrot', 'potato', 'onion', 'lettuce', 'strawberry', 'can', 'basket', 'box', 'barrel', 'rod'];
+export type Tool = 'hands' | 'hoe' | 'seeds' | 'corn' | 'carrot' | 'potato' | 'onion' | 'lettuce' | 'strawberry' | 'can' | 'basket' | 'box' | 'barrel' | 'rod' | 'bow';
+export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'corn', 'carrot', 'potato', 'onion', 'lettuce', 'strawberry', 'can', 'basket', 'box', 'barrel', 'rod', 'bow'];
 /** The seed packets, and what grows from each. */
 export const SEED: Partial<Record<Tool, CropId>> = { seeds: 'tomato', corn: 'corn', carrot: 'carrot', potato: 'potato', onion: 'onion', lettuce: 'lettuce', strawberry: 'strawberry' };
 
@@ -63,9 +64,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen };
+export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen() });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt() });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;

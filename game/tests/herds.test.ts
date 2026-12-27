@@ -25,11 +25,11 @@ describe('the deer', () => {
     expect(stepNoise(you({ moving: false }))).toBe(0);
   });
   it('start on open ground at any hour', () => {
-    for (const hour of [7, 12, 17, 23]) { const h = new Herds(place, hour, hour); for (const d of h.deer) expect(h.open(d.x, d.z), `${HERDS[d.herd].name} at ${hour}`).toBe(true); }
+    for (const hour of [7, 12, 17, 23]) { const h = new Herds(place, hour, hour); for (const d of h.animals) expect(h.open(d.x, d.z), `${HERDS[d.herd].name} at ${hour}`).toBe(true); }
   });
   it('stay out of water, walls, trunks and yards while they wander, and near their spot', () => {
     for (const [i, s] of HERDS.entries()) {
-      const h = new Herds(place, 17, 5 + i), mine = h.deer.filter((d) => d.herd === i), start = mine.map((d) => ({ x: d.x, z: d.z }));
+      const h = new Herds(place, 17, 5 + i), mine = h.animals.filter((d) => d.herd === i), start = mine.map((d) => ({ x: d.x, z: d.z }));
       let went = 0;
       run(h, 90, 17, s.feed, null, () => mine.forEach((d, k) => { went = Math.max(went, Math.hypot(d.x - start[k].x, d.z - start[k].z)); if (!h.open(d.x, d.z)) throw new Error(`${s.name}: ${d.x}, ${d.z}`); }));
       expect(went, s.name).toBeGreaterThan(5);
@@ -38,7 +38,7 @@ describe('the deer', () => {
   });
   it('run when you walk up, all of them, and get well away', () => {
     for (const [i, s] of HERDS.entries()) {
-      const h = new Herds(place, 17, 9 + i), mine = h.deer.filter((d) => d.herd === i), c = mine[0], y = you({ x: c.x + 6, z: c.z });
+      const h = new Herds(place, 17, 9 + i), mine = h.animals.filter((d) => d.herd === i), c = mine[0], y = you({ x: c.x + 6, z: c.z });
       run(h, 3, 17, y, y);
       expect(mine.filter((d) => d.state === 'flee').length, s.name).toBeGreaterThanOrEqual(mine.length - 1);
       run(h, 14, 17, y, y, () => { for (const d of mine) if (!h.open(d.x, d.z)) throw new Error(`${s.name}: ${d.x}, ${d.z}`); });
@@ -46,12 +46,12 @@ describe('the deer', () => {
     }
   });
   it('let a still, crouching watcher be at 30 m', () => {
-    const h = new Herds(place, 17, 3), d = h.deer[3], y = you({ x: d.x + 30, z: d.z, crouching: true, moving: false });
+    const h = new Herds(place, 17, 3), d = h.animals[3], y = you({ x: d.x + 30, z: d.z, crouching: true, moving: false });
     run(h, 2, 17, y, y);
     expect(d.state).not.toBe('flee');
   });
   it('go from the field to the woods when their hours change', () => {
-    const h = new Herds(place, 17, 4), s = HERDS[0], mine = h.deer.filter((d) => d.herd === 0);
+    const h = new Herds(place, 17, 4), s = HERDS[0], mine = h.animals.filter((d) => d.herd === 0);
     expect(feeding(12)).toBe(false);
     run(h, 150, 12, s.feed, null);
     for (const d of mine) expect(Math.hypot(d.x - s.cover.x, d.z - s.cover.z)).toBeLessThan(s.cover.r + 24);

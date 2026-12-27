@@ -6,10 +6,13 @@ import { elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
-import { createDeer } from './animals/deerView';
+import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
+import { worn } from './farm/hunt';
+import { MARKET_YARD } from './farm/stand';
+import { createHunting, type Hunting } from './farm/hunting';
 import { createFishing } from './farm/fishingView';
 import { createGardening, type Gardening } from './farm/gardening';
 import { hardRefreshed } from './farm/fresh';
@@ -95,7 +98,7 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const tier = (known.tier = await chooseTier());
   if (choice === 'auto') quality.options[0].textContent = `Automatic (${tier})`;
-  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
+  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
   known.renderer = land.renderer;
   known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;
@@ -119,18 +122,22 @@ async function main() {
     heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
     waterDepthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
   }), steps = new Footsteps(valley), ambience = createAmbience(land);
-  const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), deer = await createDeer(herds.deer, valley.heightAt, tier);
-  land.scene.add(deer.object);
+  const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), animals = await createAnimals(herds.animals, valley.heightAt, tier);
+  land.scene.add(animals.object);
   doing('Fetching the hoe');
   if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
   const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
   planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
-  const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
+  const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
+  const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)), // he walks on the market's floor, not under it
+    trunksNear: valley.trunksNear, wallPush }, help.view.twin);
+  help.hunter = hunting.hunter;
+  land.scene.add(hunting.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
     return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${list(gardening.garden.basket) || 'nothing'} in the basket`, save: pack(gardening.garden, new Date()) };
@@ -281,20 +288,23 @@ async function main() {
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
   farm.update(0, camera);
   herds.update(0, land.clock.hour, camera.position, null);
-  deer.update(0, camera);
-  deer.ready(true);
+  animals.update(0, camera);
+  animals.ready(true);
   farm.ready(true);
   gardening.update(0, camera, land.clock.hours, { speed: 0 });
   gardening.ready(true);
   help.update(0, camera);
   help.view.ready(true);
   fishing.ready(true);
+  hunting.update(0, camera, false);
+  hunting.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
-  deer.ready(false);
+  animals.ready(false);
   farm.ready(false);
   gardening.ready(false);
   help.view.ready(false);
   fishing.ready(false);
+  hunting.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
@@ -310,6 +320,7 @@ async function main() {
       land.clock.update(dt);
       gardening.update(dt, camera, land.clock.hours, null);
       help.update(dt, camera);
+      hunting.work(dt);
       if (canvas.width) map.render(dt);
       return;
     }
@@ -335,11 +346,14 @@ async function main() {
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     farm.update(dt, camera);
-    herds.update(dt, land.clock.hour, camera.position, fly || film ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2 });
-    deer.update(dt, camera);
+    herds.update(dt, land.clock.hour, camera.position, fly || film ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2, ...worn(gardening.garden.hunt) });
+    animals.update(dt, camera);
     land.update(dt);
     gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film ? null : { speed: player.speed });
     fishing.update(dt, camera, !fly && !film);
+    hunting.work(film ? 0 : dt);
+    hunting.update(dt, camera, !fly && !film);
+    gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'));
     help.update(film ? 0 : dt, camera);
     ambience.update(dt);
     if (canvas.width === 0) return;
@@ -356,7 +370,7 @@ async function main() {
   cover.classList.add('ready');
   doing('');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, hunting, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

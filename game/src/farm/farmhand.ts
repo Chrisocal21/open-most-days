@@ -24,8 +24,8 @@ const CRATEFUL = 10;
 const HANDFUL = 6;
 /** Where he waits, and the way from the garden down the drive to the stand. */
 export const HOME: Pt = { x: -217.5, z: -90 };
-const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - HALF - 0.6, z: STAND.z + 2.2 }];
-const COUNTER: Pt = { x: STAND.x, z: STAND.z + 1.05 };
+export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - HALF - 0.6, z: STAND.z + 2.2 }];
+const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
 /** Where he stands to cook, and how near he must be to do it before anything else. */
 const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
 /** The parked tractor, looking east. Its plow rides this far behind its middle. */
@@ -154,7 +154,7 @@ export class Farmhand {
     const at = <T extends Pt>(list: T[]) => nearest(list, this, middleOf);
     const work = (job: Job, text: string, b: Pt, move: Move, seconds: number, hit: number, act: () => void, still: () => boolean): Task => ({ job, text, path: walkTo(this, this.beside(b)), face: middleOf(b), move, seconds, hit, act, still: () => g.hand.jobs[job] && still() });
     const set = (t: Task) => { this.doing = t.text; return t; };
-    const visit = (text: string): Task => ({ job: 'stand', text, path: walkTo(this, COUNTER), face: STAND, move: 'plant', seconds: 2, hit: 0.5, still: () => g.hand.jobs.stand, act: () => {
+    const visit = (text: string): Task => ({ job: 'stand', text, path: walkTo(this, COUNTER), face: { x: COUNTER.x, z: STAND.z }, move: 'plant', seconds: 2, hit: 0.5, still: () => g.hand.jobs.stand, act: () => {
       let put = 0;
       for (const c of CROP_IDS) { const k = stock(g.stand, c, g.hand.load[c]); g.hand.load[c] -= k; put += k; }
       const got = collect(g.stand);

@@ -16,6 +16,8 @@
 | The logo on the start screen, and the logo drafts in the main folder | Drawn for this game with OpenAI's image tool | Made for this game |
 | Deer, from Least Concern. The does' antlers are taken off in code, and grazing and lying down are ours. | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Fishing rod, bluegill and northern pike, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
+| Rabbit, wild boar, bow, raw and cooked meat, hide, drying rack and campfire, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
+| How an arrow flies and hits, from Least Concern | Chris O'Connell | Our own |
 | How fishing waits, nibbles and strikes, and the bobber and line, from Least Concern | Chris O'Connell | Our own |
 | How the deer see and hear, from Least Concern, on top of an idea in Popelyshche | Chris O'Connell, maksimsonik07-max | MIT, `licenses/popelyshche-LICENSE.txt` |
 | Walking, from Least Concern, on top of Island Survival | Chris O'Connell, Alexander Angelov | MIT, `licenses/island-survival-LICENSE.txt` |

@@ -1,0 +1,148 @@
+/**
+ * The hunter's day, with nothing about how he looks: he finds the nearest animal he has been told to hunt, creeps up on it, shoots,
+ * skins it, and carries the meat down to the stand. He uses the same animals and the same stand as you.
+ */
+import type { Animal, Herds } from '../animals/herds';
+import { KINDS, NATURE } from '../animals/kinds';
+import type { Pt } from '../land/valley/types';
+import { WAY } from './farmhand';
+import type { Garden } from './garden';
+import { deliver } from './hunt';
+import { AISLE, STAND } from './stand';
+import type { Area, Routes } from './route';
+
+
+/** His camp at the edge of the woods, the ground he hunts, and the way from the camp to the stand. */
+export const CAMP: Pt = { x: -228, z: -157 };
+export const GROUND: Area = { x0: -345, z0: -372, x1: 4, z1: -152 };
+/** In front of the meat fridge, by the way in between the bins. */
+const COUNTER: Pt = { x: STAND.x + AISLE - 0.4, z: STAND.z - 2.2 };
+export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: STAND.x + AISLE, z: STAND.z + 1.4 }, { x: STAND.x + AISLE, z: STAND.z - 1.2 }, COUNTER];
+export type HunterMove = 'idle' | 'walk' | 'run' | 'sneak' | 'draw' | 'skin' | 'brow';
+export type HunterDid = { what: 'shot' | 'skinned' | 'delivered'; x: number; z: number; at?: Animal };
+
+const WALK = 2, RUN = 3.6, SNEAK = 1.3;
+/** He starts to creep this far off, and shoots from here; nearer for a rabbit (m). */
+const CREEP = 55, SHOT = 24, SHOT_SMALL = 13;
+/** Seconds to draw, to watch the arrow go, and to skin. */
+export const DRAW = 1.5, FLIGHT = 0.55, SKIN = 4.5;
+/** He heads for the stand with this much meat, or when there is nothing left to hunt. */
+const LOAD = 8;
+const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export class Hunter {
+  x = CAMP.x; z = CAMP.z; yaw = Math.PI; speed = 0;
+  move: HunterMove = 'idle';
+  doing = 'Waiting for a job';
+  /** How far the bow is drawn, 0 to 1. */
+  drawn = 0;
+  private state: 'camp' | 'stalk' | 'draw' | 'watch' | 'fetch' | 'skin' | 'haul' | 'back' = 'camp';
+  private prey: Animal | null = null;
+  private path: Pt[] = [];
+  private t = 0;
+  private aim = 0;
+  /** Seconds to leave an animal he could not get to. */
+  private skip = new Map<Animal, number>();
+
+  constructor(private readonly g: Garden, private readonly herds: Herds, private readonly routes: Routes, private readonly did: (d: HunterDid) => void) {}
+
+  get hunting() { return this.prey?.kind ?? null; }
+  private get wants() { const { jobs } = this.g.hunt.hunter; return (a: Animal) => jobs[a.kind]; }
+  /** How many of what he is after are about, near enough to hunt. */
+  about(kind: Animal['kind']) { return this.herds.animals.filter((a) => a.kind === kind && a.state !== 'dead' && this.routes.inside(a)).length; }
+
+  update(dt: number): void {
+    this.t += dt; this.speed = 0;
+    for (const [a, s] of this.skip) if (s <= dt) this.skip.delete(a); else this.skip.set(a, s - dt);
+    const { prey } = this, load = this.g.hunt.hunter;
+    this.drawn = this.state === 'draw' ? Math.min(1, this.t / (DRAW * 0.7)) : 0;
+    switch (this.state) {
+      case 'camp': {
+        this.move = this.t % 14 > 9 ? 'brow' : 'idle';
+        if (this.t < 2) return;
+        if (!this.next()) this.doing = KINDS.some((k) => load.jobs[k]) ? 'Waiting for the woods to settle' : 'Waiting for a job';
+        return;
+      }
+      case 'stalk': {
+        if (!prey || prey.state === 'dead' || !this.wants(prey)) return this.rest();
+        const d = far(this, prey), shot = prey.kind === 'rabbit' ? SHOT_SMALL : SHOT;
+        if (prey.state === 'flee' && d > shot) { this.doing = `The ${prey.kind} ran. Waiting for it to settle`; this.move = 'idle'; this.t = 0; return; }
+        if (d <= shot) { this.turnTo(prey, dt * 9); this.to('draw'); return; }
+        const end = this.path[this.path.length - 1];
+        if (this.t > 1 && (!end || far(end, prey) > 4) && !this.go(prey)) { this.skip.set(prey, 60); return this.rest(); }
+        this.doing = d < CREEP ? `Creeping up on a ${prey.kind}` : `Tracking a ${prey.kind}`;
+        this.walk(dt, d < CREEP ? SNEAK : RUN);
+        return;
+      }
+      case 'draw':
+        if (!prey || prey.state === 'dead') return this.rest();
+        this.move = 'draw'; this.turnTo(prey, dt * 9);
+        if (prey.state === 'flee' && this.t < DRAW * 0.8) return this.to('stalk');
+        if (this.t >= DRAW) { this.did({ what: 'shot', x: this.x, z: this.z, at: prey }); this.to('watch'); }
+        return;
+      case 'watch':
+        this.move = 'draw';
+        if (this.t < FLIGHT || !prey) return;
+        if (prey.state !== 'dead') { this.herds.kill(prey); this.herds.scare(prey, 45); }
+        if (!this.go(prey)) this.path = [{ x: prey.x, z: prey.z }];
+        return this.to('fetch');
+      case 'fetch':
+        if (!prey || prey.taken || prey.state !== 'dead') return this.rest(); // you got to it first
+        this.doing = `Fetching the ${prey.kind}`;
+        if (far(this, prey) < 1.1 || this.walk(dt, WALK)) this.to('skin');
+        return;
+      case 'skin':
+        if (!prey || prey.taken) return this.rest();
+        this.move = 'skin'; this.turnTo(prey, dt * 6); this.doing = `Skinning the ${prey.kind}`;
+        if (this.t < SKIN) return;
+        prey.taken = true;
+        load.meat += NATURE[prey.kind].meat; load.furs[prey.kind]++;
+        this.did({ what: 'skinned', x: prey.x, z: prey.z });
+        return this.rest();
+      case 'haul':
+        this.doing = 'Carrying the meat to the stand';
+        if (!this.walk(dt, WALK)) return;
+        this.yaw = Math.PI;
+        this.move = 'skin'; // bends to put it in the fridge
+        if (this.t < 1e6) { this.t = 1e6; return; }
+        if (this.t < 1e6 + 2) return;
+        deliver(this.g); this.did({ what: 'delivered', ...COUNTER });
+        this.path = [...HAUL_WAY].reverse().slice(1).concat(CAMP);
+        return this.to('back');
+      case 'back':
+        this.doing = 'Walking back to camp';
+        if (this.walk(dt, RUN)) this.to('camp');
+    }
+  }
+
+  private to(s: typeof this.state) { this.state = s; this.t = 0; }
+  /** Done with this one: look for the next, or take home what he has. */
+  private rest() { this.prey = null; this.path = []; if (!this.next()) { this.path = this.routes.route(this, CAMP) ?? [CAMP]; this.to('back'); } }
+  private next(): boolean {
+    const load = this.g.hunt.hunter;
+    if (load.meat < LOAD) {
+      const list = this.herds.animals.filter((a) => a.state !== 'dead' && a.state !== 'flee' && !this.skip.has(a) && this.wants(a) && this.routes.inside(a)).sort((a, b) => far(this, a) - far(this, b));
+      for (const a of list.slice(0, 3)) { if (this.go(a)) { this.prey = a; this.doing = `Tracking a ${a.kind}`; this.to('stalk'); return true; } this.skip.set(a, 60); }
+    }
+    if (!load.meat && !KINDS.some((k) => load.furs[k])) return false;
+    this.prey = null;
+    this.path = [...(this.routes.route(this, CAMP) ?? [CAMP]), ...HAUL_WAY];
+    this.to('haul');
+    return true;
+  }
+  private go(to: Pt): boolean { const p = this.routes.route(this, to); if (p) this.path = p; if (this.state === 'stalk') this.t = 0; return !!p; }
+  private turnTo(p: Pt, k: number) { this.aim = Math.atan2(p.x - this.x, p.z - this.z); this.yaw += Math.atan2(Math.sin(this.aim - this.yaw), Math.cos(this.aim - this.yaw)) * Math.min(1, k); }
+  /** One step along the path. True once he is there. */
+  private walk(dt: number, pace: number): boolean {
+    let left = pace * dt;
+    const { path } = this;
+    while (path.length) {
+      const to = path[0], d = far(this, to);
+      if (d > 0.01) this.turnTo(to, dt * 8);
+      if (d > left) { this.x += ((to.x - this.x) / d) * left; this.z += ((to.z - this.z) / d) * left; this.speed = pace; this.move = pace === SNEAK ? 'sneak' : pace === RUN ? 'run' : 'walk'; return false; }
+      this.x = to.x; this.z = to.z; left -= d;
+      path.shift();
+    }
+    return true;
+  }
+}

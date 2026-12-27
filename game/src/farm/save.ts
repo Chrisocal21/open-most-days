@@ -4,12 +4,15 @@
  */
 import { openDB } from 'idb';
 import { COLUMNS, COOK, DEEP, FISH, FOOD_IDS, STRINGER, newKitchen, sellFood, type Foods, type Grilling } from './kitchen';
+import { KINDS } from '../animals/kinds';
+import { GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Hunt } from './hunt';
+import { PRODUCT_IDS, type ProductId } from './market';
 import { JOBS, newHand, type Job } from './needs';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newStand, sellWhileAway } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 7, SQUARE = '0,0';
+export const VERSION = 9, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -18,10 +21,12 @@ export type SaveFile = {
   hours: number;
   basket: Goods;
   /** Since version 2. Counted by crop since version 3. */
-  stand: { shelf: Goods; box: number; cash: number; since: Goods };
+  stand: { shelf: Goods; box: number; cash: number; since: Goods; /** Since version 9: what is not being sold. */ held: ProductId[] };
   hand: { jobs: Record<Job, boolean>; load: Goods };
   /** Since version 7. */
   kitchen: { fish: { bluegill: number; pike: number }; grill: Grilling[]; out: Foods; since: Foods };
+  /** Since version 8. */
+  hunt: Hunt;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -30,8 +35,9 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 const byCrop = (f: (c: CropId) => number): Goods => { const g = none(); for (const c of CROP_IDS) g[c] = f(c); return g; };
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
-  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])) }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load } },
+  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])), held: [...g.stand.held] }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load } },
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
+  hunt: structuredClone(g.hunt),
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -47,6 +53,8 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 5) f = { ...f, version: 5 }; // carrots and potatoes came in: a crop a save does not name counts as none
   if (f.version < 6) f = { ...f, version: 6 }; // onions, lettuce and strawberries, the same way
   if (f.version < 7) f = { ...f, version: 7, kitchen: newKitchen() }; // the kitchen and fishing came in
+  if (f.version < 8) f = { ...f, version: 8, hunt: newHunt() }; // hunting came in
+  if (f.version < 9) f = { ...f, version: 9, stand: { ...f.stand, held: [] } }; // the market came in, where you can stop selling something
   return f;
 };
 
@@ -55,7 +63,7 @@ export function unpack(file: SaveFile): Garden {
   const f = upgrade(file), g = newGarden();
   g.hours = num(f.hours, 0, 1e9, 0);
   const whole = (v: unknown, hi: number) => Math.round(num(v, 0, hi, 0));
-  g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none() };
+  g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none(), held: PRODUCT_IDS.filter((p) => f.stand?.held?.includes?.(p)) };
   for (const c of CROP_IDS) {
     g.stand.shelf[c] = whole(f.stand?.shelf?.[c], ROOM); g.stand.since[c] = num(f.stand?.since?.[c], 0, 1, 0);
     g.basket[c] = whole(f.basket?.[c], BASKET); g.hand.load[c] = whole(f.hand?.load?.[c], BASKET);
@@ -63,6 +71,12 @@ export function unpack(file: SaveFile): Garden {
   for (const id of FOOD_IDS) { g.kitchen.out[id] = whole(f.kitchen?.out?.[id], ROOM); g.kitchen.since[id] = num(f.kitchen?.since?.[id], 0, 1, 0); }
   for (const id of FISH) g.kitchen.fish[id] = whole(f.kitchen?.fish?.[id], STRINGER);
   for (let i = 0; i < COLUMNS.length * DEEP; i++) { const s = f.kitchen?.grill?.[i], what = FOOD_IDS.find((id) => id === s?.what); if (s && what) g.kitchen.grill[i] = { what, done: num(s.done, 0, COOK, 0) }; }
+  const { hunt } = g, h = f.hunt;
+  hunt.meat = whole(h?.meat, MEAT_BAG); hunt.hunter.meat = whole(h?.hunter?.meat, 1000);
+  for (const k of KINDS) { hunt.furs[k] = whole(h?.furs?.[k], ROOM); hunt.hunter.furs[k] = whole(h?.hunter?.furs?.[k], 1000); }
+  for (const j of HUNT_JOBS) hunt.hunter.jobs[j] = h?.hunter?.jobs?.[j] === true;
+  hunt.made = GARMENTS.filter((m) => h?.made?.includes(m));
+  for (const m of GARMENTS) if (h?.wear?.includes(m)) wear(hunt, m, true);
   for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {
     if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;

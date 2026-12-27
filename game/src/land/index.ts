@@ -22,7 +22,7 @@ import { createRenderer, type Backend } from './render/renderer';
 import { loadValley } from './valley/cache';
 import type { GenStage } from './valley/generate';
 import { VALLEY } from './valley/layout';
-import { DEFAULT_GRID, WORLD_SIZE, type Layout, type ValleyData } from './valley/types';
+import { DEFAULT_GRID, INSTANCE_STRIDE, TILE_SIZE, WORLD_SIZE, type Layout, type ValleyData } from './valley/types';
 import { createValley, type Valley } from './valley/valley';
 import { createBackdrop } from './world/backdrop';
 import { loadSkyline } from './world/skyline';
@@ -68,6 +68,8 @@ export type LandscapeOptions = {
   tier?: Tier;
   /** The valley to make (default `VALLEY`). Its `size` must stay 1600 m. Copy `VALLEY` and change `seed` for different detail on the same shape. */
   layout?: Layout;
+  /** Ground somebody has built on since the land was made: no grass or small plants there. The land itself stays as it was. */
+  bare?: { x0: number; z0: number; x1: number; z1: number }[];
   /** Height samples along each side (default 2049). */
   grid?: number;
   /** Called with 0 as each step of loading starts, and with 1 as a step of making the land ends. */
@@ -120,6 +122,21 @@ function splitCourses(river: RiverSample[], layout: Layout): RiverSample[][] {
   return out.map((c, i) => (layout.streams?.[i].fromLake ? c.filter((r) => sdPolygon(r, layout.lake.outline) > 26) : c));
 }
 
+/** The land with these places worn bare. The land that was made, which the browser keeps, is not touched. */
+function trample(d: ValleyData, places: NonNullable<LandscapeOptions['bare']>): ValleyData {
+  if (!places.length) return d;
+  const m = d.water.mapGrid, cell = d.size / (m - 1), node = (v: number) => (v + d.size / 2) / cell, cover = d.cover.slice();
+  for (const p of places) for (let j = Math.round(node(p.z0)); j <= Math.round(node(p.z1)); j++) for (let i = Math.round(node(p.x0)); i <= Math.round(node(p.x1)); i++) cover[j * m + i] = 0;
+  const tiles = d.tiles.map((t) => {
+    const x = t.tx * TILE_SIZE - d.size / 2, z = t.tz * TILE_SIZE - d.size / 2, here = places.filter((p) => p.x0 < x + TILE_SIZE && p.x1 > x && p.z0 < z + TILE_SIZE && p.z1 > z);
+    if (!here.length) return t;
+    const data = t.plants.data.slice();
+    for (let i = 0; i < data.length; i += INSTANCE_STRIDE) if (here.some((p) => data[i] > p.x0 && data[i] < p.x1 && data[i + 2] > p.z0 && data[i + 2] < p.z1)) data[i + 1] -= 100;
+    return { ...t, plants: { ...t.plants, data } };
+  });
+  return { ...d, cover, tiles };
+}
+
 /** Build the landscape. Needs the textures from `public/assets` served at the site's base URL. One per page. */
 export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   const { canvas, tier = 'high', layout = VALLEY, grid = DEFAULT_GRID } = o;
@@ -129,7 +146,7 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   const redRock = loadSkyline();
   const ground = loadGroundSets(tier); // photo textures download and decode while the land is made
   const plantTex = Promise.all([ground.then(() => loadBarkSets()), loadCards(tier === 'high' ? 512 : 256), loadFlowerCards(tier === 'high' ? 256 : 128)]); // bark after the ground: one decode at a time
-  const [{ renderer, backend }, { data, cached }] = await Promise.all([createRenderer(canvas, tier), loadValley(layout, grid, say)]);
+  const [{ renderer, backend }, { data: made, cached }] = await Promise.all([createRenderer(canvas, tier), loadValley(layout, grid, say)]), data = trample(made, o.bare ?? []);
   say('textures', 0);
   const sets = await ground;
   const [barks, cards, flowers] = await plantTex;
