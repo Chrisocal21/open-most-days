@@ -1,0 +1,323 @@
+# The task list
+
+Every task in every phase. For what is next and how far along we are, see [TRACKER.md](../TRACKER.md). Part of the plan. The front page is [MASTER.md](../MASTER.md).
+
+| Mark | Means |
+|---|---|
+| `[ ]` | To do |
+| `[~]` | Built or partly built, waiting for Chris to look |
+| `[x]` | Done. It works in the game and Chris has seen it. |
+
+- Claim a task by putting your tag on it. Do one, then stop.
+- After changing a mark, run `node tools/tracker.mjs`. It counts them again for `TRACKER.md`.
+- Phase 0 and 1 are written out in full. Later phases get written out when we reach them.
+
+## Phase 0: Prove it
+
+### [x] 0.1 The Least Concern speed number (done)
+- **Who:** Chris
+- Dec 26, 2026, on the laptop: 55 to 64 fps at normal size, 44 to 52 at the harder setting
+
+### [ ] 0.2 Try the new land on the laptop [claude]
+- **Set up, waiting for Chris's three fps results**
+- **Who:** Claude Code sets it up, Chris looks
+- Get Valley Landscape (part L1) into a folder **next to** this repo, not inside it, at the commit in the parts list
+- Add a small fps number to its demo page. Change nothing else.
+- Chris walks it on the laptop at `?tier=low`, `?tier=medium` and `?tier=high`. Press G for walking height.
+- **Done when:** three fps numbers are written in `docs/BUILD_NOTES.md`
+- **If even low is under 60:** stop. Tell Chris. The backup plan is in `docs/BUILD_NOTES.md`.
+
+### [ ] 0.3 Copy the base
+- **Who:** Claude Code
+- **Wait for:** Least Concern's speed work to be finished
+- Copy only the `game` folder from Least Concern into this repo. Leave the original alone.
+- **Do not copy `assets-library`.** It is about 1 GB, and some of it has no written source.
+- Keep `game/LICENSE` and everything in `game/licenses`. Bring over the matching lines from its `CREDITS.md`.
+- **Done when:** the copy runs on port 3001 and plays the same as the original
+
+### [ ] 0.4 Make a clean list
+- **Who:** Claude Code
+- List every model in the copy whose credit line has no source, or says "source still to note"
+- Chris writes in which Meshy plan made each one. Anything nobody can explain comes out.
+- **Done when:** every model left has a source in `CREDITS.md`
+
+### [ ] 0.5 Take out the survival game
+- **Who:** Claude Code
+- Out: hollows, raiders, night guard, fisherman, resort, landing, caves, surf, beach finds, loot crates, story, wolves, boars
+- Turn off hunger, thirst and dying
+- Keep: walking, building, bow, fishing, rain, day and night, footsteps, backpack, chest, saving, F9, deer, rabbits, chickens
+- One commit per thing removed, so any of them can be undone
+- **Done when:** Chris can walk around for ten minutes and nothing bothers him
+
+### [ ] 0.6 Its own name and its own saves
+- **Who:** Claude Code
+- Change the title to Open Most Days
+- Rename every browser save key. See "Saves" in `docs/BUILD_NOTES.md`. Some still say `island-survival`.
+- **Done when:** a save here does not show up in Least Concern, and the other way around
+
+### [~] 0.7 Put the new land in [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** The land and walking are in `game/`. The rest of Least Concern joins it in 0.3.
+- **Who:** Claude Code
+- Swap the island for Valley Landscape. One renderer, one scene.
+- Walking, building, animals, fishing and plants all ask the new land for height and water
+- **Done when:** Chris can walk to the lake, and F9 has been run
+
+### [~] 0.8 Worn textures [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** Built with `tools/buildings`. Waiting for his look.
+- **Who:** Claude Code
+- Follow the aging recipe in `docs/LOOK.md`
+- Make worn copies of the shared textures for the farmhouse, barn, silo and coop, with a script that can be run again
+- **Done when:** they match the aging test picture. If `docs/art-reference/aging-test.jpg` is not there, ask Chris for it.
+
+### [~] 0.9 The farmyard [claude]
+- **Moved ahead of 0.3 by Chris, Dec 26.** The four buildings stand at Home. The tomato bed waits for planting.
+- **Who:** Claude Code
+- Farmhouse, barn, silo and coop in a field, in evening light, with one bed of tomatoes from WeedsJS in front
+- **Done when:** Chris says it belongs next to his rusty truck
+
+### [ ] 0.10 Review
+- **Who:** Codex
+- Check saving, the land swap and what was taken out. Write a test that an old save still loads.
+- **Done when:** problems are listed and real bugs are fixed
+
+### [ ] 0.11 The laptop check
+- **Who:** Chris
+- Run F9 on the laptop with 1 bed, then with 40
+- **Done when:** the numbers are in `docs/BUILD_NOTES.md`
+
+**Stop here.** Bring the numbers and a screenshot back to the planning chat.
+
+## Phase 1: One crop, the whole loop
+
+**Moved ahead of the rest of Phase 0 by Chris, Dec 26.**
+
+### [~] 1.1 Hands and a hoe [claude]
+- Built, waiting for his look
+- **Who:** Claude Code
+- Use Chris's hands from Zombie Siege (C2), with work gloves on them
+- Build a hoe. Swing it at the ground and a bed appears, one square at a time.
+- **Done when:** digging ten squares feels good
+
+### [~] 1.2 Plant one seed at a time [claude]
+- Built, waiting for his look
+- **Who:** Claude Code
+- Hold seeds. Aim at a square. Press once, one seed goes in.
+- **Done when:** Chris can plant a neat row without thinking about it
+
+### [~] 1.3 Water it [claude]
+- Built, waiting for his look
+- **Who:** Claude Code
+- A watering can that pours where you aim. Soil goes dark, then dries over 11 game hours.
+- Look at how Flowerbed (G2) does the pour before writing ours
+- **Done when:** you can tell which squares are dry from standing height
+
+### [~] 1.4 It grows [claude]
+- Built, waiting for his look. The growth rule has tests.
+- **Who:** Claude Code
+- Clear stages from sprout to ripe, in 12 to 18 game hours. It only grows while damp. Dry means paused, never dead.
+- **Done when:** the growth rule has tests, and Chris can see each stage
+
+### [~] 1.5 Pick each tomato [claude]
+- Built, waiting for his look. 15 on a plant, and each one grows back.
+- **Who:** Claude Code
+- Reach out and take one tomato. The plant stays and makes more.
+- **Done when:** every tomato picked is one less on the vine
+
+### [~] 1.6 The basket [claude]
+- Built, waiting for his look. It holds 40, and the garden and basket are saved in the browser.
+- **Who:** Claude Code
+- Carry a basket. You can see it fill up.
+- **Done when:** a full basket looks full
+
+### [~] 1.7 The stand [claude]
+- Built, waiting for his look. By Home's drive at the highway. Holds 60, sells one every 6 seconds, $1 each.
+- **Who:** Claude Code
+- Put tomatoes on a shelf by hand. They sell one at a time. Cash waits in the box.
+- **Done when:** Chris stocks it, walks away, comes back, and there is money
+
+### [~] 1.8 It sells while you are gone [claude]
+- Built and tested, waiting for his look.
+- **Who:** Claude Code
+- When the game loads, work out how long you were away and sell that much. Never more than was on the shelf. If the clock went backwards, count it as zero.
+- **Done when:** tests cover an hour, a week, an empty shelf and a clock that went backwards
+
+### [ ] 1.9 Review
+- **Who:** Codex
+- Try to break the money: reload in the middle of a sale, change the computer clock, fill the basket past full
+- **Done when:** cash and stock always add up
+
+**Stop here.** Play for 20 minutes. Relaxing, or work?
+
+## Phase 2: The first square mile
+
+- [~] 2.1 Shape the land: lake, river, creek, flat ground at Home. [claude] Built early at Chris's request, waiting for his look.
+- [~] 2.2 The highway with light traffic, gravel driveway, power lines, mailbox, fences. [claude] All in but the traffic.
+- [~] 2.3 The railroad beside it, with one freight train rolling through. Run F9 while it passes. [claude] The track and its bridge are in, the train is not.
+- [ ] 2.4 Split the land into 16 forties, each with an owner
+- [~] 2.5 The Crossroads: diner, seed store, lumber yard, a few houses. [claude] Built, waiting for his look.
+- [ ] 2.6 Bridge 1, the footbridge you build
+- [ ] 2.7 Bridges 2 and 3, closed until you repair them
+- [~] 2.8 The map: M opens a 3D model of the square mile with pins, a you-are-here arrow and Go there. [claude] Built, waiting for his look. The phone around it comes later.
+- [ ] 2.9 "Road Closed" signs where the roads leave
+- [ ] 2.10 **Seam test:** join an empty second square mile, walk across, and load an old save
+- [~] 2.11 Red Utah mountains to the north, traced from real USGS elevation maps. [claude] Built, waiting for his look.
+- [~] 2.12 F9 plays a 60-second film: camera flight, movie bars, logo, sunrise to night. It measures the computer while it plays, then saves one report file to send back, farm save included. Shift+F9 keeps the plain test for walking. The game picks its own graphics quality. [claude] Built, waiting for his look.
+
+**Stop and look:** is it worth walking around with nothing to do? Can you see the seam?
+
+## Phase 3: A real garden
+
+- [~] 3.1 Sweet corn, beans, strawberries and potatoes. [claude] Corn built: six ears a bed, one harvest, $2 each. Carrots (six a bed) and potatoes (ten a bed) built, $1 each, open ground only. Onions (six a bed, $1, open ground), lettuce (four heads, $2) and strawberries (fifteen, $1, they keep coming) built. Beans still to do.
+- [ ] 3.2 Seeds and prices
+- [ ] 3.3 Rabbits nibble, fences stop them
+- [ ] 3.4 Rain waters the beds
+- [ ] 3.5 Hand tool upgrades and a wheelbarrow
+- [ ] 3.6 More shelves, and the "scan to pay" sign
+- [ ] 3.7 A radio on the stand
+
+## Phase 4: Building
+
+- [ ] 4.1 Midwest walls and roofs: lap siding, barn boards, metal roofing, steep barn roof
+- [ ] 4.2 Midwest details: sliding barn doors, porch, railings, cupola
+- [ ] 4.3 Row building
+- [ ] 4.4 Nudge
+- [ ] 4.5 Swap in place
+- [ ] 4.6 Full refund and area dismantle
+- [ ] 4.7 Blueprints
+
+**Stop and look:** can Chris build a barn he is proud of in 10 minutes?
+
+## Phase 5: More land
+
+- [ ] 5.1 Buy a forty. Walk up to a "for sale" sign and pay.
+- [ ] 5.2 Berry patch
+- [ ] 5.3 Root field
+- [ ] 5.4 Climbing crops
+- [ ] 5.5 Corn and grain, with a scythe
+- [ ] 5.6 Apple orchard
+- [ ] 5.7 Grapes
+
+**Stop and look:** does the second farm feel different from the first?
+
+## Phase 6: The train stop
+
+- [ ] 6.1 Crossing lights and a bell when a train comes
+- [ ] 6.2 The old depot, closed, and the job of fixing it
+- [ ] 6.3 A passenger train that stops twice a day
+- [ ] 6.4 Passengers walk to the stand and buy
+- [ ] 6.5 Horn, bell and rolling sounds that come from the right direction
+
+**Stop and look:** when you hear the horn, do you want to run and stock the stand?
+
+## Phase 7: Better ways to grow
+
+- [ ] 7.1 Raised beds and compost
+- [ ] 7.2 Rain barrel and drip lines
+- [ ] 7.3 Greenhouse with heat and vents
+- [ ] 7.4 Simple power: solar, and the Old Mill
+- [ ] 7.5 Hydroponic channels and mixing plant food
+- [ ] 7.6 Towers and grow lights
+- [~] 7.7 Planters hook together, so a row shares water, plant food and power, picks itself and looks after itself. [claude] Basic version built: planters that touch share one water barrel and pick themselves into its crate. Tomatoes, lettuce and strawberries. No plant food or power yet, the barrel never runs dry, and planters cost nothing.
+- [ ] 7.8 Plant houses: hook up the water, and the house does the growing and picking
+- [ ] 7.9 Supply drops: call one in, and a crate lands with seeds, plant food and parts
+
+## Phase 8: Fishing
+
+- [~] 8.1 Get Least Concern's fishing working on the new water, then add the reeling fight. [claude] Built: the rod comes out near deep water. Cast, wait, strike, then hold to reel and let go when it runs. Our own reeling, nothing taken from River Morning.
+- [ ] 8.2 Trout in the creek, bluegill and bass in the lake, catfish deep down. Take out the sea fish. For now, bluegill and pike everywhere.
+- [~] 8.3 Carry the fish and lay it on ice at the stand. [claude] Built: carry up to 20. Bluegill $4, pike $12. Nobody fishes for you yet.
+- [ ] 8.4 Rod, line and bait upgrades
+- [ ] 8.5 A dock you can build
+
+## Phase 9: Hunting
+
+- [~] 9.1 Check that seeing, hearing and sneaking still work on the new land. [claude] Built, for deer, rabbits and boar.
+- [~] 9.2 Check the drawn bow, and tune it for longer open-field shots. [claude] Built: hold to draw, let go to shoot. Less than half drawn bounces off.
+- [ ] 9.3 A pheasant that bursts out of the tall grass
+- [ ] 9.4 Deer raid the crops
+- [~] 9.5 Meat and hides at the stand, and animals always come back. [claude] Built: eight cuts from $4 to $12, and hides, raw or dried, in their own sections at the market. A new animal comes in after 8 game hours.
+- [ ] 9.6 Hunting areas with trails, signs and a gate
+- [ ] 9.7 Hunting blinds and tree stands you can climb into
+- [ ] 9.8 Gravel spots to park by each hunting area, with trucks in them
+- [~] 9.9 Skin and butcher what you hunt, for meat and hides to sell. [claude] Built: hold to dress it, carry it to the butcher shop, hold at the table to skin and cut it.
+- [~] 9.10 A hunter who does it for you. [claude] Built: he camps behind the garden, takes his jobs from the phone, brings whole animals to the butcher shop.
+- [~] 9.11 Clothes from furs and hides. [claude] Built: buckskin coat, boar-hide gloves, rabbit-fur hat. Each one helps you hunt.
+- [~] 9.12 Bears, and a bear suit. [claude] Built: one bear in each half of the Big Woods. You hear it first. It stands and growls, and charges if you stay. A hit wakes you at home with half the animals and cuts you carried. Chris chose to keep that on Dec 27, over a bear that only bluffs. Three good arrows. The suit takes two hides. Chris chose to keep this model on Dec 27, knowing that its page gives a clear license (CC BY 4.0) but never says who made it, and a clip called CanonBall and gore textures hint it may come from another game. It is easy to swap.
+- [~] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
+- [~] 9.14 A smokehouse, with a smoker to hire. [claude] Built: hang cuts or fish, split wood, keep the fire in, and take them down after 3 minutes for more than twice the money. Gus does all of it once hired.
+
+## Phase 10: The second square mile
+
+- [ ] 10.1 Pick what it is
+- [ ] 10.2 Build it as its own file, without touching the first one
+- [ ] 10.3 Give the train its second stop, and open the road if the seam passed
+- [ ] 10.4 Load a save from Phase 5 and ride straight in
+
+## Phase 11: Give it away
+
+- [ ] 11.1 A credits page inside the game
+- [ ] 11.2 A loading screen, and a download size check
+- [ ] 11.3 A real name check
+- [ ] 11.4 A last look: every model and sound has a source, and our own license file is in place
+- [ ] 11.5 Live on Vercel, free for everyone
+
+## Phase 12: The ski hill
+
+On a snowy mountain in the south. Added by Chris, Dec 26.
+
+- [ ] 12.1 A mountain with snowy runs cut through the firs, and a road up to it
+- [ ] 12.2 A chairlift with chairs that move
+- [ ] 12.3 The lodge, the rental shop and the parking lot
+- [ ] 12.4 Ride the lift to the top
+- [ ] 12.5 Ski down
+- [ ] 12.6 Snowboard down
+- [ ] 12.7 Night skiing lights and a snow groomer
+
+**Stop and look:** is one run down the hill fun enough to do again?
+
+## Phase 13: Town shops
+
+- [ ] 13.1 Two small strip malls in town, with empty stores you can walk into
+- [ ] 13.2 Chris picks what each store sells
+- [ ] 13.3 Shelves, counters and buying things
+- [~] 13.4 Shopkeepers. [claude] The first one is built, at Home's market. The town shops still need theirs.
+- [ ] 13.5 Opening hours, lit signs and parked cars
+
+## Phase 14: Animals
+
+- [ ] 14.1 Write down where the deer, rabbit and chicken came from. Make a lighter chicken. Deer: Chris made it with Meshy.
+- [ ] 14.2 Chicken pens
+- [ ] 14.3 Cow fields
+- [ ] 14.4 Horse fields
+- [~] 14.5 Wild deer and rabbits in the woods. [claude] Deer built, 27 in eight herds, waiting for his look. Rabbits not yet.
+- [ ] 14.6 Feed them, and collect eggs and milk for the stand
+- [ ] 14.7 Buy your own
+
+**Stop and look:** do the farms feel alive, and is it still 60 fps?
+
+## Phase 15: The look and the sound
+
+- [ ] 15.1 The logo, on a see-through background
+- [ ] 15.2 The title screen
+- [ ] 15.3 Town signs, price cards and seed packets
+- [ ] 15.4 Animal, town and ski hill sounds
+- [ ] 15.5 Photo mode
+
+## Phase 16: The farmhand and the fields
+
+Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right after Phase 1.
+
+- [ ] 16.1 Field rules, with tests: plow, sow, grow, harvest, and what each crop earns
+- [~] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor and plow built. No seeder or trailer yet.
+- [~] 16.3 The tractor drives a field row by row, and the field changes behind it. [claude] Built: it plows 60 beds in the garden field.
+- [~] 16.4 The farmhand: a person who walks out, climbs in and drives. [claude] Built. He digs, plants, waters, picks, carries and drives.
+- [~] 16.5 The job menu: pick a field, a crop and a buyer, then start the job. [claude] Basic menu, now in the phone on J: what the farm needs, and a switch for each job. No choice of field, crop or buyer yet.
+- [~] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives. [claude] Built for the stand, on foot.
+- [ ] 16.7 Review by Codex: money and crops always add up, even after a reload in the middle of a job
+- [~] 16.8 Slower crops, and time you can stop, slow down or speed up without changing how fast anyone works. [claude] Built: `[` and `]`, or the buttons on the phone. Crops and drying take three times as long.
+- [ ] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. Today he only uses three short strips and a small patch.
+- [ ] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy.
+- [ ] 16.11 Two more farmhands to hire, who split the jobs between them
+- [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
+
+**Stop and look:** does the farm earn on its own while you garden?

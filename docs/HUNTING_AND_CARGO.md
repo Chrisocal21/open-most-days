@@ -4,7 +4,7 @@
 
 ## Dale Rusk's pickup (V01 variant)
 
-Reuse the existing licensed/verified truck base in [ASSET_TRACKER.md](ASSET_TRACKER.md), not a second pickup model. Worn olive-drab late-1980s/1990s-style generic 4x4, sun-faded paint, dented but functional panels, mud on tires and lower body, steel wheels, old cloth seats, amber utility light optional, dark olive bed rails, removable rear cooler, tie-downs, rubber bed liner. No real brands, no weapons mounted to the truck. Replace the earlier enclosed bed-cap idea with an open usable bed.
+Reuse the V01 truck base in [ASSET_TRACKER.md](ASSET_TRACKER.md), not a second pickup model. **Its source and license are not verified yet**, so it cannot go in the public repo until they are. Worn olive-drab late-1980s/1990s-style generic 4x4, sun-faded paint, dented but functional panels, mud on tires and lower body, steel wheels, old cloth seats, amber utility light optional, dark olive bed rails, removable rear cooler, tie-downs, rubber bed liner. No real brands, no weapons mounted to the truck. Replace the earlier enclosed bed-cap idea with an open usable bed.
 
 - Front: recognizable low steel game rack mounted at the front of the hood/bumper area, with a reinforced frame, simple tie-downs and original mesh geometry. Keep lights and driver's sightline reasonably clear. Visible animal/cargo placement, not a mere icon.
 - Bed: open, divided cargo zones, room for whole game and separate lidded supply crates. Tailgate/rack can animate if cheap; wheels already need steering/rotation.
@@ -13,6 +13,8 @@ Reuse the existing licensed/verified truck base in [ASSET_TRACKER.md](ASSET_TRAC
 - Player can request Dale's truck pickup or load/unload while parked; vehicle ownership and manual driving are still separate decisions. Existing NPC jobs may deliver automatically. No automatic bear hunting for Dale unless separately approved; hunter's current jobs exclude bear.
 
 ## Full harvest vs field harvest
+
+**What the live game does today (checked Dec 27):** you hold to dress an animal where it fell, carry it whole (up to 30 units), hang it at the butcher shop, and cut it up there by hand or let Walt do it. So "take whole animal" is already built. New here: the quick field option, and Dale collecting. A separate home bench may not be needed, because the butcher shop already stands at Home and you can use its table yourself.
 
 After an animal is down, a brief non-graphic first-person interaction offers:
 1. **Process here — quick and lighter.** Finish a short abstract interaction, obtain a smaller set of useful cuts and a hide; no bones/fat. Carry the resulting goods easily, load them into the truck, or return to market.
@@ -33,7 +35,7 @@ Home manual processing is time/effort rather than a lower yield; Walt can do the
 
 ## Implementation contract (when authorized)
 
-World animal -> single whole-animal inventory/vehicle slot -> ONE processing route -> parts -> storage/market/production. Field processing consumes the entire animal once. Full processing at home or Walt consumes it once. Prevent loading the same animal twice, dropping duplicates, save/reload duplication, and double payment. Cargo persists through saves, refunds/transfers are atomic, no irrecoverable losses. Moving truck animates the attached cargo; park and interact before transfers. Don't show graphic body processing. Test each species, both routes, full rack/bed, save/reload, NPC/manual equivalent, mixed crates, and existing save migration. Run F9 before/after on laptop. Keep current bear behavior conflict in ASSET_TRACKER separate; this design does not alter bear AI.
+World animal -> single whole-animal inventory/vehicle slot -> ONE processing route -> parts -> storage/market/production. Field processing consumes the entire animal once. Full processing at home or Walt consumes it once. Prevent loading the same animal twice, dropping duplicates, save/reload duplication, and double payment. Cargo persists through saves, refunds/transfers are atomic, no irrecoverable losses. Moving truck animates the attached cargo; park and interact before transfers. Don't show graphic body processing. Test each species, both routes, full rack/bed, save/reload, NPC/manual equivalent, mixed crates, and existing save migration. Run F9 before/after on laptop. The bear stays as it is: Chris chose to keep the knockdown (Dec 27). Being knocked down still costs half the animals carried on your back; whether animals already on the truck are safe is a choice to make then.
 
 ## Art reference prompt (not generated)
 

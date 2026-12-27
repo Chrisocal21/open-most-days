@@ -1,0 +1,69 @@
+# What is decided, and what is not
+
+Part of the plan. The front page is [MASTER.md](../MASTER.md).
+
+## Decided by Chris
+
+- The name is Open Most Days. Funny in a dry, grown-up way, like something off a hand-painted sign.
+- First person, open world. Garden planting and picking by hand.
+- Selling is passive. Farming is the game.
+- Modern day, with Midwestern buildings, rivers, lakes and bridges
+- One map that expands. No separate maps, no starting over.
+- A highway across the middle, with a railroad and a train stop beside it
+- Fishing, hunting, and growing that goes from basic soil up to hydroponics
+- Building works like Satisfactory's
+- Land can be bought, and different farms do different things
+- Light pressure. Nothing is lost for good.
+- Realistic and worn, like his own Meshy work
+- No new Meshy tokens on this game for now
+- Built from his own games, plus free repos and models
+- **Free for all time**
+- Built on the PC in VS Code
+- Re-skinning comes later
+- Snow-capped, wooded mountains around the map, red Utah mountains to the north, and a fly mode to look around
+- A ski and snowboard hill, strip malls with stores you can use, farm animals, and hunting areas with blinds and parking
+- The garden is by hand. A farmhand with a tractor does the big fields: you start the job in a menu, pick the buyer, and they grow it and deliver it.
+- Early game goal: planting, growing, farming and selling, with money coming in on its own
+- Planters and hydroponics hook together and look after themselves, picking included
+- Plant houses: all you do is hook up water and call for a supply drop
+- The whole game can run itself. Some of it can also be done by hand, in fun ways, built on free repos that are already tested.
+- Hunting includes skinning and butchering
+- The bear can knock you down, and it costs you half of what you carried (Dec 27)
+- Each worker gets a vehicle, to go out, load up and bring things in (Dec 27)
+- Use as many good free parts as we can, as long as they fit the look, the license and the 60 fps rule
+
+- Dec 27, 2026: Crops grow slower, and you can pause, slow down or speed up time like in farming sims. It never makes workers or machines faster.
+- Dec 27, 2026: Order after that: the whole field, a harvester with a grain trailer and truck, two more farmhands, then talking to people up close. The fishing worker comes after these.
+
+## Decided by the Forge
+
+Chris can change any of these.
+
+- No conveyor belts
+- The first map is one square mile, cut into 16 pieces
+- Broken bridges are what hold you back, not invisible walls
+- The depot starts out closed. Trains roll past until you fix it.
+- Later square miles are reached by train
+- One stand, not one per farm
+- The stand keeps selling while the game is closed. Crops do not grow while it is closed.
+- Hunger, thirst and dying are off
+- Free means no price, no ads and nothing to buy
+- The tagline: "If nobody's here, leave money in the box."
+- Our own code gets the MIT license, so other people can learn from it too. Borrowed parts keep theirs.
+- Pickup truck, seasons and farmhouse interior: yes, but later
+
+## Still open
+
+- [ ] Which Meshy plan made each of Chris's models? Needed for task 0.4.
+- [ ] How worn should the barn be? Look at the aging test picture.
+- [ ] What is the second square mile? Not needed until Phase 10.
+- [ ] Where did the chicken model come from? The coop waits on it.
+- [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who the fishing worker is
+- [ ] Which vehicle, and where did it come from?
+
+## Tests that decide things
+
+- [ ] 0.2 Is the new land smooth on the laptop? If not, use Least Concern's ground.
+- [ ] 0.9 Do the tomatoes look real enough? If not, look for other crops before Phase 1.
+- [ ] 1.9 Is it relaxing?
+- [ ] 2.10 Can you see the seam? If yes, the train does the joining.

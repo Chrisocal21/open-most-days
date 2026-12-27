@@ -1,14 +1,14 @@
 # Open Most Days — Asset Registry & Design Handoff
 
 **Updated:** December 27, 2026
-**Purpose:** One living index of everything we have mocked up, made, borrowed, found or parked. Check it before requesting any new art, model, animation or asset search. This is not a replacement for [MASTER.md](MASTER.md) or [CREDITS.md](CREDITS.md).
+**Purpose:** One living index of everything we have mocked up, made, borrowed, found or parked. Check it before requesting any new art, model, animation or asset search. This is not a replacement for [MASTER.md](../MASTER.md) or [CREDITS.md](../CREDITS.md).
 
 ## Rules
 
-- **No new Meshy generations or credits.** Existing Meshy creations are reusable; look in Chris's existing games and local `assets-library/` first, then the approved free sources in MASTER Part 6.
+- **No new Meshy generations or credits.** Existing Meshy creations are reusable; look in Chris's existing games and local `assets-library/` first, then the approved free sources in `PARTS_LIST.md`.
 - One canonical record per asset or asset family. Add variations and replacement history to that record, not a duplicate entry.
 - **Mockup** is visual direction, not an implemented feature. **In repo** means a file or implementation was observed, not that Chris play-tested it. **Existing** means reusable material exists outside the current public build. **Found** means a candidate was identified but not necessarily imported. **Blocked** means provenance, license, import or review is missing.
-- Record asset filename/path, origin/author, license, status, Chris's approval, and next action. Never infer a license from a download or a paid account. Public files must meet the rules in MASTER Part 1; put source and license in CREDITS and licenses when actually imported.
+- Record asset filename/path, origin/author, license, status, Chris's approval, and next action. Never infer a license from a download or a paid account. Public files must meet the rules in `RULES.md`; put source and license in CREDITS and licenses when actually imported.
 - Leave working assets alone unless Chris requests a change. No real brands. Before any replacement, search the current repo, local library, assets from Chris's other games, and this list.
 - Do not tick gameplay tasks as complete until Chris plays and approves them. Code, build/tests, and performance checks remain the implementation team's responsibility.
 
@@ -16,12 +16,12 @@
 
 | Canonical asset | Appearance / reference | Location and state | Next action |
 |---|---|---|---|
-| Title, logo, farm look | Worn, realistic Midwest; original logo directions and title-screen art | Root `open-most-days-*.png` mockups and previews are already in the repo; current title image recorded in MASTER | Reuse; no new branding work unless requested |
+| Title, logo, farm look | Worn, realistic Midwest; original logo directions and title-screen art | Root `open-most-days-*.png` mockups and previews are already in the repo; current title image recorded in `TASKS.md` | Reuse; no new branding work unless requested |
 | Farmhand 01 | Navy worn cap and work jeans, cream/barn-red/navy rolled flannel, boots, gloves tucked into back pocket | Original approved concept: **Modern Midwest farmhand turnaround.png**; Meshy model already in repo | Keep the existing character |
 | Tractor 01 | Mid-sized sage-green utility tractor, cream rims; no brand, freely customizable paint | Approved original Meshy reference and existing GLB; see machinery below | Reuse tractor; no manual-driving systems |
 | Cultivator 01 | Approx. 3 m wide, sage frame, steel tines and leveling roller | Approved original Meshy reference and completed export; see machinery below | Check existing plow attachment before adding another tool |
 | Chicken coop yard | **APPROVED by Chris.** Keep the exact in-game weathered coop; wood-post/wire fence, gate, hanging galvanized feeder, waterer, three nest boxes, five hens | Approved screenshot-based concept: **Rustic Coop with Morning Chicken Run.png**. The earlier **Rustic Midwestern Chicken Coop Yard.png** was a general reference, superseded by the screenshot-based design. The final image is in the working art library, not yet committed to this public repo. | Implement only the yard using existing/free parts; no replacement coop |
-| Bear suit | Proposed fur-clothing direction; no separate new model requested | Existing fur-clothing system and bear suit are recorded in MASTER | Keep existing; Chris reviews behavior and appearance |
+| Bear suit | Proposed fur-clothing direction; no separate new model requested | Existing fur-clothing system and bear suit are recorded in `TASKS.md` | Keep existing; Chris reviews behavior and appearance |
 
 ## 2. Meshy assets already created and/or reused
 
@@ -29,20 +29,20 @@ All model sources below are Chris's existing creations. Where this repo records 
 
 | Canonical asset | Current source / repository location | Status and next action |
 |---|---|---|
-| Farmhand 01 | `game/public/assets/farmhand/farmhand.glb`; `tools/farmhand/farmhand.mjs`; [credits](game/public/assets/farmhand/CREDITS.md) | **In repo.** The script assembles walk, run, idle, plant, pick, hoe, water and brow. First Meshy exports also included individual digging, planting, watering, harvesting, walking/running and idle. Check the actual clips before adding anything. |
+| Farmhand 01 | `game/public/assets/farmhand/farmhand.glb`; `tools/farmhand/farmhand.mjs`; [credits](../game/public/assets/farmhand/CREDITS.md) | **In repo.** The script assembles walk, run, idle, plant, pick, hoe, water and brow. First Meshy exports also included individual digging, planting, watering, harvesting, walking/running and idle. Check the actual clips before adding anything. |
 | Tractor interactions | Existing additional Meshy exports: climb in (`meshy-d28b4b8d.glb`), seated driving (`meshy-1ca9e2d6.glb`), climb out (`meshy-c4cd749f.glb`), seated idle (`meshy-f13c6680.glb`) | **Existing, not verified in combined farmhand GLB.** Chris said the player does not need to see him seated in the tractor; do not overbuild or regenerate. |
-| Tractor 01 / plow | `game/public/assets/farmhand/tractor.glb`; `tools/farmhand/tractor.mjs`; [credits](game/public/assets/farmhand/CREDITS.md) | **In repo.** Combined tractor and plow, with wheels separated by the script; paint materials and openable door not independently verified. Autonomy, not manual driving. |
+| Tractor 01 / plow | `game/public/assets/farmhand/tractor.glb`; `tools/farmhand/tractor.mjs`; [credits](../game/public/assets/farmhand/CREDITS.md) | **In repo.** Combined tractor and plow, with wheels separated by the script; paint materials and openable door not independently verified. Autonomy, not manual driving. |
 | Cultivator 01 | Existing 3 m textured Meshy GLB (`meshy-689b99ad.glb`); intended 8,000 triangles | **Existing.** Repo has a plow bundled in tractor.glb; exact matching to the separate cultivator export not confirmed. Compare before importing either duplicate. |
-| Corn — young, half, ripe, cob | Four original Meshy GLBs, 0.3 m / 1.2 m / 2.2 m / 0.25 m respectively; combined as `game/public/assets/garden/corn.glb` by `tools/garden/corn.mjs`; [credits](game/public/assets/garden/CREDITS.md) | **In repo.** Approved pack; plants converted to vertex colors, ripe ears separated. Target raw model triangles 600 / 900 / 1,200 / 350; actual raw counts not independently verified. Do not regenerate. |
+| Corn — young, half, ripe, cob | Four original Meshy GLBs, 0.3 m / 1.2 m / 2.2 m / 0.25 m respectively; combined as `game/public/assets/garden/corn.glb` by `tools/garden/corn.mjs`; [credits](../game/public/assets/garden/CREDITS.md) | **In repo.** Approved pack; plants converted to vertex colors, ripe ears separated. Target raw model triangles 600 / 900 / 1,200 / 350; actual raw counts not independently verified. Do not regenerate. |
 | Carrot and potato | Least Concern original models; combined as `game/public/assets/garden/roots.glb` | **In repo.** Reuse |
 | Planter | Least Concern original model; `game/public/assets/garden/planter.glb` | **In repo.** Reuse |
-| Store worker, butcher, smoker | Project Baja models; `game/public/assets/market/clerk.glb`, `butcher.glb`, `smoker.glb`; [credits](game/public/assets/market/CREDITS.md) | **In repo.** All reuse existing characters. No new NPC mesh. |
-| Deer, rabbit, boar | Least Concern originals; `game/public/assets/animals/{deer,rabbit,boar}.glb`; [credits](game/public/assets/animals/CREDITS.md) | **In repo.** Reuse. Hunter uses an existing character with clothing changed in code. |
-| Chicken | Least Concern: `game/public/assets/models/animals/chicken.glb` and original `assets-library/leastconcern/chicken.glb`; [Least Concern credits](https://github.com/Chrisocal21/leastconcern/blob/main/CREDITS.md) | **Existing, blocked for public import pending provenance.** 18,812 triangles per OMD MASTER, solid model with no bones. Least Concern records Chris supplied it, but original generator/creator and license still not recorded. No matching named chicken was found in Meshy's visible model list. Reuse procedural bob/peck/wander approach after source confirmation; optimize for five hens. |
-| Fishing rod, bluegill, pike | Least Concern originals; `game/public/assets/fishing/{rod,bluegill,pike}.glb` | **In repo.** Farmhand fishing should reuse these |
+| Store worker, butcher, smoker | Project Baja models; `game/public/assets/market/clerk.glb`, `butcher.glb`, `smoker.glb`; [credits](../game/public/assets/market/CREDITS.md) | **In repo.** All reuse existing characters. No new NPC mesh. |
+| Deer, rabbit, boar | Least Concern originals; `game/public/assets/animals/{deer,rabbit,boar}.glb`; [credits](../game/public/assets/animals/CREDITS.md) | **In repo.** Reuse. Hunter uses an existing character with clothing changed in code. |
+| Chicken | Least Concern: `game/public/assets/models/animals/chicken.glb` and original `assets-library/leastconcern/chicken.glb`; [Least Concern credits](https://github.com/Chrisocal21/leastconcern/blob/main/CREDITS.md) | **Existing, blocked for public import pending provenance.** 18,812 triangles per `PARTS_LIST.md`, solid model with no bones. Least Concern records Chris supplied it, but original generator/creator and license still not recorded. No matching named chicken was found in Meshy's visible model list. Reuse procedural bob/peck/wander approach after source confirmation; optimize for five hens. |
+| Fishing rod, bluegill, pike | Least Concern originals; `game/public/assets/fishing/{rod,bluegill,pike}.glb` | **In repo.** The hired fishing worker should reuse these |
 | Bow, meat, steak, hide, rack, campfire | Least Concern originals; `game/public/assets/hunting/` | **In repo.** Reuse |
-| Jerky, stew, cooking pot, tripod, bones, firewood | Least Concern originals; `game/public/assets/market/{jerky,stew,pot,tripod,bones,logs}.glb`; [credits](game/public/assets/market/CREDITS.md) | **In repo.** MASTER records smokehouse and stew cooking built, still awaiting Chris's play check. No asset re-creation. |
-| Supply drop case | Least Concern existing original Meshy asset, local assets-library; see MASTER Part 6 | **Existing, not verified in OMD repo.** Reuse when plant houses/supply drops come up |
+| Jerky, stew, cooking pot, tripod, bones, firewood | Least Concern originals; `game/public/assets/market/{jerky,stew,pot,tripod,bones,logs}.glb`; [credits](../game/public/assets/market/CREDITS.md) | **In repo.** `TASKS.md` records smokehouse and stew cooking built, still awaiting Chris's play check. No asset re-creation. |
+| Supply drop case | Least Concern existing original Meshy asset, local assets-library; see `PARTS_LIST.md` | **Existing, not verified in OMD repo.** Reuse when plant houses/supply drops come up |
 
 **Raw export limitations:** Meshy GLBs were generated with 2K textures before the project optimization steps; a single exact 13-clip farmhand with the requested 30 fps, in-place motion and 1K texture limits was not delivered/validated by ChatGPT. The repo now has its own working combined files. Inspect those and their scripts before asking for changes.
 
@@ -50,27 +50,27 @@ All model sources below are Chris's existing creations. Where this repo records 
 
 | Canonical asset | Source and license | Status |
 |---|---|---|
-| Existing coop, farmhouse, barns, silo, sheds, town buildings | [threejs-worldgen](https://github.com/AskAlice/threejs-worldgen), AskAlice, commit 625146f, Apache 2.0; CC0 original photo textures. `game/public/assets/buildings/farm.glb`; [building credits](game/public/assets/buildings/CREDITS.md) | **In repo.** Do not replace coop. |
+| Existing coop, farmhouse, barns, silo, sheds, town buildings | [threejs-worldgen](https://github.com/AskAlice/threejs-worldgen), AskAlice, commit 625146f, Apache 2.0; CC0 original photo textures. `game/public/assets/buildings/farm.glb`; [building credits](../game/public/assets/buildings/CREDITS.md) | **In repo.** Do not replace coop. |
 | Tomato | WeedsJS, maxliebscher, commit 0fb4aa2, MIT; `game/public/assets/garden/tomato.bin` | **In repo** per garden credits |
 | Onions, lettuce, strawberries | WeedsJS, same credit, combined `game/public/assets/garden/greens.glb` | **In repo.** No new crop generation (even if a prospective list says otherwise) |
 | Watering can + wicker basket | Poly Haven, Charles Nderitu and Kuutti Siitonen, CC0; `game/public/assets/garden/watering-can.glb`, `basket.glb` | **In repo.** Reuse |
-| Bear | [Realistic Animated Bear 3D Model](https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1), WildMesh 3D, listing CC Attribution (project records CC BY 4.0); about 7,508 triangles, original 81 movements; `game/public/assets/animals/bear.glb` | **In repo.** Eight movements retained. Source listing warns of rigging problems; MASTER also flags uncertainty about original provenance. Chris retained the asset for now; no duplicate bear. |
-| Greenhouse, gates, fences, raised beds, rain barrels, trellises, water wheel | Candidate: KonstruktJS, MASTER Part 6 B5 | **Found, not verified imported.** Check exact free license and reuse the smallest part before implementing. |
-| Seeder and tipping trailer | Candidate: threejs-worldgen, MASTER Part 6; inspect exact files, source/license first | **Found / not built.** Park until required. |
+| Bear | [Realistic Animated Bear 3D Model](https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1), WildMesh 3D, listing CC Attribution (project records CC BY 4.0); about 7,508 triangles, original 81 movements; `game/public/assets/animals/bear.glb` | **In repo.** Eight movements retained. Source listing warns of rigging problems; `TASKS.md` also flags uncertainty about original provenance. Chris retained the asset for now; no duplicate bear. |
+| Greenhouse, gates, fences, raised beds, rain barrels, trellises, water wheel | Candidate: KonstruktJS, `PARTS_LIST.md` B5 | **Found, not verified imported.** Check exact free license and reuse the smallest part before implementing. |
+| Seeder and tipping trailer | Candidate: threejs-worldgen, `PARTS_LIST.md`; inspect exact files, source/license first | **Found / not built.** Park until required. |
 | Feeder, waterer, nest boxes | Existing/free parts or simple original game geometry, not new Meshy files | **Needed for approved coop yard.** Verify provenance and availability; the concept picture is not the asset. |
-| Hydroponic channels, tanks, towers | Original game geometry per MASTER | **Planned.** No paid assets; reuse existing plants and watering systems. |
-| Garden hand tools, crates, buckets, spade, trowel | Poly Haven candidates in MASTER Part 6 G3 | **Found/listed.** Inspect exact licenses and existing props first. |
+| Hydroponic channels, tanks, towers | Original game geometry per `PARTS_LIST.md` | **Planned.** No paid assets; reuse existing plants and watering systems. |
+| Garden hand tools, crates, buckets, spade, trowel | Poly Haven candidates in `PARTS_LIST.md` G3 | **Found/listed.** Inspect exact licenses and existing props first. |
 
-Full credit sources for the world, textures, sounds, code, and models stay in [CREDITS.md](CREDITS.md) and the asset-local credit files. Keep this registry focused on the asset work and duplicates.
+Full credit sources for the world, textures, sounds, code, and models stay in [CREDITS.md](../CREDITS.md) and the asset-local credit files. Keep this registry focused on the asset work and duplicates.
 
 ## 3a. NPC vehicle candidates — found / existing, not imported
 
-See [NPC_ROSTER.md](NPC_ROSTER.md) for the proposed five-worker cast, personality, clothing, dialogue, schedules and vehicle assignments. Chris has not yet approved the new names/designs. Existing names Hal, Walt and Gus remain unchanged. No new NPC models or vehicle Meshy credits.
+See [NPC_ROSTER.md](NPC_ROSTER.md) for the proposed five-worker cast, personality, clothing, dialogue, schedules and vehicle assignments. Chris likes the direction. The new names, looks and exact lines are not final. Existing names Hal, Walt and Gus remain unchanged. No new NPC models or vehicle Meshy credits.
 
 | Canonical asset | Source and license | Status |
 |---|---|---|
-| V01 — old pickup | Existing Project Baja `viewer/bug_viewer/public/models/VEH_M_BlueRustPickup_Drive.glb`, MASTER M6 (about 40k triangles) | **Existing candidate, blocked for import:** verify that specific model's original source/license, generic styling, reduce detail; one shared base for farmhand, hunter and smoker; Dale's hunter variant adds original low front game rack, open cargo bed, rails and cooler instead of enclosed cap |
-| V01 fallback / road traffic | [threejs-vehicles](https://askalice.github.io/threejs-worldgen/vehicles/), AskAlice, Apache-2.0, MASTER B4 | **Found:** use only neutral car/pickup designs, not branded lookalikes. Procedural, not a GLB; inspect pinned project commit first. No new dependency without approval. |
+| V01 — old pickup | Existing Project Baja `viewer/bug_viewer/public/models/VEH_M_BlueRustPickup_Drive.glb`, `PARTS_LIST.md` M6 (about 40k triangles) | **Existing candidate, blocked for import:** verify that specific model's original source/license, generic styling, reduce detail; one shared base for farmhand, hunter and smoker; Dale's hunter variant adds original low front game rack, open cargo bed, rails and cooler instead of enclosed cap |
+| V01 fallback / road traffic | [threejs-vehicles](https://askalice.github.io/threejs-worldgen/vehicles/), AskAlice, Apache-2.0, `PARTS_LIST.md` B4 | **Found:** use only neutral car/pickup designs, not branded lookalikes. Procedural, not a GLB; inspect pinned project commit first. No new dependency without approval. |
 | V02 — budget sedan | [Murphy '92](https://sketchfab.com/3d-models/murphy-92-low-poly-model-bae7fbb58bc04de1ab2d62cd056a4652), Daniel Zhabotinsky, listing CC Attribution, 16.4k triangles | **Found:** Hal; exact license version and downloaded model not yet verified. |
 | V03 — panel van | [Shvan '92](https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f), Daniel Zhabotinsky, listing CC Attribution, 23k triangles | **Found, conditional:** Walt; inspect for sufficiently generic design, file, and exact license version, simplify. |
 | V04 — vintage station wagon | [Fairheaven SW '80](https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4), Daniel Zhabotinsky, listing CC Attribution, 23.2k triangles | **Found / parked:** optional future vehicle only. |
@@ -113,29 +113,32 @@ Optional greeting bank (not yet accepted or added; compare the existing dialogue
 
 ### Bear and bear suit
 
-- **Chris's latest stated priority:** bear warns, bluff-charges, retreats and never hurts the player; no brand names or new Meshy.
-- **Conflict needing Chris/implementation-team review:** current MASTER 9.12 and `game/src/animals/bears.ts` describe swatting/knockdown with loss. Do not treat this as the current approved behavior; reconcile with Chris's no-damage direction before he accepts this feature. This registry does not change code.
-- Bear suit already documented as built in MASTER, so do not commission another suit or model. Review the existing appearance with Chris.
+- **Settled by Chris, Dec 27: keep the knockdown.** The bear growls first, then charges if you stay. A hit knocks you down, you wake at home, and half the animals and cuts you carried are gone. Money, furs and clothes are never touched. This replaces the earlier idea of a bear that only bluffs. It is already built (task 9.12, `game/src/animals/bears.ts`).
+- Bear suit already documented as built in `TASKS.md`, so do not commission another suit or model. Review the existing appearance with Chris.
 
 ## 5. Priority and parked items
+
+**The build order lives in [TRACKER.md](../TRACKER.md), and it wins.** This table is only about whether the art is ready. The coop is on hold there (Chris said skip it for now).
 
 | Priority | Work | Asset status |
 |---|---|---|
 | 1 | Market worker | Existing model and Hal's dialogue in repo; review optional lines |
 | 2 | Working coop | Yard design approved; existing coop and chicken source located; chicken license unresolved, yard components not yet imported/verified |
-| 3 | Bear and suit | Existing asset and suit; review behavior conflict |
+| 3 | Bear and suit | Built. Behavior settled: keep the knockdown |
 | 4 | Jerky and stew | Existing models in repo; play check |
-| 5 | Farmhand fishing | Reuse farmhand, rod and fish; implementation, not asset generation |
+| 5 | Someone to fish for you | Reuse an existing character, rod and fish; no asset generation. The plan is a new hired worker, not the farmhand; waiting for Chris's yes |
 | 6 | Plant houses, supply drops and hydroponics | Free greenhouse candidate, existing supply case and existing crop files; source/implementation checks |
 
 **Back burner:** additional crop asset generation (pepper, pumpkin, cucumber and other proposed crops). Lettuce, onions and strawberries already exist in the repo; do not make duplicates. Any later asset request starts with a lookup here.
 
 ## 6. Update checklist
 
-For the next asset: check this registry, MASTER, credits and existing project/library files; then update the matching row with a link/path to the actual asset, source/author, license evidence, status and approval. Use **existing / mockup / found / in repo / blocked / parked** as appropriate, never silently change a proposed asset to approved. Review the file when a feature is play-tested. Keep game code separate.
+For the next asset: check this registry, `PARTS_LIST.md`, credits and existing project/library files; then update the matching row with a link/path to the actual asset, source/author, license evidence, status and approval. Use **existing / mockup / found / in repo / blocked / parked** as appropriate, never silently change a proposed asset to approved. Review the file when a feature is play-tested. Keep game code separate.
 
 **Log — Dec 27:** Initial registry reconciled with the current repository and Chris's priority list. The approved coop design and source findings are recorded; only documentation changed, no new assets generated and no game behavior edited.
 
 **Log — Dec 27 (NPC planning):** Added a proposed cast handoff and candidate vehicle sources to avoid duplicate asset work. No game code or models changed.
 
 **Log — Dec 27 (town expansion):** Added original documents for hunting/cargo, NPC prompts, hollow interiors/Vern's garage, and goods/distribution. Chris liked roster direction; additional features remain design handoffs pending implementation/QA. No asset downloads, Meshy calls or game-code edits.
+
+**Log, Dec 27 (tidy up, Claude Code):** Moved with the other design files into `docs/`. Bear behavior settled, fishing worker and build order matched to the plan.

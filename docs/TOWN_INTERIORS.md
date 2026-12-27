@@ -1,6 +1,6 @@
 # Open Most Days — Walkable town buildings and Vern's garage
 
-**December 27, 2026.** Chris wants hollow buildings that NPCs can live/work in and a hidden conspiracy theorist discovered through his garage. This is a design/asset handoff, not an implementation approval for every phase. Preserve the placed world and the free/open asset rules in MASTER. No new Meshy credits; existing exteriors stay.
+**December 27, 2026.** Chris wants hollow buildings that NPCs can live/work in and a hidden conspiracy theorist discovered through his garage. This is a design/asset handoff, not an implementation approval for every phase. Preserve the placed world and the free/open asset rules in `RULES.md`. No new Meshy credits; existing exteriors stay.
 
 ## The town should feel occupied
 
@@ -11,7 +11,7 @@ Every important NPC has a consistent sleeping/home location, work location, door
 | 1 | Home farmhouse / Eli nearby | Entry, kitchen/living nook, bed space, simple desk/computer later; separate farmhand parking and work shed/barn. Home processing bench in a designated utility area, not living kitchen. Keep first-person interaction points. |
 | 1 | Existing farm market / Hal | Preserve live market, counter, bins, fridge wall, dairy space, back stockroom and receiving shelf; don't replace. |
 | 1 | Existing butcher and smokehouse / Walt, Gus | Keep installed processing stations and layout; functional receiving door, clean holding area, shelves, racks/cold storage, smoke shed and supplies. No graphic props. |
-| 1 | Dale's existing hunting camp | Retrofit a small existing cabin/shed where available, cot, peg hooks, map board, bench, cooler, boot mat; open parking and clear loading area for his rack-equipped pickup. At first he can keep camping rather than invent a second house. |
+| 1 | Dale's camp | **Two places, do not mix them up:** Dale lives in the small camp behind Home's garden (`CAMP` in `game/src/farm/hunter.ts`), which has no building. The cabin called the hunting camp is far away in the Big Woods (`game/src/world/sites.ts`). Pick one before building. Retrofit a small existing cabin/shed where available, cot, peg hooks, map board, bench, cooler, boot mat; open parking and clear loading area for his rack-equipped pickup. At first he can keep camping rather than invent a second house. |
 | 2 | Crossroads diner / Jo | Booths, counter with stools, menu board, short visible kitchen line, stock pantry and rear delivery door. Serve existing menu goods first. |
 | 2 | Crossroads seed store / Nina | Shelves, seed drawers, work counter, a few plants, potting table, small stockroom and delivery shelf. |
 | 2 | Miller farm / Marlene | Existing neighbor house/farm outbuilding, porch, kitchen/table visible from invited area, barn storage/produce pickup; don't make neighbor land purchasable without approval. |

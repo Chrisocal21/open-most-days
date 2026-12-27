@@ -1,6 +1,8 @@
 # Open Most Days — Goods catalog, restaurants and distribution
 
-**December 27, 2026 — planning handoff.** Use this as the goods index for every farm, market, restaurant and delivery. Existing data below was verified in current TypeScript and MASTER; "planned" and "proposed" are not in-game claims. Prices are current stand retail game dollars, not proposed wholesale prices. No new Meshy credit or code change. Reuse existing GLBs, licensed props and simple original crate/item geometry. Update the catalog when a good is actually implemented; do not duplicate an ID.
+**Checked against the live game on Dec 27 by Claude Code:** every price, recipe, animal yield, hook count and time marked existing below is correct. The code is `game/src/farm/kitchen.ts`, `stand.ts`, `butcher.ts`, `smokehouse.ts` and `hunt.ts`. If the code and this file ever differ, the code wins.
+
+**December 27, 2026 — planning handoff.** Use this as the goods index for every farm, market, restaurant and delivery. Existing data below was verified in current TypeScript and the plan; "planned" and "proposed" are not in-game claims. Prices are current stand retail game dollars, not proposed wholesale prices. No new Meshy credit or code change. Reuse existing GLBs, licensed props and simple original crate/item geometry. Update the catalog when a good is actually implemented; do not duplicate an ID.
 
 ## 1. Farm goods — existing
 
@@ -16,7 +18,7 @@ Source: `game/src/farm/garden.ts` and `stand.ts`.
 | lettuce | Lettuce | $2 | Fresh produce, salad, later sandwiches |
 | strawberry | Strawberries | $1 | Fresh fruit, future jam and desserts |
 
-Other farm goods (not currently implemented here): eggs (chicken coop pending), milk (dairy later), wheat/grain, beans, apples, grapes, pumpkin, mushrooms, sunflower seeds, herbs, cucumber, pepper, berries beyond strawberries. Some are in MASTER's world/food plans; others are future proposals. No new crop assets until Chris resumes that work. Potential derived goods: flour, bread, jam, preserves, cider/juice (non-alcoholic), cheese, butter, cream, feed, boxed produce. Require input sources before being sellable. Existing supply drops, seeds, plant food, soil, planters, lumber crates and hydroponics parts can later be non-food freight with separate categories, not invented current inventory.
+Other farm goods (not currently implemented here): eggs (chicken coop pending), milk (dairy later), wheat/grain, beans, apples, grapes, pumpkin, mushrooms, sunflower seeds, herbs, cucumber, pepper, berries beyond strawberries. Some are in the world and food plans in `GAME_DESIGN.md`; others are future proposals. No new crop assets until Chris resumes that work. Potential derived goods: flour, bread, jam, preserves, cider/juice (non-alcoholic), cheese, butter, cream, feed, boxed produce. Require input sources before being sellable. Existing supply drops, seeds, plant food, soil, planters, lumber crates and hydroponics parts can later be non-food freight with separate categories, not invented current inventory.
 
 ## 2. Hunting and animal parts
 
@@ -29,7 +31,7 @@ Current full butcher recipes from `game/src/farm/butcher.ts`:
 | Boar | 2 chop, 2 ribs, 1 belly, 3 ground | 1 boar hide, 1 fat, 1 bones |
 | Bear | 6 roast, 4 ribs, 6 ground | 1 bear hide, 5 fat, 2 bones |
 
-Whole animals are transport inventory, not ordinary grocery shelf items. Full vs field choice in [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md). Hunter automation currently excludes bear; bear can be player transported. Pheasant/elk only planned/possible per MASTER, not live. No new species commissioned.
+Whole animals are transport inventory, not ordinary grocery shelf items. Full vs field choice in [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md). Hunter automation currently excludes bear; bear can be player transported. Pheasant/elk only planned/possible per `GAME_DESIGN.md`, not live. No new species commissioned.
 
 | Existing cut ID | Name | Retail |
 |---|---|---:|
@@ -59,9 +61,9 @@ Current garments: buckskin coat (3 deer hides + 1 rabbit fur), boar-hide gloves 
 |---|---|---:|---|
 | Existing | bluegill | $4 | Fresh, grilled, smoked |
 | Existing | pike | $12 | Fresh, grilled, smoked |
-| MASTER planned | Trout (creek) | TBD | Fresh, grilled, smoked |
-| MASTER planned | Bass (lake) | TBD | Fresh, grilled |
-| MASTER planned | Catfish (deep water) | TBD | Fresh, fried/chowder idea |
+| Planned | Trout (creek) | TBD | Fresh, grilled, smoked |
+| Planned | Bass (lake) | TBD | Fresh, grilled |
+| Planned | Catfish (deep water) | TBD | Fresh, fried/chowder idea |
 
 Current fish carrying limit 20 per stringer; restaurant and depot freight use separate crates of limited capacity, not extra infinite storage. Fish can be hauled on ice, but no punishing spoilage; delays pause/hold and do not permanently destroy goods.
 
