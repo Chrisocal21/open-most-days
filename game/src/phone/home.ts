@@ -64,10 +64,10 @@ const MOONS = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
 export type Weather = { day: boolean; sky: string; sun: string; wind: string; moon: string; tip: string };
 /** The real wind and sky of the land. There is no rain yet, so it never promises any. The wind blows toward (dirX, dirZ), and north is -z. */
 export function weather(hours: number, w: { dirX: number; dirZ: number; strength: number }): Weather {
-  const hour = ((hours % 24) + 24) % 24, day = hour >= SUNRISE && hour < SUNSET, to = day ? SUNSET - hour : (SUNRISE - hour + 24) % 24, minutes = Math.max(1, Math.round(to));
+  const hour = ((hours % 24) + 24) % 24, day = hour >= SUNRISE && hour < SUNSET, to = day ? SUNSET - hour : (SUNRISE - hour + 24) % 24, left = Math.max(1, Math.round(to));
   return {
     day, sky: day ? 'Clear and sunny' : 'Clear night',
-    sun: `${day ? 'Sunset' : 'Sunrise'} in about ${minutes} minute${minutes === 1 ? '' : 's'}`,
+    sun: `${day ? 'Sunset' : 'Sunrise'} in about ${left} hour${left === 1 ? '' : 's'}`,
     wind: `${w.strength < 0.4 ? 'Light' : w.strength < 0.57 ? 'Steady' : 'Strong'}, from the ${WINDS[(Math.round(Math.atan2(w.dirZ, w.dirX) / (Math.PI / 4)) + 8) % 8]}`,
     moon: MOONS[Math.round(moonPhase(hours) * 8) % 8],
     tip: day ? 'Animals see farther in daylight. Crouch and stay in the trees.' : 'Animals do not see as far in the dark. A good time to hunt.',

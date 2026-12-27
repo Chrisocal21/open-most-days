@@ -2,7 +2,7 @@
 import { errors, event, events } from './report/log'; // first, so it hears every error
 import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, remember, stored, viewpointPose, type LoadStage, type Tier, type Viewpoint } from './land';
 import { fpsMeter } from './fps';
-import { elevationDeg, sunDirection } from './land/world/clock';
+import { DEFAULT_SPEED, elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
 import { Knocked } from './player/knocked';
@@ -11,6 +11,7 @@ import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
+import { Pace } from './farm/time';
 import { dropHalf, worn } from './farm/hunt';
 import { MARKET_YARD } from './farm/stand';
 import { createHunting, type Hunting } from './farm/hunting';
@@ -131,7 +132,8 @@ async function main() {
   planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
-  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }) }));
+  const time = new Pace((rate) => { land.clock.speed = DEFAULT_SPEED * rate; });
+  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, time: $('time'), pace: time, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }) }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
@@ -266,6 +268,8 @@ async function main() {
     const n = /^Digit(\d)$/.exec(e.code);
     if (n) goTo((Number(n[1]) + 9) % 10);
     if (e.code === 'KeyF') toggleFly();
+    if (e.code === 'BracketLeft') time.step(-1);
+    if (e.code === 'BracketRight') time.step(1);
     if (e.code === 'KeyQ' && !fly) gardening.turn(1);
     if (e.code === 'KeyT') land.setHour((land.clock.hour + 3) % 24);
   });

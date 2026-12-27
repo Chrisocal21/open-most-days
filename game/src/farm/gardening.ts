@@ -2,7 +2,7 @@
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
-import { BASKET, BOXED, CROP_NAME, MOST_BEDS, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
+import { BASKET, BOXED, CROP_NAME, MOST_BEDS, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
 import { onTrack } from './farmhand';
 import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
@@ -155,7 +155,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
     hold(t) { tool = t; show(); },
     press(down) { pressed = down; fresh ||= down; }, // a quick click can start and end between two frames
     update(dt, camera, now, walking) {
-      pass(garden, now - last); last = now;
+      live(garden, now - last); last = now;
       camera.getWorldDirection(ahead); eye.copy(camera.position);
       const at = walking && groundAhead(), square = at ? squareAt(at.x, at.z) : null, bed = square ? garden.beds.get(bedKey(square.x, square.z)) : undefined;
       const picking = tool === 'hands' || tool === 'basket', t = walking && picking ? tomatoAhead() : null, other = walking ? self.special?.(eye, ahead, dt) ?? null : null, can: Special = other ?? look(bed, at, square, t);

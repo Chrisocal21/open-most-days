@@ -21,6 +21,7 @@ import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, STAND, collect } from '.
 import { farmApps, type FarmApps } from '../phone/apps';
 import { clockText, dollars, notes } from '../phone/home';
 import { createPhone, type Phone } from '../phone/phone';
+import { rateName, type Pace } from './time';
 
 export type Crew = {
   view: CrewView; hand: Farmhand;
@@ -33,7 +34,7 @@ export type Crew = {
   push(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 
-export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; closed: () => void; openMap: () => void; sky: FarmApps['sky'] }): Promise<Crew> {
+export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky'] }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind)]);
@@ -106,9 +107,9 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   };
 
   // ---------- the phone ----------
-  const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden) },
+  const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden), pace: ui.pace },
     farmApps({ gardening, hand, hunter: () => self.hunter, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
-  let refresh = 0, real = Date.now(), said = '', drops = 0;
+  let refresh = 0, real = Date.now(), said = '', told = '', drops = 0;
 
   /** You cannot walk through the store worker. */
   const hold = (x: number, z: number, r: number) => {
@@ -125,7 +126,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     update(dt, camera) {
       eye.copy(camera.position);
       const now = Date.now();
-      if (now - real > 5000) { away(garden, (now - real) / 60_000); gardening.changed(); } // the tab was hidden, or the laptop asleep
+      if (now - real > 5000 && ui.pace.rate) { away(garden, (now - real) / 60_000); gardening.changed(); } // the tab was hidden, or the laptop asleep
       real = now;
       if (dt > 0) hand.update(dt);
       view.update(dt, hand, garden.hand.load, camera);
@@ -144,6 +145,8 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
         to.set(hand.x + Math.sin(hand.yaw) * 0.8, valley.heightAt(hand.x, hand.z) + 0.1, hand.z + Math.cos(hand.yaw) * 0.8);
         for (drops += dt * 80; drops >= 1; drops--) gardening.view.drop(from, to);
       }
+      const t = `${clockText(clock())}, ${rateName(ui.pace.rate).toLowerCase()}`;
+      if (t !== told) { ui.time.textContent = told = t; ui.time.dataset.rate = `${ui.pace.rate}`; }
       if ((refresh -= dt) <= 0) {
         refresh = 0.4;
         if (phone.open) phone.fill();

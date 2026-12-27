@@ -57,7 +57,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       function fill() {
         const h = hanging(smoke), poor = stand.cash < SMOKERY.fee, m = Math.max(1, Math.ceil(h.next)), bag = bagged(smoke);
         count(`${h.left}`, `${h.done}`, `${smoke.wood}`);
-        set(says, `Right now: ${fireOut(smoke) && !smoke.works ? 'the fire is out. Put some wood on it' : h.left ? `the next piece is done in about ${m} minute${m === 1 ? '' : 's'}` : h.done ? 'ready to take down' : 'nothing is smoking'}${bag ? `. You are carrying ${bag} smoked thing${bag === 1 ? '' : 's'} to sell` : ''}.`);
+        set(says, `Right now: ${fireOut(smoke) && !smoke.works ? 'the fire is out. Put some wood on it' : h.left ? `the next piece is done in about ${m} hour${m === 1 ? '' : 's'}` : h.done ? 'ready to take down' : 'nothing is smoking'}${bag ? `. You are carrying ${bag} smoked thing${bag === 1 ? '' : 's'} to sell` : ''}.`);
         man.tick.hidden = !smoke.hired; take.hidden = smoke.hired; take.disabled = poor; man.tick.checked = smoke.works;
         set(man.need, smoke.works ? 'He takes meat and fish from the market, smokes it and puts it back out to sell' : smoke.hired ? 'Turned off. You tend it yourself' : `You pay him once. He does all of it, and splits his own wood${poor ? `. You have ${dollars(stand.cash)} on you` : ''}`);
         what.hidden = !smoke.hired;

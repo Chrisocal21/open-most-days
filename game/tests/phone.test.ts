@@ -40,7 +40,7 @@ describe('the phone', () => {
   it('knows the sky and which way the wind comes from', () => {
     expect(SUNRISE).toBeGreaterThan(3); expect(SUNRISE).toBeLessThan(5); expect(SUNRISE + SUNSET).toBeCloseTo(24, 1);
     expect(weather(12, calm)).toMatchObject({ day: true, sky: 'Clear and sunny', wind: 'Steady, from the west' }); expect(weather(24 * 3 + 1, calm).day).toBe(false);
-    expect(weather(SUNSET - 2, calm).sun).toBe('Sunset in about 2 minutes'); expect(weather(23, calm).sun).toMatch(/^Sunrise in about [56] minutes$/);
+    expect(weather(SUNSET - 2, calm).sun).toBe('Sunset in about 2 hours'); expect(weather(23, calm).sun).toMatch(/^Sunrise in about [56] hours$/);
     expect(weather(12, { dirX: 0, dirZ: 1, strength: 0.3 }).wind).toBe('Light, from the north'); expect(weather(12, { dirX: 1, dirZ: -1, strength: 0.65 }).wind).toBe('Strong, from the southwest');
   });
 });

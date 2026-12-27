@@ -28,6 +28,8 @@ export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'corn', 'carrot', 'potato
 /** The seed packets, and what grows from each. */
 export const SEED: Partial<Record<Tool, CropId>> = { seeds: 'tomato', corn: 'corn', carrot: 'carrot', potato: 'potato', onion: 'onion', lettuce: 'lettuce', strawberry: 'strawberry' };
 
+/** The soil takes this many hours of the clock to do one hour of drying and growing, so every growing time below is this many times longer on the clock. */
+export const SLOW = 3;
 /** Hours a soaked bed stays damp, and seconds of pouring that soak a dry one. */
 export const DRY_HOURS = 11, POUR_SECONDS = 1.1;
 /** Tomatoes: damp hours until the plant is full size, until the first and last fruit set, and from set to ripe. */
@@ -102,8 +104,10 @@ export function water(g: Garden, x: number, z: number, seconds: number): boolean
   return true;
 }
 
-/** Let `hours` pass. One long step and many short ones come to the same thing. */
-export function pass(g: Garden, hours: number): void {
+/** Let `hours` of the clock pass on the farm. */
+export const live = (g: Garden, hours: number) => pass(g, hours, hours / SLOW);
+/** Let `hours` pass, and `growing` of them in the soil. One long step and many short ones come to the same thing. */
+export function pass(g: Garden, hours: number, growing = hours): void {
   if (!(hours > 0)) return;
   g.hours += hours;
   sell(g.stand, hours * pace(g));
@@ -112,9 +116,9 @@ export function pass(g: Garden, hours: number): void {
   cook(g, hours);
   const hooked = hookups(g);
   for (const b of g.beds.values()) {
-    const barrel = hooked.get(b), damp = barrel ? hours : Math.min(hours, b.wet * DRY_HOURS);
-    b.wet = barrel ? 1 : Math.max(0, b.wet - hours / DRY_HOURS);
-    if (b.plant) { b.plant.grown += damp; if (barrel) { selfPick(b.plant, barrel.crate, hours); if (b.plant.set.every((s) => s >= GONE)) b.plant = null; } }
+    const barrel = hooked.get(b), damp = barrel ? growing : Math.min(growing, b.wet * DRY_HOURS);
+    b.wet = barrel ? 1 : Math.max(0, b.wet - growing / DRY_HOURS);
+    if (b.plant) { b.plant.grown += damp; if (barrel) { selfPick(b.plant, barrel.crate, growing); if (b.plant.set.every((s) => s >= GONE)) b.plant = null; } }
   }
 }
 
