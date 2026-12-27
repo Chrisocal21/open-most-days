@@ -9,7 +9,7 @@ import type { Tier } from '../land';
 import { GroundMaterial } from '../land/world/ground';
 import type { Valley } from '../land/valley/valley';
 import { createCrops } from './crops';
-import { pushOutOf, toWorld } from './farmyard';
+import { pushOutOf, toWorld, type Building } from './farmyard';
 import { LAYERS, type Kit } from './kit';
 import { createSigns } from './signs';
 import { SITES } from './sites';
@@ -51,6 +51,8 @@ export type Buildings = {
   object: Group;
   /** Make a mesh of something cut from the kit, in the same material as the rest. */
   mesh(kit: Kit, name: string): Mesh;
+  /** Another of one of the building models, standing here. */
+  model(name: Building['model'], x: number, z: number, yaw: number): Mesh;
   /** Lamplight in the windows, 0 to 1. */
   setNight(amount: number): void;
   update(dt: number, camera: PerspectiveCamera): void;
@@ -84,17 +86,19 @@ export async function createBuildings(valley: Valley, tier: Tier): Promise<Build
   };
   const plain = make(false), lit = make(true), object = new Group();
   object.name = 'buildings';
+  const model = (name: Building['model'], x: number, z: number, yaw: number) => {
+    const from = gltf.scene.getObjectByName(name) as Mesh | undefined;
+    if (!from) throw new Error(`farm.glb has no ${name}`);
+    const mesh = new Mesh(from.geometry, UNLIT.has(name) ? plain : lit);
+    mesh.name = name; mesh.position.set(x, valley.heightAt(x, z), z); mesh.rotation.y = yaw; mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  };
   for (const b of SITES) {
-    const model = gltf.scene.getObjectByName(b.model) as Mesh | undefined;
-    if (!model) throw new Error(`farm.glb has no ${b.model}`);
-    const mesh = new Mesh(model.geometry, UNLIT.has(b.model) ? plain : lit);
-    mesh.name = b.model;
+    const mesh = model(b.model, b.x, b.z, b.yaw);
     // sit on the lowest ground under the corners, so nothing floats
     const [l, t, r, f] = 'round' in b.solid ? [-b.solid.round, -b.solid.round, b.solid.round, b.solid.round] : b.solid.box;
     const under = [[0, 0], [l, t], [r, t], [l, f], [r, f]].map(([x, z]) => { const p = toWorld(b, x, z); return valley.heightAt(p.x, p.z); });
-    mesh.position.set(b.x, Math.min(...under), b.z);
-    mesh.rotation.y = b.yaw;
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.position.y = Math.min(...under);
     object.add(mesh);
   }
   const works = createWorks(valley), kitted = make(false, false), crops = createCrops(valley);
@@ -108,7 +112,7 @@ export async function createBuildings(valley: Valley, tier: Tier): Promise<Build
   object.add(createSigns(works.signs), crops.object);
   const walls = [...SITES, ...works.solids];
   return {
-    object, mesh: build,
+    object, mesh: build, model,
     setNight: (a) => { night.value = a; },
     update: crops.update,
     ready: crops.ready,

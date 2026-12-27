@@ -37,11 +37,11 @@ export type Crew = {
   push(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 
-export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; mesh: Buildings['mesh'] }): Promise<Crew> {
+export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model'> }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt)]);
-  const base = createHomeBase(gardening, valley, ui.mesh);
+  const base = createHomeBase(gardening, valley, ui.farm);
   view.object.add(base.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); };

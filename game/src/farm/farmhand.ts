@@ -7,8 +7,9 @@ import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, mid
 import { DRY, has } from './base';
 import { kitchenWork, workKitchen } from './kitchen';
 import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
-import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drivePath, inYard, pour, towLegs, truckLegs, type Flow, type Leg } from './machines';
+import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drainLegs, drivePath, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
 import { FIELD, GARDEN, cropFor, needs, sowing, type FieldCrop, type Job } from './needs';
+import { keeping, store } from './silos';
 import { unload, type Barrel } from './planters';
 import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
 
@@ -68,11 +69,13 @@ export class Farmhand {
   private task: Task | null = null;
   private acting = -1;
   private done = false;
-  private drive: { what: 'plow' | 'seed' | 'cut' | 'truck' | 'tow'; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
+  private drive: { what: 'plow' | 'seed' | 'cut' | 'truck' | 'tow' | 'store' | 'drain'; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
   private rest = 0;
 
   constructor(private readonly g: Garden, private readonly did: (d: Did) => void) {}
 
+  /** Up in a cab, out of sight. */
+  get riding() { return this.drive !== null && this.drive.what !== 'drain'; }
   get job(): Job | null { return this.drive ? (this.drive.what !== 'plow' && this.drive.what !== 'seed' ? 'harvest' : this.drive.what === 'seed' ? this.g.hand.jobs.corn ? 'corn' : FIELD.find((c) => this.g.hand.jobs[c]) ?? 'plow' : 'plow') : this.task && this.task.job !== 'home' ? this.task.job : null; }
 
   update(dt: number): void {
@@ -152,6 +155,10 @@ export class Farmhand {
     if (seed) return set(seed);
     // what is cut goes to the market first, so the machines are empty for the next strips
     const { grain } = g.hand, sells = (load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < STORE), climb = (text: string, to: Pt, act: () => void): Task => ({ job: 'harvest', text, path: walkTo(this, to), face: null, move: 'idle', seconds: 0.5, hit: 1, act, still: () => jobs.harvest });
+    if (jobs.harvest && keeping(g)) {
+      if (grain.truck.corn) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('store', storeLegs()); this.doing = 'Putting the corn in the silos'; }));
+      if (grain.trailer.corn) return set(climb('Walking to the trailer', CLIMB.trailer, () => { this.go('drain', drainLegs()); this.doing = 'Putting the corn in the silos'; }));
+    }
     if (jobs.harvest && sells(grain.truck)) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('truck', truckLegs()); this.doing = 'Driving the harvest to the market'; }));
     if (jobs.harvest && sells(grain.trailer)) return set(climb('Walking to the tractor', { x: PARK.x + 0.4, z: PARK.z + 1.9 }, () => { this.go('tow', towLegs()); Object.assign(this.tractor, { driving: true, hauling: true }); this.doing = 'Hauling the trailer to the market'; }));
     if (jobs.harvest && n.cut.length && !total(grain.truck) && !total(grain.trailer)) return set(climb('Walking to the harvester', CLIMB.harvester, () => { const strips = needs(g).cut; if (strips.length) { this.go('cut', cutLegs(strips), strips); this.doing = 'Harvesting the field'; } }));
@@ -187,7 +194,7 @@ export class Farmhand {
   }
 
   private go(what: NonNullable<Farmhand['drive']>['what'], legs: Leg[], strips: number[] = []) {
-    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' ? this.truck : this.tractor, legs, at: 0, stopped: 0, strips };
+    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' || what === 'store' ? this.truck : what === 'drain' ? { ...CLIMB.trailer, yaw: TRAILER.yaw - Math.PI / 2, speed: 0 } : this.tractor, legs, at: 0, stopped: 0, strips };
   }
   private driving(dt: number) {
     const d = this.drive!, { m, what } = d, leg = d.legs[0], { path } = leg, end = path.length - 1;
@@ -213,8 +220,8 @@ export class Farmhand {
     d.legs.shift(); d.at = d.stopped = 0; this.flow = null;
     if (d.legs.length) return;
     if (what === 'cut') { Object.assign(m, HARVESTER); this.x = CLIMB.harvester.x; this.z = CLIMB.harvester.z; }
-    else if (what === 'truck') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
-    else { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
+    else if (what === 'truck' || what === 'store') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
+    else if (what !== 'drain') { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
     this.drive = this.task = null; this.acting = -1; this.rest = 0;
   }
   /** The trailer's eye stays on the tractor's bar, and the rest of it follows. */
@@ -234,13 +241,15 @@ export class Farmhand {
     const from = what === 'pipe' ? grain.tank : what === 'tip' ? grain.truck : grain.trailer, into = what !== 'pipe' ? null : d.legs.length > 1 ? 'truck' : 'trailer';
     // it takes a moment to swing the pipe out or tip the bed, then it runs, then a moment to put it back
     const LEAD = 2, RUNS = 6, BACK = 1.6;
-    if (!d.stopped && !total(from)) return false;
+    const silos = d.what === 'store' || d.what === 'drain', load = () => (silos ? (keeping(g) ? from.corn : 0) : total(from));
+    if (!d.stopped && !load()) return false;
     d.stopped += dt;
     const left = LEAD + RUNS - d.stopped;
     this.flow = { how: what, on: d.stopped > LEAD && left > 0 };
-    if (d.stopped > LEAD && total(from)) {
-      const n = left <= 0 ? Infinity : Math.ceil((total(from) * dt) / (left + dt)), was = total(from);
+    if (d.stopped > LEAD && load()) {
+      const n = left <= 0 ? Infinity : Math.ceil((load() * dt) / (left + dt)), was = total(from);
       if (into) pour(from, grain[into], n, into);
+      else if (silos) from.corn -= store(g, Math.min(n, from.corn));
       else { let k = n; for (const c of CROP_IDS) { const put = stock(g.stand, c, Math.min(k, from[c])); from[c] -= put; k -= put; } }
       if (!into && was !== total(from)) this.did({ what: 'stocked', x: this.x, z: this.z, n: was - total(from) });
     }

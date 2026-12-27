@@ -9,7 +9,7 @@ import { Knocked } from './player/knocked';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
-import { COVERED } from './farm/base';
+import { CLEARED } from './farm/base';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
 import { Pace } from './farm/time';
@@ -103,7 +103,7 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const tier = (known.tier = await chooseTier());
   if (choice === 'auto') quality.options[0].textContent = `Automatic (${tier})`;
-  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD, COVERED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
+  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD, ...CLEARED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
   known.renderer = land.renderer;
   known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;
@@ -136,7 +136,7 @@ async function main() {
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
   const time = new Pace((rate) => { land.clock.speed = DEFAULT_SPEED * rate; });
-  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, time: $('time'), pace: time, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }), mesh: farm.mesh }));
+  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, time: $('time'), pace: time, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }), farm }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);

@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 43 | 29% |
-| Still to do | 106 | 71% |
+| Built or partly built, waiting for you to look | 44 | 29% |
+| Still to do | 105 | 70% |
 | **All** | **150** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
@@ -42,6 +42,7 @@ Say yes to one and its tasks get ticked.
 | 15 | **The world:** the land, buildings, highway, track, town, 3D map, Utah mountains, and the F9 film | 0.7 to 0.9, 2.1 to 2.3, 2.5, 2.8, 2.11, 2.12 |
 | 16 | **The trailer:** a funny video that plays before the title and can be shared | 15.6 |
 | 17 | **The machinery cover:** the first home base building, built from a sign for $500 | 18.1 |
+| 18 | **The grain silos:** keep corn and sell it to a grain buyer when the price is good, $1,500 | 18.2 |
 
 ## Next, in Chris's order
 
@@ -49,7 +50,7 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1) is built, waiting for a look. Next up: 18.2, the grain silos |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1) and the grain silos (18.2) are built, waiting for a look. Next up: 18.3, farm storage |
 | 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
@@ -93,7 +94,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
-| Now | 18. The home base | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
+| Now | 18. The home base | `▒▒░░░░░░░░` | 0 | 2 | 7 | 22% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |

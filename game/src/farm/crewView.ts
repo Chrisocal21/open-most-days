@@ -103,7 +103,7 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
         if (seeder.visible) seeder.position.set(0, 0.06 - t.down * 0.08, -SEEDER); else plow.position.set(0, 0.42 - t.down * 0.62, -TOW);
       }
       const away = Math.hypot(hand.x - camera.position.x, hand.z - camera.position.z);
-      body.visible = !t.driving && away < SEEN;
+      body.visible = !hand.riding && away < SEEN;
       if (!body.visible) return;
       mesh.castShadow = away < SHADOW;
       body.position.set(hand.x, heightAt(hand.x, hand.z), hand.z);

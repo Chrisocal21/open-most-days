@@ -11,6 +11,7 @@ import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
 import { inStock, nameOf, sellFur } from '../farm/market';
 import { JOBS, needs, report, type Job } from '../farm/needs';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
+import { SILO_HOLDS, market, offer, sellCorn } from '../farm/silos';
 import { HELP } from '../farm/stand';
 import { hire, sum } from '../farm/supply';
 import { createSupplyPage } from '../farm/supplyPage';
@@ -20,6 +21,8 @@ import { button, make, set, type App } from './phone';
 
 const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', cook: 'Cook meals' };
 const HUNTS: Record<HuntJob, string> = { deer: 'Hunt deer', rabbit: 'Hunt rabbits', boar: 'Hunt boar', sell: 'Sell spare furs' };
+/** Ears in one lot for the grain buyer. */
+const LOT = 1000;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 /** A row with a switch, or with a button. */
@@ -52,7 +55,20 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
     base: { page(into) {
       make('p', into, 'small', 'Each building has a sign at its spot, with a stake at every corner. Walk up to the sign and hold to build.');
       const rows = BUILD_IDS.map((id) => { const row = make('div', into, 'line'), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, need: make('small', words), cost: make('span', row) }; });
-      function fill() { for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
+      const corn = make('div', into); make('h3', corn, '', 'The grain silos');
+      const count = numbers(corn, ['Ears in them', 'Price for 100', 'Next price']), says = make('p', corn, 'small'), did = () => { gardening.changed(); fill(); };
+      const keep = toggle(corn, 'Keep the corn from the field', (on) => { garden.silos.keep = on; did(); }), sells = make('div', corn, 'row');
+      const some = button(sells, '', '', () => { if (sellCorn(garden, LOT)) did(); }), rest = button(sells, '', '', () => { if (sellCorn(garden, SILO_HOLDS)) did(); });
+      function silos() {
+        corn.hidden = !has(garden, 'silos');
+        if (corn.hidden) return;
+        const { silos: s } = garden, { now, next, left } = market(garden), h = Math.max(1, Math.ceil(left));
+        count(s.corn.toLocaleString('en-US'), dollars(now), dollars(next));
+        set(says, `The next price comes in ${h} hour${h === 1 ? '' : 's'}. ${next > now ? 'It is going up, so it pays to wait' : next < now ? 'It is going down, so now is better' : 'It stays the same'}. The market pays more for each ear, but sells them one at a time.`);
+        set(keep.need, s.keep ? 'The harvest goes into the silos. When they are full it goes to the market' : 'Turned off. The harvest goes to the market. What is in the silos stays there'); keep.tick.checked = s.keep;
+        set(some, `Sell ${LOT.toLocaleString('en-US')}, ${dollars(offer(garden, LOT))}`); some.hidden = s.corn <= LOT; set(rest, s.corn ? `Sell all of it, ${dollars(offer(garden, s.corn))}` : 'No corn to sell yet'); rest.disabled = !offer(garden, s.corn);
+      }
+      function fill() { silos(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },

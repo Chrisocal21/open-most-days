@@ -3,25 +3,33 @@ import type { Garden } from './garden';
 import { SOUTHWARD, inYard, yard } from './machines';
 
 type Spot = { x: number; z: number };
-export type BuildId = 'cover';
-export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number };
+export type BuildId = 'cover' | 'silos';
+export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
 export const COVER = { west0: 14, west1: 43, south0: 5, south1: 17.2, eaves: 4.5, rise: 2.1, bays: [14, 22, 34, 43] };
 const sides = (at: number[]) => at.flatMap((west) => [yard(west, COVER.south0), yard(west, COVER.south1)]), CORNERS = sides([COVER.west0, COVER.west1]);
-/** The ground under it, a little in from the edge of its floor: nothing grows there. */
-export const COVERED = {
-  x0: Math.min(...CORNERS.map((p) => p.x)), x1: Math.max(...CORNERS.map((p) => p.x)), z0: Math.min(...CORNERS.map((p) => p.z)), z1: Math.max(...CORNERS.map((p) => p.z)),
-  inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > COVER.west0 && west < COVER.west1 && south > COVER.south0 && south < COVER.south1; },
-};
+/** The two silos, and the lift between them that carries corn up from the pits (machines.ts) and drops it in at the top. Its hatch looks at the lane. */
+export const SILOS = [{ west: 2.5, south: 21.6 }, { west: 9.3, south: 21.6 }], LIFT = { west: 5.9, south: 18.6 };
+export const HATCH = { ...yard(LIFT.west, LIFT.south - 0.58), high: 1.15 };
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
     sign: { ...yard(9, -4.2), yaw: SOUTHWARD + 0.9 }, corners: CORNERS,
     posts: sides(COVER.bays), thick: 0.26, yaw: SOUTHWARD,
   },
+  silos: {
+    name: 'Grain silos', price: 1500, about: 'Keep up to 20,000 ears of corn from the field, and sell it to the grain buyer when the price is good', where: 'Beside the farm lane, next to where the machines are parked',
+    sign: { ...yard(5.9, 17), yaw: SOUTHWARD + Math.PI }, corners: [yard(-0.8, 18.2), yard(-0.8, 24.9), yard(12.6, 18.2), yard(12.6, 24.9)],
+    posts: [yard(LIFT.west, LIFT.south)], thick: 1.1, yaw: SOUTHWARD, round: SILOS.map((s) => ({ ...yard(s.west, s.south), r: 3.15 })),
+  },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
+/** The ground under each, cleared before it is built: nothing grows or lies there. */
+export const CLEARED = [COVER, { west0: -0.8, west1: 12.6, south0: 18, south1: 25 }].map(({ west0, west1, south0, south1 }) => {
+  const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
+});
 /** Seconds you hold to put one up. */
 export const RAISING = 2.4;
 /** How much faster the machines run once they are kept under the cover. */

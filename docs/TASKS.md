@@ -344,7 +344,7 @@ Start by hand, then work up to owning machines. Added by Chris, Dec 27. The idea
 A place at Home for each part of the business. Added by Chris, Dec 27. The plan, the spots and the free parts are in `docs/HOME_BASE.md`. The chicken pens (once 14.2) are 18.8.
 
 - [~] 18.1 The machinery cover, and the signs you walk up to and build from. [claude] Built: $500, held at the sign to build. It stands beside the farm lane, lined up with it, and the machines park and turn there. The harvester and grain truck run 15% faster once it is up. A Home base page on the phone lists every building.
-- [ ] 18.2 Grain silos: keep the corn or sell it
+- [~] 18.2 Grain silos: keep the corn or sell it. [claude] Built: $1,500, two silos and a lift beside the machinery cover. The truck and trailer empty the corn into pits. On the phone's Home base page you keep the field's corn or send it to the market, and sell what is kept to a grain buyer whose price changes each game day. A hatch lets you put corn in or take it out by hand.
 - [ ] 18.3 Farm storage and a packing bench
 - [ ] 18.4 A garage and workbench
 - [ ] 18.5 A hunting shed: hang, skin and cut at home

@@ -28,11 +28,14 @@ export const HARVESTER: Pose = { ...yard(LAST, ROW), yaw: WESTWARD };
 const TRUCK_AT = FIRST + PIPE.z + 1.7, TRAILER_AT = LAST + PIPE.z;
 export const TRUCK: Pose = { ...yard(TRUCK_AT, LANE), yaw: WESTWARD }, TRAILER: Pose = { ...yard(TRAILER_AT, LANE), yaw: WESTWARD };
 /** On foot, the way in between the two rows, from the end by the house, and where you climb into the harvester and the truck. */
-export const GAP: Pt = yard(10, 10.2), CLIMB = { harvester: yard(LAST + 1, 10.2), truck: yard(TRUCK_AT + 1.4, 10.2) };
+export const GAP: Pt = yard(10, 10.2), CLIMB = { harvester: yard(LAST + 1, 10.2), truck: yard(TRUCK_AT + 1.4, 10.2), trailer: yard(TRAILER_AT, 10) };
 /** From the tractor's middle back to its bar, and from the trailer's middle on to its eye (m). */
 export const BAR = 1.9, EYE = 3.36;
 /** The grate by the market that the harvest is poured into (m). */
 export const GRATE = { x: -177.8, z: 1, wide: 2.8, deep: 1.7 };
+
+/** The two pits the silos fill from: one the truck backs up to, outside the east end, and one under the parked trailer. */
+export const PITS = [yard(3.2, LANE), yard(TRAILER_AT, LANE - 0.5)];
 
 /** How many each holds. Between them, more than the whole field can give. */
 export const HOLDS = { truck: 4000, trailer: 7000 };
@@ -109,6 +112,11 @@ export const towLegs = (): Leg[] => [
   { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 1.5), yard(51, -7), P(-272, -86.5), P(-262, PARK.z), P(-252, PARK.z), PARK]), top: 3 },
 ];
 
+/** To the silos: the truck backs up to its pit, tips, and drives in again. The trailer is over its own, so he only opens it. */
+const TIPPING = yard(7.5, LANE);
+export const storeLegs = (): Leg[] => [{ path: smooth([TRUCK, TIPPING]), top: 1.6, back: true, stop: 'tip' }, { path: smooth([TIPPING, TRUCK]), top: 2.5 }];
+export const drainLegs = (): Leg[] => [{ path: [CLIMB.trailer, CLIMB.trailer], top: 1, stop: 'chute' }];
+
 let track: Set<string> | null = null;
 /** Is this square where a machine drives, works or stands? Nothing solid may be put there. */
 export function onTrack(x: number, z: number): boolean {
@@ -116,7 +124,7 @@ export function onTrack(x: number, z: number): boolean {
     track = new Set();
     const add = (p: Pt, r: number) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) track!.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j)); };
     for (const way of [STRIPS, STRIPS.slice(1), ...STRIPS.map((z) => [z])]) { for (const p of drivePath(way)) add(p, 2); for (const { path } of cutLegs(way)) for (const p of path) add(p, 3); }
-    for (const { path } of [...truckLegs(), ...towLegs()]) for (const p of path) add(p, 2);
+    for (const { path } of [...truckLegs(), ...towLegs(), ...storeLegs()]) for (const p of path) add(p, 2);
     for (const p of [TRUCK, TRAILER, HARVESTER]) for (let d = -4; d <= 4; d++) add(P(p.x + along.x * d, p.z + along.z * d), 2);
     for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
   }

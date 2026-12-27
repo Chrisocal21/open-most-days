@@ -99,7 +99,7 @@ export async function createMachineView(heightAt: (x: number, z: number) => numb
       pipe.rotation.y = (ease(out) * Math.PI) / 2; bed.rotation.x = -ease(tip) * 0.72;
       stream.visible = !!flow?.on;
       if (!flow?.on) return;
-      const m = flow.how === 'pipe' ? harvester : flow.how === 'tip' ? truck : trailer, near = hand.harvester.x < -265 ? hand.truck : hand.trailer;
+      const m = flow.how === 'pipe' ? harvester : flow.how === 'tip' ? truck : trailer, off = (t: { x: number; z: number }) => Math.hypot(t.x - hand.harvester.x, t.z - hand.harvester.z), near = off(hand.truck) < off(hand.trailer) ? hand.truck : hand.trailer;
       m.object.updateMatrixWorld(true);
       if (flow.how === 'pipe') pipe.localToWorld(from.set(0, 0, -PIPE.long)); else if (flow.how === 'tip') bed.localToWorld(from.set(0, 0.3, -0.12)); else trailer.part('body').localToWorld(from.set(1.24, 0.62, 0));
       const ground = heightAt(near.x, near.z), floor = flow.how === 'pipe' ? ground + 1.7 : heightAt(from.x, from.z) + 0.03;

@@ -79,7 +79,7 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),
     corn: field('corn'), carrot: field('carrot'), potato: field('potato'), onion: field('onion'),
     water: { text: n.dry.length ? `${some(n.dry.length, 'plant')} dry` : g.sprinklers.some(Boolean) ? 'The sprinklers are on' : n.planted ? 'Every plant has water' : 'No plants yet', wants: n.dry.length > 0 },
-    harvest: { text: cut ? `${cut.toLocaleString('en-US')} cut, on the way to the market` : n.cut.length ? `${some(n.cut.length, 'strip')} ripe, ready for the harvester` : 'No strip of the field is ripe all over yet', wants: cut > 0 || n.cut.length > 0 },
+    harvest: { text: cut ? `${cut.toLocaleString('en-US')} cut, waiting to be brought in` : n.cut.length ? `${some(n.cut.length, 'strip')} ripe, ready for the harvester` : 'No strip of the field is ripe all over yet', wants: cut > 0 || n.cut.length > 0 },
     pick: { text: [byHand && (n.standing ? `${byHand.toLocaleString('en-US')} ripe` : `${list(n.count)} ripe`), n.crated && `${n.crated} in planter crates`].filter(Boolean).join(', ') || 'Nothing ripe yet', wants: n.ripe.length > 0 || n.crated > 0 },
     stand: { text: `${out ? `Out: ${out}` : 'Nothing out to sell'}${load ? `, ${load} in his basket` : ''}${box ? `, $${box} in the box` : ''}`, wants: total(shelf) < 15 || box >= 20 },
   };

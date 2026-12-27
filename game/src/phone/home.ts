@@ -3,12 +3,14 @@
  * weather. One list of notes makes both the "do this next" bar and the dots on the apps, so they can never disagree. The bar is an idea
  * from Chris's FieldKit (lib/flow.ts).
  */
+import { has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
 import { BASKET, carried, total, type Garden } from '../farm/garden';
 import { CLOTHES, GARMENTS, lacking } from '../farm/hunt';
 import { kitchenWork } from '../farm/kitchen';
 import { PRODUCT_IDS, inStock, nameOf, priceOf, selling, soldOf, type ProductId } from '../farm/market';
 import { needs } from '../farm/needs';
+import { roomInSilos } from '../farm/silos';
 import { supplyLine, type Tone } from '../farm/supplyLine';
 import { elevationDeg, moonPhase, sunDirection } from '../land/world/clock';
 
@@ -33,6 +35,7 @@ export function notes(g: Garden): Note[] {
   if (grill && !jobs.cook) stuck('jobs', 'Food is done cooking', 'Take it off at the kitchen, or turn on Cook meals.');
   if (n.dry.length && !jobs.water) stuck('jobs', `${n.dry.length} ${n.dry.length === 1 ? 'plant is' : 'plants are'} dry`, 'Water them, or turn on Water.');
   if ((n.ripe.length || n.crated) && !jobs.pick) stuck('jobs', `${ripe + n.crated} ready to pick`, 'Pick them, or turn on Pick what is ripe.');
+  if (has(g, 'silos') && g.silos.keep && !roomInSilos(g)) stuck('base', 'The silos are full', 'Sell some corn to the grain buyer. Until then it goes to the market.');
   const can = GARMENTS.find((c) => !g.hunt.made.includes(c) && !lacking(g.hunt, c).length);
   if (can) stuck('clothes', 'You have the furs for new clothes', `${CLOTHES[can].name}: ${CLOTHES[can].about}.`);
   if (!n.planted) out.push({ app: 'jobs', tone: 'wait', title: 'Nothing is growing', detail: 'Dig and plant, or put the farmhand to work.' });
@@ -42,10 +45,10 @@ export function notes(g: Garden): Note[] {
 export const nextUp = (all: Note[]): Omit<Note, 'app'> & { app?: AppId } => all[0] ?? { tone: 'going', title: 'All good', detail: 'Nothing needs you right now.' };
 export const dots = (all: Note[]) => new Set(all.filter((n) => n.tone === 'stuck').map((n) => n.app));
 
-export type Sales = { cash: number; box: number; earned: number; sold: number; /** What is out for sale now, and what it will bring. */ out: number; worth: number; lines: { id: ProductId; name: string; sold: number; earned: number }[] };
+export type Sales = { cash: number; box: number; earned: number; sold: number; /** What is out for sale now, and what it will bring. */ out: number; worth: number; lines: { id: ProductId | 'silos'; name: string; sold: number; earned: number }[] };
 /** What sold, the best earner first. */
 export function sales(g: Garden): Sales {
-  const lines = PRODUCT_IDS.map((id) => ({ id, name: nameOf(id), sold: soldOf(g, id), earned: soldOf(g, id) * priceOf(id) })).filter((l) => l.sold).sort((a, b) => b.earned - a.earned), out = PRODUCT_IDS.filter((id) => selling(g, id));
+  const lines = [{ id: 'silos' as const, name: 'corn to the grain buyer', sold: g.silos.sold, earned: g.silos.earned }, ...PRODUCT_IDS.map((id) => ({ id, name: nameOf(id), sold: soldOf(g, id), earned: soldOf(g, id) * priceOf(id) }))].filter((l) => l.sold).sort((a, b) => b.earned - a.earned), out = PRODUCT_IDS.filter((id) => selling(g, id));
   return {
     cash: g.stand.cash, box: g.stand.box, lines, earned: lines.reduce((n, l) => n + l.earned, 0), sold: lines.reduce((n, l) => n + l.sold, 0),
     out: out.reduce((n, id) => n + inStock(g, id), 0), worth: out.reduce((n, id) => n + inStock(g, id) * priceOf(id), 0),

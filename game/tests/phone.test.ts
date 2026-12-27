@@ -28,7 +28,7 @@ describe('the phone', () => {
     expect(sales(g)).toMatchObject({ earned: 0, lines: [], out: 28, worth: 20 * 2 + 5 + 3 * 24 }); pass(g, 50); sellFur(g, 'deer');
     const s = sales(g); expect(s.earned).toBe(g.stand.box + g.stand.cash); expect([s.sold, s.out]).toEqual([29, 0]);
     expect(s.lines.map((l) => l.id)).toEqual(['steak', 'corn', 'deerhide', 'tomato']);
-    for (const l of s.lines) expect(l.earned).toBe(l.sold * priceOf(l.id)); expect(PRODUCT_IDS.length).toBeGreaterThan(s.lines.length);
+    for (const l of s.lines) if (l.id !== 'silos') expect(l.earned).toBe(l.sold * priceOf(l.id)); expect(PRODUCT_IDS.length).toBeGreaterThan(s.lines.length);
   });
   it('keeps the crops sold in the save, and an older save opens with none and nothing lost', () => {
     const g = newGarden(); g.stand.shelf.corn = 9; pass(g, 0.45); g.stand.since.corn = 0; const sold = g.stand.sold.corn; expect(sold).toBeGreaterThan(0);

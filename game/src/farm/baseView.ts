@@ -1,10 +1,11 @@
 /** Draws the home base: a sign and corner stakes where a building can go, and the building once you have put it up. All cut from the same kit and worn textures as the rest of the farm. */
-import { Group, type Mesh, type Object3D } from 'three/webgpu';
+import { Group, type Object3D } from 'three/webgpu';
 import { Kit, type Look } from '../world/kit';
+import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { BUILDS, BUILD_IDS, COVER, has, type BuildId } from './base';
+import { BUILDS, BUILD_IDS, COVER, HATCH, LIFT, SILOS, has, type BuildId } from './base';
 import type { Garden } from './garden';
-import { yard } from './machines';
+import { PITS, yard } from './machines';
 
 const gray: Look = { layer: 'wood', tint: [0.86, 0.84, 0.8] }, frame: Look = { layer: 'wood', tint: [0.68, 0.62, 0.54] }, tin: Look = { layer: 'tin' }, red: Look = { layer: 'red' }, plank: Look = { layer: 'planks' }, ribbon: Look = { layer: 'plain', tint: [0.85, 0.24, 0.06], rough: 0.8 }, concrete: Look = { layer: 'concrete' }, gravel: Look = { layer: 'concrete', tint: [1, 0.66, 0.38], rough: 1 };
 type Height = (x: number, z: number) => number;
@@ -41,7 +42,31 @@ function cover(k: Kit, heightAt: Height): Sign[] {
   for (const e of [-1, 1]) k.box((e * w) / 2, eaves - 0.12, 0, 0.12, 0.3, d + 0.2, frame);
   return [{ text: 'MACHINERY', ...yard(west0 - 0.1, deep), y: y + eaves + 0.72, yaw: yaw + Math.PI / 2, w: 4.6, h: 0.86, style: 'board' }];
 }
-const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover };
+const steel: Look = { layer: 'silo', tint: [0.82, 0.84, 0.86], rough: 0.6 }, dark: Look = { layer: 'plain', tint: [0.05, 0.045, 0.04], rough: 1 }, bar: Look = { layer: 'plain', tint: [0.42, 0.41, 0.39], rough: 0.7 };
+/** How tall the silos are, and how high the lift stands over them (m). */
+const TALL = 16.18, HEAD = 18.6;
+/** The lift between the silos, its two spouts and ladder, and the grates over the pits. The silos themselves are the farm's own model. */
+function silos(k: Kit, heightAt: Height): Sign[] {
+  const { yaw } = BUILDS.silos, lift = yard(LIFT.west, LIFT.south), y = heightAt(lift.x, lift.z);
+  k.at(lift.x, y, lift.z, yaw);
+  k.box(0, -0.3, 0, 1.7, 0.42, 1.5, concrete).box(0, 0.12, 0, 1.1, 1.5, 0.9, steel);
+  for (const e of [-1, 1]) k.box(e * 0.3, 1.6, 0, 0.3, HEAD - 1.6, 0.26, steel); // up one side and down the other
+  for (let h = 3; h < HEAD - 1; h += 3) k.box(0, h, 0, 1, 0.09, 0.36, frame);
+  k.box(0, HEAD - 0.1, 0, 1.2, 0.9, 0.7, steel);
+  for (const s of SILOS) { const x = LIFT.west - s.west, z = s.south - LIFT.south; k.drum([Math.sign(x) * 0.4, HEAD + 0.1, 0.2], [x, TALL - 0.35, z], 0.15, 10, steel); }
+  for (const e of [-1, 1]) k.box(e * 0.2, 1.7, -0.24, 0.05, HEAD - 2, 0.05, bar);
+  for (let h = 2; h < HEAD - 0.5; h += 0.4) k.box(0, h, -0.24, 0.4, 0.035, 0.035, bar);
+  k.box(0, HATCH.high - 0.36, -0.48, 0.7, 0.62, 0.06, plank).box(0, HATCH.high + 0.02, -0.53, 0.2, 0.05, 0.05, dark); // the hatch
+  for (const p of PITS) {
+    const w = 2.4, d = 2.8;
+    k.at(p.x, heightAt(p.x, p.z), p.z, yaw).box(0, 0.03, 0, w, 0.02, d, dark);
+    for (const e of [-1, 1]) k.box((e * w) / 2, 0.02, 0, 0.12, 0.06, d + 0.12, bar).box(0, 0.02, (e * d) / 2, w, 0.06, 0.12, bar);
+    for (let i = 1; i < 16; i++) k.box(-w / 2 + (i * w) / 16, 0.045, 0, 0.04, 0.03, d, bar);
+  }
+  const face = yard(LIFT.west, LIFT.south - 0.5);
+  return [{ text: 'CORN', x: face.x, z: face.z, y: y + 1.62 + 0.3, yaw: yaw + Math.PI, w: 1.2, h: 0.4, style: 'board' }];
+}
+const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos };
 
 /** The sign on its two posts, and a stake with a ribbon at each corner. */
 function plot(id: BuildId, k: Kit, heightAt: Height): Sign[] {
@@ -55,10 +80,10 @@ function plot(id: BuildId, k: Kit, heightAt: Height): Sign[] {
 }
 
 export type BaseView = { object: Object3D; update(g: Garden): void; ready(on: boolean): void };
-/** `mesh` makes a kit into a mesh in the farm buildings' own material. */
-export function createBaseView(heightAt: Height, mesh: (kit: Kit, name: string) => Mesh): BaseView {
+export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings, 'mesh' | 'model'>): BaseView {
   const object = new Group(), make = (id: BuildId, draw: (k: Kit) => Sign[], name: string) => { const g = new Group(), kit = new Kit(), signs = draw(kit); g.name = `${name} ${id}`; g.add(mesh(kit, g.name)); if (signs.length) g.add(createSigns(signs)); object.add(g); return g; };
   const all = BUILD_IDS.map((id) => ({ id, up: make(id, (k) => DRAW[id](k, heightAt), 'built'), plot: make(id, (k) => plot(id, k, heightAt), 'plot') }));
+  for (const [i, s] of (BUILDS.silos.round ?? []).entries()) all.find((b) => b.id === 'silos')!.up.add(model('silo', s.x, s.z, BUILDS.silos.yaw + i * 1.3));
   let warming = false;
   object.name = 'home base';
   return {
