@@ -3,9 +3,11 @@
  * names the square mile everything is in. Old saves must always load: when the format changes, raise VERSION and add a step to `upgrade`.
  */
 import { openDB } from 'idb';
+import { JOBS, newHand, type Job } from './needs';
+import { SHELF, newStand, sellWhileAway } from './stand';
 import { BASKET, DRY_HOURS, MOST_BEDS, SPOTS, bedKey, newGarden, type Garden } from './garden';
 
-export const VERSION = 1, SQUARE = '0,0';
+export const VERSION = 2, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null };
 export type SaveFile = {
   version: number;
@@ -13,6 +15,9 @@ export type SaveFile = {
   savedAt: string;
   hours: number;
   basket: { tomato: number };
+  /** Since version 2. */
+  stand: { shelf: number; box: number; cash: number; since: number };
+  hand: { jobs: Record<Job, boolean>; load: number };
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[] }>;
 };
@@ -20,12 +25,14 @@ export type SaveFile = {
 const round = (n: number) => Math.round(n * 1000) / 1000;
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
+  stand: { ...g.stand, since: round(g.stand.since) }, hand: { jobs: { ...g.hand.jobs }, load: g.hand.load },
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) } })) } },
 });
 
-/** Old formats, brought up to date one version at a time. None yet. */
+/** Old formats, brought up to date one version at a time. */
 const upgrade = (f: SaveFile): SaveFile => {
   if (f.version > VERSION) throw new Error(`this save is from a newer game (version ${f.version})`);
+  if (f.version < 2) f = { ...f, version: 2, stand: newStand(), hand: newHand() }; // the stand and the farmhand came in
   return f;
 };
 
@@ -34,6 +41,10 @@ export function unpack(file: SaveFile): Garden {
   const f = upgrade(file), g = newGarden();
   g.hours = num(f.hours, 0, 1e9, 0);
   g.basket.tomato = Math.round(num(f.basket?.tomato, 0, BASKET, 0));
+  const whole = (v: unknown, hi: number) => Math.round(num(v, 0, hi, 0));
+  g.stand = { shelf: whole(f.stand?.shelf, SHELF), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: num(f.stand?.since, 0, 1, 0) };
+  g.hand.load = whole(f.hand?.load, BASKET);
+  for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {
     if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;
     const p = b.plant?.crop === 'tomato' && b.plant;
@@ -51,7 +62,12 @@ const open = () => openDB(DB, 1, { upgrade(d) { d.createObjectStore(STORE); } })
 /** The saved farm, or null if there is none. A save that cannot be read throws, so it is never quietly written over. */
 export async function loadFarm(): Promise<Garden | null> {
   const db = await open();
-  try { const f = (await db.get(STORE, SLOT)) as SaveFile | undefined; return f ? unpack(f) : null; } finally { db.close(); }
+  try { const f = (await db.get(STORE, SLOT)) as SaveFile | undefined; 
+    if (!f) return null;
+    const g = unpack(f);
+    sellWhileAway(g.stand, Date.now() - Date.parse(f.savedAt)); // the stand stayed open
+    return g;
+  } finally { db.close(); }
 }
 export async function saveFarm(g: Garden): Promise<void> {
   const db = await open();

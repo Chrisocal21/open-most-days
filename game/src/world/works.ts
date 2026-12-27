@@ -4,6 +4,7 @@
  */
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
+import { STAND } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -226,6 +227,19 @@ export function createWorks(valley: Valley): Works {
       sign('BAIT', -315.6, y + 1.9, z + 4.03, 0, 1.4, 0.5);
     }
     at(-324, -455).post(-0.8, -0.2, 0, 0.1, 1.9, gray).post(0.8, -0.2, 0, 0.1, 1.9, gray); sign('BOAT RAMP', -324, ground(-324, -455) + 1.4, -454.92, 0, 2, 0.5);
+  }
+
+  // ---------- Home's roadside stand ----------
+  {
+    const { x, z, yaw } = STAND, k = at(x, z, yaw), green = paint(0.1, 0.17, 0.12);
+    for (const i of [-1.45, 1.45]) k.post(i, -0.3, 0.42, 0.1, 2.55, gray).post(i, -0.3, -0.42, 0.1, 2.85, gray).beam([i, 0.45, -0.42], [i, 0.45, 0.42], 0.05, 0.12, gray);
+    k.beam([-1.75, 2.42, 0], [1.75, 2.42, 0], 1.5, 0.05, tin, [0, 1, 0.24]);
+    k.box(0, 0.12, 0.38, 2.8, 0.72, 0.04, plank).box(0, 0.3, 0, 2.8, 0.04, 0.7, gray);
+    for (let i = 0; i < 4; i++) k.box(-0.25, 0.82 + i * 0.06, 0.28 - i * 0.16, 2.3, 0.05, 0.15, gray);
+    k.box(-0.25, 0.87, 0.37, 2.3, 0.07, 0.03, gray).box(1.15, 0.82, 0.02, 0.5, 0.05, 0.72, gray);
+    k.box(1.15, 0.87, 0.1, 0.3, 0.16, 0.2, green).box(1.15, 1.03, 0.1, 0.32, 0.03, 0.22, green).box(1.15, 1.061, 0.1, 0.12, 0.004, 0.02, black);
+    wall(x, z, yaw, 3.1, 1);
+    sign('TOMATOES $1', x - 0.1, ground(x, z) + 2.02, z + 0.47, yaw, 2.3, 0.4);
   }
 
   // ---------- hunting ----------

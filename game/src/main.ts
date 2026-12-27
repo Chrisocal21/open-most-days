@@ -8,6 +8,7 @@ import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
+import { createCrew, type Crew } from './farm/crew';
 import { createGardening } from './farm/gardening';
 import { hardRefreshed } from './farm/fresh';
 import { clearFarm, pack, rawFarm } from './farm/save';
@@ -109,7 +110,8 @@ async function main() {
     fail(new Error('The graphics chip stopped responding. Reload the page.'));
   };
 
-  const wallPush = farm.wallPush, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
+  let crew: Crew | null = null;
+  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? null, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
   const player = new Walker({
     ...valley, wallPush,
     heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
@@ -121,6 +123,9 @@ async function main() {
   if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
   const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
   land.scene.add(gardening.view.object, gardening.held.object);
+  doing('Waking up the farmhand');
+  const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
+  land.scene.add(help.view.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
     return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${gardening.garden.basket.tomato} tomatoes in the basket`, save: pack(gardening.garden, new Date()) };
@@ -157,7 +162,7 @@ async function main() {
   const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: known.chip });
   const watch = choice === 'auto' && known.pick ? new Watch(known.pick, WORLD_QUALITY[tier].minScale) : null;
   const settle = (pick: Pick) => {
-    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up && !map.open;
+    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up && !map.open && !help.open;
     known.pick = pick;
     remember('omd.autoGraphics', pick);
     event(`automatic graphics: ${pick.tier} next time (${pick.why})`);
@@ -173,6 +178,7 @@ async function main() {
     opening = true;
     if (settings.open) settings.close();
     closeMap(false);
+    if (help.open) help.hide();
     if (playing()) document.exitPointerLock();
     void ambience.resume();
     show.begin('Getting the film ready...');
@@ -197,13 +203,18 @@ async function main() {
     known.film = { length: LENGTH, watched: Math.min(t, LENGTH), summary, frames: rec.frames };
     show.result(summary, t < LENGTH);
   };
+  /** Take the mouse back, straight to the farm, without the title flashing up. */
+  const backToFarm = () => {
+    if (film || opening) return;
+    cover.classList.add('gone');
+    void canvas.requestPointerLock()?.catch?.(() => cover.classList.remove('gone')); // refused: the cover is there to click
+  };
   // the M map: the mouse is let go to use it, and taken back when it closes
   const closeMap = (back = true) => {
     if (!map.open) return;
     map.hide();
     pace.reset();
-    cover.classList.toggle('gone', back); // straight back to the farm, without the title flashing up
-    if (back) void canvas.requestPointerLock()?.catch?.(() => cover.classList.remove('gone')); // refused: the cover is there to click
+    if (back) backToFarm(); else cover.classList.remove('gone');
   };
   const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap });
   const openMap = () => {
@@ -223,7 +234,9 @@ async function main() {
     if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) { if (e.shiftKey) meter.test(); else void playFilm(); } return; }
     if (e.code === 'Escape' && (film || opening)) { e.preventDefault(); endFilm(); return; }
     if (map.open) { if ((e.code === 'KeyM' || e.code === 'Escape') && !e.repeat) { e.preventDefault(); closeMap(); } return; }
+    if (help.open) { if (e.code === 'KeyJ' && !e.repeat) help.hide(); return; }
     if (!playing()) return;
+    if (e.code === 'KeyJ' && !e.repeat) { help.show(); document.exitPointerLock(); return; }
     if (e.code === 'KeyM' && !e.repeat) return openMap();
     if (e.code === 'Space') e.preventDefault();
     keys.add(e.code);
@@ -246,7 +259,7 @@ async function main() {
     if (!playing()) void gardening.save();
     event(playing() ? 'playing' : 'paused');
     if (playing()) $('still').classList.add('gone'); // the title picture fades into the real view
-    cover.classList.toggle('gone', playing());
+    cover.classList.toggle('gone', playing() || help.open);
   });
   const enter = () => {
     steps.start();
@@ -268,10 +281,13 @@ async function main() {
   farm.ready(true);
   gardening.update(0, camera, land.clock.hours, { speed: 0 });
   gardening.ready(true);
+  help.update(0, camera);
+  help.view.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   deer.ready(false);
   farm.ready(false);
   gardening.ready(false);
+  help.view.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
@@ -286,6 +302,7 @@ async function main() {
     if (map.open) { // the farm goes on growing, but only the map is drawn
       land.clock.update(dt);
       gardening.update(dt, camera, land.clock.hours, null);
+      help.update(dt, camera);
       if (canvas.width) map.render(dt);
       return;
     }
@@ -315,6 +332,7 @@ async function main() {
     deer.update(dt, camera);
     land.update(dt);
     gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film ? null : { speed: player.speed });
+    help.update(film ? 0 : dt, camera);
     ambience.update(dt);
     if (canvas.width === 0) return;
     const drew = performance.now();
@@ -330,7 +348,7 @@ async function main() {
   cover.classList.add('ready');
   doing('');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

@@ -1,0 +1,193 @@
+/**
+ * The farmhand's day, with nothing about how he looks: he finds the next thing that needs doing among the jobs he has been given,
+ * walks to it, does it, and looks again. He works the same garden by the same rules as the player.
+ */
+import { catmullRomAt } from '../land/valley/geom';
+import type { Pt } from '../land/valley/types';
+import { BASKET, POUR_SECONDS, bedKey, dig, middleOf, pick, plant, ripeCount, ripeness, water, type Bed, type Garden } from './garden';
+import { STRIPS, WEST, EAST, needs, stripBeds, type Job } from './needs';
+import { SHELF, STAND, collect, stock } from './stand';
+
+export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
+/** Something the rest of the game may want to show or play. */
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed'; x: number; z: number; bed?: Bed; n?: number };
+
+/** Walking with a full basket, and jogging back with it empty (m/s). The tractor, plowing. */
+export const WALK = 2, RUN = 3.6, DRIVE = 3;
+/** He heads for the stand once he has this many, or when nothing else is ripe. */
+const HAUL = 20;
+/** Most tomatoes he takes each time he bends down. */
+const HANDFUL = 5;
+/** Where he waits, and the way from the garden down the drive to the stand. */
+export const HOME: Pt = { x: -217.5, z: -90 };
+const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - 3.4, z: STAND.z + 2.2 }];
+const COUNTER: Pt = { x: STAND.x, z: STAND.z + 1.05 };
+/** The parked tractor, looking east. Its plow rides this far behind its middle. */
+export const PARK: Pt & { yaw: number } = { x: -243, z: -88, yaw: Math.PI / 2 };
+export const TOW = 3.4;
+
+const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
+const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
+  let best: T | undefined, least = Infinity;
+  for (const t of list) { const d = far(where(t), at); if (d < least) { least = d; best = t; } }
+  return best;
+};
+
+/** The way on foot: straight across the garden, or by the drive if one end is down at the road. */
+export function walkTo(from: Pt, to: Pt): Pt[] {
+  const spot = (p: Pt) => (p.z < -88 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
+  if (!a && !b) return [to];
+  return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
+}
+/** The tractor's way: out to the first strip, up and down each one, and home. Points a hand's width apart, smooth in the turns. */
+export function drivePath(strips: number[]): Pt[] {
+  const E = EAST + 5, W = WEST - 4, at: Pt[] = [PARK, { x: -236, z: -90 }, { x: -231, z: -98 }];
+  let west = true;
+  strips.forEach((s, i) => {
+    const z = s + 0.25;
+    if (!i) at.push({ x: -231, z: z + 7 }, { x: -237, z: z + 1 }, { x: -246, z });
+    at.push(...(west ? [E, (E + W) / 2, W] : [W, (E + W) / 2, E]).map((x) => ({ x, z })));
+    if (i < strips.length - 1) at.push({ x: west ? W - 4 : E + 4, z: (z + strips[i + 1] + 0.25) / 2 });
+    west = !west;
+  });
+  if (!west) at.push({ x: W - 4, z: at[at.length - 1].z + 3.5 }, { x: W - 4, z: -96 }, { x: W + 1, z: -90 }, { x: -262, z: PARK.z }, { x: -252, z: PARK.z });
+  else at.push({ x: -249, z: at[at.length - 1].z + 2 }, { x: -247, z: -100 }, { x: -252, z: -92 }, { x: -249, z: PARK.z });
+  at.push(PARK);
+  const out: Pt[] = [];
+  for (let i = 0; i < at.length - 1; i++) { const n = Math.max(1, Math.ceil(far(at[i], at[i + 1]) / 0.25)); for (let k = 0; k < n; k++) out.push(catmullRomAt(at, i + k / n)); }
+  return [...out, { x: PARK.x, z: PARK.z }];
+}
+
+type Task = { job: Job | 'home'; text: string; path: Pt[]; face: Pt | null; move: Move; seconds: number; /** When in the act it happens, 0 to 1. */ hit: number; act: () => void; /** Still worth doing? */ still: () => boolean };
+
+export class Farmhand {
+  x = HOME.x; z = HOME.z; yaw = Math.PI; speed = 0;
+  move: Move = 'idle';
+  /** How long the thing he is doing takes, so the movement can be fitted to it. */
+  seconds = 0;
+  /** What he would say he is doing. */
+  doing = 'Waiting for a job';
+  pouring = false;
+  readonly tractor = { ...PARK, driving: false, speed: 0, /** How far the plow is let down, 0 to 1. */ down: 0 };
+  private task: Task | null = null;
+  private acting = -1;
+  private done = false;
+  private drive: { path: Pt[]; at: number; strips: number[] } | null = null;
+  private rest = 0;
+
+  constructor(private readonly g: Garden, private readonly did: (d: Did) => void) {}
+
+  get job(): Job | null { return this.drive ? 'plow' : this.task && this.task.job !== 'home' ? this.task.job : null; }
+
+  update(dt: number): void {
+    this.pouring = false;
+    if (this.drive) return this.driving(dt);
+    this.rest -= dt;
+    if ((!this.task || (this.task.job === 'home' && this.acting < 0)) && this.rest <= 0) {
+      const next = this.next();
+      this.rest = 0.5;
+      if (next && !(next.job === 'home' && this.task)) { this.task = next; this.acting = -1; }
+    }
+    const t = this.task;
+    if (!t) { this.stand(); return; }
+    if (this.acting < 0) {
+      if (!t.still()) { this.task = null; this.rest = 0; return; }
+      if (this.walk(dt, t.path)) { this.acting = 0; this.done = false; if (t.face) this.yaw = Math.atan2(t.face.x - this.x, t.face.z - this.z); }
+      return;
+    }
+    this.speed = 0; this.move = t.move; this.seconds = t.seconds;
+    this.acting += dt;
+    if (t.job === 'water') { this.pouring = this.acting > 0.3 && this.acting < t.seconds - 0.2; }
+    if (!this.done && this.acting >= t.seconds * t.hit) { this.done = true; t.act(); }
+    if (this.acting >= t.seconds) { this.task = null; this.acting = -1; this.rest = 0; }
+  }
+
+  private stand() {
+    this.speed = 0; this.move = 'idle';
+    this.doing = Object.values(this.g.hand.jobs).some(Boolean) ? 'All caught up' : 'Waiting for a job';
+  }
+  /** One step along the path. True once he is there. */
+  private walk(dt: number, path: Pt[]): boolean {
+    let left = (this.speed = this.g.hand.load || path.length < 2 && far(this, path[0]) < 6 ? WALK : RUN) * dt;
+    this.move = this.speed === WALK ? 'walk' : 'run';
+    while (path.length) {
+      const to = path[0], d = far(this, to);
+      if (d > 1e-3) {
+        const want = Math.atan2(to.x - this.x, to.z - this.z), off = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+        this.yaw += off * Math.min(1, dt * 9);
+      }
+      if (d > left) { this.x += ((to.x - this.x) / d) * left; this.z += ((to.z - this.z) / d) * left; return false; }
+      this.x = to.x; this.z = to.z; left -= d;
+      path.shift();
+    }
+    return true;
+  }
+  /** Beside a bed, on the side with no bed if there is one. */
+  private beside(b: Pt): Pt {
+    const m = middleOf(b), sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, z]) => !this.g.beds.has(bedKey(b.x + x, b.z + z)));
+    return nearest((sides.length ? sides : [[0, 1]]).map(([x, z]) => ({ x: m.x + x * 0.8, z: m.z + z * 0.8 })), this, (p) => p)!;
+  }
+
+  /** The next thing that needs doing. */
+  private next(): Task | null {
+    const { g } = this, { jobs, load } = g.hand, n = needs(g), full = load >= BASKET;
+    const at = <T extends Pt>(list: T[]) => nearest(list, this, middleOf);
+    const work = (job: Job, text: string, b: Pt, move: Move, seconds: number, hit: number, act: () => void, still: () => boolean): Task => ({ job, text, path: walkTo(this, this.beside(b)), face: middleOf(b), move, seconds, hit, act, still: () => g.hand.jobs[job] && still() });
+    const set = (t: Task) => { this.doing = t.text; return t; };
+    const visit = (text: string): Task => ({ job: 'stand', text, path: walkTo(this, COUNTER), face: STAND, move: 'plant', seconds: 2, hit: 0.5, still: () => g.hand.jobs.stand, act: () => {
+      const put = stock(g.stand, g.hand.load), got = collect(g.stand);
+      g.hand.load -= put;
+      if (put) this.did({ what: 'stocked', ...COUNTER, n: put });
+      if (got) this.did({ what: 'collected', ...COUNTER, n: got });
+    } });
+    const pickable = jobs.pick && !full ? n.ripe : [];
+    if (jobs.stand && load && g.stand.shelf < SHELF && (load >= HAUL || !pickable.length)) return set(visit('Taking tomatoes to the stand'));
+    let b: Bed | undefined, s: Pt | undefined;
+    if (jobs.water && (b = at(n.dry))) { const d = b; return set(work('water', 'Watering', d, 'water', POUR_SECONDS + 0.7, 0.6, () => { water(g, d.x, d.z, POUR_SECONDS * 1.2); this.did({ what: 'watered', ...middleOf(d), bed: d }); }, () => d.wet < 0.9)); }
+    if ((b = at(pickable))) {
+      const d = b, p = d.plant!;
+      return set(work('pick', 'Picking tomatoes', d, 'pick', 2.2, 0.55, () => {
+        let got = 0;
+        for (let i = 0; i < p.set.length && got < HANDFUL; i++) if (ripeness(p, i) >= 1 && pick(g, d.x, d.z, i, g.hand)) got++;
+        if (got) this.did({ what: 'picked', ...middleOf(d), bed: d, n: got });
+      }, () => ripeCount(p) > 0));
+    }
+    if (jobs.plant && (b = at(n.empty))) { const d = b; return set(work('plant', 'Planting tomatoes', d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, 'tomato')) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant)); }
+    if (jobs.plow && n.strips.length) {
+      return set({ job: 'plow', text: 'Walking to the tractor', path: walkTo(this, { x: PARK.x + 0.4, z: PARK.z + 1.9 }), face: PARK, move: 'idle', seconds: 0.5, hit: 1, still: () => g.hand.jobs.plow, act: () => {
+        const strips = needs(g).strips;
+        if (!strips.length) return;
+        this.drive = { path: drivePath(strips), at: 0, strips };
+        this.tractor.driving = true; this.doing = 'Plowing the field';
+      } });
+    }
+    if (jobs.dig && (s = at(n.patch))) { const d = s; return set(work('dig', 'Digging beds', d, 'hoe', 2, 0.5, () => { if (dig(g, d.x, d.z)) this.did({ what: 'dug', ...middleOf(d) }); }, () => !g.beds.has(bedKey(d.x, d.z)))); }
+    if (jobs.stand && g.stand.box >= 20 && !load) return set(visit('Fetching the cash from the stand'));
+    if (far(this, HOME) > 1) return { job: 'home', text: '', path: walkTo(this, HOME), face: { x: HOME.x + 5, z: HOME.z + 9 }, move: 'brow', seconds: 5, hit: 1, act: () => {}, still: () => true };
+    this.stand();
+    return null;
+  }
+
+  private driving(dt: number) {
+    const d = this.drive!, t = this.tractor, { path } = d;
+    t.speed += (DRIVE - t.speed) * Math.min(1, dt * 1.2);
+    d.at = Math.min(path.length - 1, d.at + (t.speed * dt) / 0.25); // the points are about a quarter metre apart
+    const i = Math.min(path.length - 2, Math.floor(d.at)), a = path[i], b = path[i + 1], k = d.at - i;
+    t.x = a.x + (b.x - a.x) * k; t.z = a.z + (b.z - a.z) * k;
+    const ahead = path[Math.min(path.length - 1, i + 6)], back = path[Math.max(0, i - 6)], want = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) : PARK.yaw;
+    t.yaw += Math.atan2(Math.sin(want - t.yaw), Math.cos(want - t.yaw)) * Math.min(1, dt * 5);
+    // the ground opens under the plow, not under the wheels
+    const px = t.x - Math.sin(t.yaw) * TOW, pz = t.z - Math.cos(t.yaw) * TOW, strip = STRIPS.find((s) => Math.abs(pz - s - 0.25) < 0.9 && Math.abs(Math.sin(t.yaw)) > 0.9), inside = strip !== undefined && px > WEST - 0.8 && px < EAST + 1.8;
+    t.down += (Number(inside) - t.down) * Math.min(1, dt * 5);
+    if (inside) this.turnSoil(strip, px);
+    this.x = t.x; this.z = t.z; this.yaw = t.yaw; this.speed = 0; this.move = 'idle';
+    if (d.at < path.length - 1) return;
+    for (const s of d.strips) this.turnSoil(s, null); // nothing is left behind, however long a frame took
+    Object.assign(t, PARK, { driving: false, speed: 0, down: 0 });
+    this.x = PARK.x + 0.4; this.z = PARK.z + 1.9;
+    this.drive = this.task = null; this.acting = -1; this.rest = 0;
+  }
+  private turnSoil(strip: number, px: number | null) {
+    for (const s of stripBeds(strip)) { const m = middleOf(s); if ((px === null || Math.abs(m.x - px) < 0.8) && dig(this.g, s.x, s.z)) this.did({ what: 'plowed', ...m }); }
+  }
+}

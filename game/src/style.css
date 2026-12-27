@@ -56,7 +56,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; col
 #tools.show { opacity: 1; }
 #tools span { padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; color: #e5ddd0b3; }
 #tools span.on { background: #7a2e2a; color: #fff; }
-body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
+body:has(#cover:not(.gone)) :is(#dot, #hint, #tools, #purse) { visibility: hidden; }
 #place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
 #place.show { animation: place 3s; }
 @keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
@@ -80,7 +80,7 @@ body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
 .filming { cursor: none; }
 .filming :is(#cover, #still, .fps) { display: none; }
 body:has(#still:not(.gone)) .fps { visibility: hidden; }
-.filming :is(#dot, #hint, #tools, #place) { visibility: hidden; }
+.filming :is(#dot, #hint, #tools, #purse, #place) { visibility: hidden; }
 /* The M map. The model is drawn on the game's own canvas; this is what lies on top of it. */
 #map { position: fixed; inset: 0; font: 15px/1.4 system-ui, sans-serif; color: #f3e9d2; }
 #map[hidden], #map .card[hidden] { display: none; }
@@ -109,4 +109,26 @@ body:has(#still:not(.gone)) .fps { visibility: hidden; }
 #map .card p { margin: 6px 0 14px; }
 #map .wait { display: none; inset: 0; background: #101d2e; align-items: center; justify-content: center; font: 1.4rem Georgia, serif; }
 #map.making .wait { display: flex; }
-body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #place, .fps) { visibility: hidden; }
+body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .fps) { visibility: hidden; }
+/* Cash, and the J menu: what the farm needs and what the farmhand is doing about it. */
+#purse { position: fixed; right: 18px; top: 14px; display: flex; align-items: center; gap: 12px; padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; font: 14px/1.4 system-ui, sans-serif; pointer-events: none; }
+#purse b { font-size: 17px; color: #fff; }
+#purse kbd { padding: 0 6px; border: 1px solid #e5ddd080; border-radius: 3px; font: inherit; }
+#jobs { width: min(520px, 94vw); }
+#jobs .sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 0.9rem; }
+#jobs .sum div { padding: 0.45rem 0.2rem; border-radius: 4px; background: #1b1813; text-align: center; font: 12px/1.4 system-ui, sans-serif; color: #e5ddd0b3; }
+#jobs .sum b { display: block; font-size: 19px; color: #fff; }
+#jobs .jobs { margin-top: 0.6rem; font: 15px/1.35 system-ui, sans-serif; }
+#jobs label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.45rem 0.6rem; border-bottom: 1px solid #e5ddd01f; border-left: 3px solid transparent; cursor: pointer; }
+#jobs label:hover { background: #e5ddd00d; }
+#jobs label b { display: block; color: #fff; }
+#jobs label small { font-size: 13px; color: #e5ddd0b3; }
+#jobs label.wants { border-left-color: #e0a03a; }
+#jobs label.wants small { color: #f0bd68; }
+#jobs label.now { border-left-color: #7fae5a; }
+#jobs label.now small { color: #a9d087; }
+#jobs input { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: #57503f; position: relative; cursor: pointer; transition: background 0.15s; }
+#jobs input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #e5ddd0; transition: transform 0.15s; }
+#jobs input:checked { background: #5f8f3c; }
+#jobs input:checked::after { transform: translateX(18px); }
+#jobs input:focus-visible { outline: 2px solid #f0bd68; outline-offset: 2px; }

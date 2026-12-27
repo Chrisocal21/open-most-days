@@ -151,7 +151,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/121). Another 17 are built or partly built and waiting for Chris to look.
+**Game build:** 1% (1/121). Another 24 are built or partly built and waiting for Chris to look.
 **Now:** Farming comes first. The world building is on hold.
 
 **The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. All of it can run itself. You step in and do it by hand when you feel like it.
@@ -159,8 +159,8 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 **Next up, in Chris's order.** One at a time, stop after each so he can look.
 
 1. The first tomatoes: dig, plant, water, grow, pick (1.1 to 1.6). Built, waiting for his look.
-2. Sell them at the stand (1.7 and 1.8)
-3. The farmhand, the tractor and the job menu (Phase 16)
+2. Sell them at the stand (1.7 and 1.8). Built, waiting for his look.
+3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, waiting for his look. Corn and other crops come next.
 4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7)
 5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
 
@@ -309,12 +309,14 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - Carry a basket. You can see it fill up.
 - **Done when:** a full basket looks full
 
-### [ ] 1.7 The stand
+### [ ] 1.7 The stand [claude]
+- Built, waiting for his look. By Home's drive at the highway. Holds 60, sells one every 6 seconds, $1 each.
 - **Who:** Claude Code
 - Put tomatoes on a shelf by hand. They sell one at a time. Cash waits in the box.
 - **Done when:** Chris stocks it, walks away, comes back, and there is money
 
-### [ ] 1.8 It sells while you are gone
+### [ ] 1.8 It sells while you are gone [claude]
+- Built and tested, waiting for his look.
 - **Who:** Claude Code
 - When the game loads, work out how long you were away and sell that much. Never more than was on the shelf. If the clock went backwards, count it as zero.
 - **Done when:** tests cover an hour, a week, an empty shelf and a clock that went backwards
@@ -481,11 +483,11 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right after Phase 1.
 
 - [ ] 16.1 Field rules, with tests: plow, sow, grow, harvest, and what each crop earns
-- [ ] 16.2 The tractor, with a plow, a seeder and a trailer
-- [ ] 16.3 The tractor drives a field row by row, and the field changes behind it
-- [ ] 16.4 The farmhand: a person who walks out, climbs in and drives
-- [ ] 16.5 The job menu: pick a field, a crop and a buyer, then start the job
-- [ ] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives
+- [ ] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor and plow built. No seeder or trailer yet.
+- [ ] 16.3 The tractor drives a field row by row, and the field changes behind it. [claude] Built: it plows 60 beds in the garden field.
+- [ ] 16.4 The farmhand: a person who walks out, climbs in and drives. [claude] Built. He digs, plants, waters, picks, carries and drives.
+- [ ] 16.5 The job menu: pick a field, a crop and a buyer, then start the job. [claude] Basic menu on J: what the farm needs, and a switch for each job. No choice of field, crop or buyer yet.
+- [ ] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives. [claude] Built for the stand, on foot.
 - [ ] 16.7 Review by Codex: money and crops always add up, even after a reload in the middle of a job
 
 **Stop and look:** does the farm earn on its own while you garden?
@@ -517,8 +519,9 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Crops you pick | Free (G1) | 1, 3, 5 | Tomatoes are in the game. The rest to do. |
 | Watering can, baskets, crates, hand tools | Free (G3) | 1 | Can and basket are in the game |
 | Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | The hoe is in the game |
-| Tractor, plow, seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
-| The farmhand | Chris's own fisherman from Least Concern. Walks, runs and stands idle. | 16 | To do |
+| Tractor and plow | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
+| Seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
+| The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
@@ -1344,6 +1347,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | The tomato garden went in: a hoe, seeds, a watering can and a basket, with 15 tomatoes on each plant and the garden saved in the browser. Chris added plant houses, supply drops, and the rule that everything can run itself. |
 | Dec 26, 2026 | Chris asked for the F9 film back, with a full report people can send him, and for the game to pick its own graphics quality. The laptop gets low: medium ran at 26 to 46 fps there and high at 18 to 24. The film found a quarter-second freeze the first time you see corn up close. Fixed. |
 | Dec 26, 2026 | New title screen with its own photo. A hard refresh starts a new farm, a normal one keeps it. Chris asked for a 3D map on M, then the stand, then a farmhand who farms and sells for you. He is having ChatGPT draw the pins and the farmhand. |
+| Dec 26, 2026 | Chris made a farmhand, a tractor and a plow with ChatGPT and Meshy and asked for a basic working version, with a menu showing what the farm needs. Built: the stand, the farmhand, plowing and the J menu. The save is now version 2; old saves still load. |
 
 ## Inbox
 

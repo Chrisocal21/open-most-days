@@ -3,6 +3,9 @@
  * A bed is one square metre. Damp soil grows what is in it; dry soil only makes it wait. Nothing dies.
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
+import { newHand, type Hand } from './needs';
+import { newStand, sell, type Stand } from './stand';
+
 export type CropId = 'tomato';
 export type Tool = 'hands' | 'hoe' | 'seeds' | 'can' | 'basket';
 export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'can', 'basket'];
@@ -27,9 +30,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; basket: Record<CropId, number> };
+export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; basket: Record<CropId, number>; stand: Stand; hand: Hand };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), basket: { tomato: 0 } });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), basket: { tomato: 0 }, stand: newStand(), hand: newHand() });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -67,6 +70,7 @@ export function water(g: Garden, x: number, z: number, seconds: number): boolean
 export function pass(g: Garden, hours: number): void {
   if (!(hours > 0)) return;
   g.hours += hours;
+  sell(g.stand, hours);
   for (const b of g.beds.values()) {
     const damp = Math.min(hours, b.wet * DRY_HOURS);
     b.wet = Math.max(0, b.wet - hours / DRY_HOURS);
@@ -81,11 +85,11 @@ export const ripeness = (p: Plant, spot: number) => Math.max(0, Math.min(1, (p.g
 export const ripeCount = (p: Plant) => p.set.reduce((n, _, i) => n + Number(ripeness(p, i) >= 1), 0);
 export const carried = (g: Garden) => g.basket.tomato;
 
-/** Take one ripe tomato into the basket. */
-export function pick(g: Garden, x: number, z: number, spot: number): boolean {
+/** Take one ripe tomato into your basket, or into the farmhand's. */
+export function pick(g: Garden, x: number, z: number, spot: number, hand?: Hand): boolean {
   const p = g.beds.get(bedKey(x, z))?.plant;
-  if (!p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || carried(g) >= BASKET) return false;
+  if (!p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || (hand ? hand.load : carried(g)) >= BASKET) return false;
   p.set[spot] = p.grown + REST;
-  g.basket[p.crop]++;
+  if (hand) hand.load++; else g.basket[p.crop]++;
   return true;
 }

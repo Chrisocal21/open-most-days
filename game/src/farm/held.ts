@@ -101,7 +101,7 @@ const packet = () => painted(256, 360, (g) => {
 
 const HOE = 1.42;
 /** Along +y with the grip end at 0. The blade is at the top and faces -z. */
-function hoe(): Group {
+export function createHoe(): Group {
   const g = new Group(), wood = new MeshStandardNodeMaterial({ map: ash(), roughness: 0.72 }), steel = new MeshStandardNodeMaterial({ color: 0x8a8580, roughness: 0.6, metalness: 0.35 }), edge = new MeshStandardNodeMaterial({ color: 0xd6d3cc, roughness: 0.35, metalness: 0.5 });
   const add = (geo: BufferGeometry, m: MeshStandardNodeMaterial) => { const o = new Mesh(geo, m); g.add(o); return o; };
   add(new CylinderGeometry(0.0145, 0.0165, HOE, 14, 6).translate(0, HOE / 2, 0), wood);
@@ -125,6 +125,13 @@ function heap(): Vector3[] {
     at.push(v(x * 0.078 + (r(k) - 0.5) * 0.014, 0.043 + layer * 0.034 - (x * x + z * z) * (layer > 1 ? 0.006 : 0.001), z * 0.078 + (r(k + 50) - 0.5) * 0.014));
   }
   return at;
+}
+
+/** A ripe tomato with its green top. */
+export function tomatoSkin(): MeshStandardNodeMaterial {
+  const red = new MeshStandardNodeMaterial({ roughness: 0.34 }), paint = attribute('color', 'vec4') as Node<'vec4'>;
+  red.colorNode = vec4(paint.w.greaterThan(0.5).select(vec3(0.6, 0.03, 0.012), paint.xyz.mul(paint.xyz)), 1);
+  return red;
 }
 
 export type Held = {
@@ -154,14 +161,13 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
   rig.add(L.root, R.root);
   for (const t of Object.values(tools)) { rig.add(t); t.visible = false; }
 
-  tools.hoe.add(hoe());
+  tools.hoe.add(createHoe());
   const paper = new Mesh(new BoxGeometry(0.082, 0.115, 0.004), new MeshStandardNodeMaterial({ map: packet(), roughness: 0.8 }));
   tools.seeds.add(paper);
   can.rotation.y = Math.PI; // spout away from you
   tools.can.add(can);
   tools.basket.add(basket);
-  const red = new MeshStandardNodeMaterial({ roughness: 0.34 }), paint = attribute('color', 'vec4') as Node<'vec4'>;
-  red.colorNode = vec4(paint.w.greaterThan(0.5).select(vec3(0.6, 0.03, 0.012), paint.xyz.mul(paint.xyz)), 1);
+  const red = tomatoSkin();
   const piled = new InstancedMesh(fruit, red, BASKET), put = new Matrix4();
   heap().slice(0, BASKET).forEach((p, i) => piled.setMatrixAt(i, put.compose(p, new Quaternion().setFromEuler(new Euler(Math.sin(i * 1.3) * 0.9, i * 2.1, Math.sin(i * 2.7) * 0.9)), v(1, 1, 1).multiplyScalar(0.078 + (i % 5) * 0.0025))));
   tools.basket.add(piled);
