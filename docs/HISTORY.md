@@ -33,6 +33,7 @@
 | Dec 27, 2026 | The bear and bear suit, after Chris's "yes build the bear". Two bears deep in the Big Woods, never near the farm. F9 film, plugged in: 64.4 fps with the bear, 63.9 without, so it costs nothing. Settings has an About part: made for fun and learning, no plan to sell, who made what, and where to ask for something to be taken out. The save is now version 14; old saves still load. |
 | Dec 27, 2026 | Chris had ChatGPT write design notes about the people, their vehicles, hunting cargo, walk-in buildings and goods. They were gathered into `docs/`, checked against the game and matched to this file. The one-time setup steps at the top of this file were done long ago, so a list of every file took their place. Chris chose to keep the bear's knockdown. |
 | Dec 27, 2026 | Chris asked for the one big file to be split up, with a tracker of its own. MASTER.md became the front page. |
+| Dec 27, 2026 | The home base: the machinery cover, grain silos, farm storage, garage, hunting shed and fishing shed. The save is now version 21; old saves still load. Then `START_HERE.md` and a guide for ChatGPT, before Chris restarted the computer. Chris: get the game working first, and use Meshy only for the must-haves. |
 
 ## Inbox
 

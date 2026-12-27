@@ -5,7 +5,7 @@
 
 ## Rules
 
-- **No new Meshy generations or credits.** Existing Meshy creations are reusable; look in Chris's existing games and local `assets-library/` first, then the approved free sources in `PARTS_LIST.md`.
+- **Meshy only for the must-haves** on the short list in [CHATGPT_GUIDE.md](CHATGPT_GUIDE.md) (Chris, Dec 27). Notes further down that say "no Meshy" still hold for everything not on that list. Existing Meshy creations are reusable; look in Chris's existing games and local `assets-library/` first, then the approved free sources in `PARTS_LIST.md`.
 - One canonical record per asset or asset family. Add variations and replacement history to that record, not a duplicate entry.
 - **Mockup** is visual direction, not an implemented feature. **In repo** means a file or implementation was observed, not that Chris play-tested it. **Existing** means reusable material exists outside the current public build. **Found** means a candidate was identified but not necessarily imported. **Blocked** means provenance, license, import or review is missing.
 - Record asset filename/path, origin/author, license, status, Chris's approval, and next action. Never infer a license from a download or a paid account. Public files must meet the rules in `RULES.md`; put source and license in CREDITS and licenses when actually imported.
@@ -45,6 +45,10 @@ All model sources below are Chris's existing creations. Where this repo records 
 | Supply drop case | Least Concern existing original Meshy asset, local assets-library; see `PARTS_LIST.md` | **Existing, not verified in OMD repo.** Reuse when plant houses/supply drops come up |
 
 **Raw export limitations:** Meshy GLBs were generated with 2K textures before the project optimization steps; a single exact 13-clip farmhand with the requested 30 fps, in-place motion and 1K texture limits was not delivered/validated by ChatGPT. The repo now has its own working combined files. Inspect those and their scripts before asking for changes.
+
+**The fisherman:** `assets-library/fisherman*.glb`, 12,358 triangles, with walk, run, idle, talk and listen. **Existing, not tried in the game.** For the hired fishing worker (8.3). It looks like Chris's Meshy work: confirm, then credit it.
+
+**Spare town people:** `assets-library/projectbaja/models/PERSON_M_*.glb`, about 18,000 triangles each, with idle, walk and talk. One woman and several men are not used yet. The walk has bad bone weights.
 
 ## 3. Free or openly licensed assets (no regeneration)
 

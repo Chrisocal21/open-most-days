@@ -1,1 +1,1 @@
-Read docs/RULES.md before doing anything. It holds all the rules. Then open TRACKER.md to see what is next, and find your task in docs/TASKS.md. MASTER.md lists every other file.
+Read docs/RULES.md before doing anything. It holds all the rules. START_HERE.md says where the last session stopped. Then open TRACKER.md to see what is next, and find your task in docs/TASKS.md. MASTER.md lists every other file.

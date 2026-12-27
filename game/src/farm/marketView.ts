@@ -27,7 +27,7 @@ export function createMarketView(heightAt: (x: number, z: number) => number, fru
   const hides = (skin: Material, size: number): Laid[] => [{ shape: meats.folded, skin, size, across: 0.8, back: 0.5, lift: 0.005 + size * 0.045, layers: 3, turn: (i) => (some(i) - 0.5) * 0.3 }];
   const furs: Record<HideId, Laid[]> = { deerhide: hides(meats.fur('deer', false), 0.52), rabbitfur: hides(meats.fur('rabbit', false), 0.36), boarhide: hides(meats.fur('boar', false), 0.46), drydeer: hides(meats.fur('deer', true), 0.52), dryrabbit: hides(meats.fur('rabbit', true), 0.36), dryboar: hides(meats.fur('boar', true), 0.46), bearhide: hides(meats.fur('bear', false), 0.56), drybear: hides(meats.fur('bear', true), 0.56) };
   const LAID: Record<ProductId, Laid[]> = {
-    ...furs,
+    ...furs, bluegillfillet: cut(meats.bluegillfillet, 0.23, 0.155), pikefillet: cut(meats.pikefillet, 0.33, 0.165),
     backstrap: cut(meats.backstrap, 0.32, 0.14), belly: cut(meats.belly, 0.24, 0.16, { layers: 1 }), ribs: cut(meats.ribs, 0.29, 0.21), rabbit: cut(meats.rabbit, 0.23, 0.17), ground: cut(meats.ground, 0.21, 0.16), meat: cut(meats.meat, 0.2, 0.16),
     ribplate: cut(meats.ribplate, 0.24, 0.23), burger: cut(meats.burger, 0.14, 0.15),
     stew: [{ ...salad, shape: bowlShape(), skin: clay, lift: 0.002 }, { ...salad, shape: meats.stew.geometry, skin: meats.stew.material, lift: 0.045 }],
@@ -44,7 +44,7 @@ export function createMarketView(heightAt: (x: number, z: number) => number, fru
     corn: [{ shape: loose.corn.geometry, skin: loose.corn.material, size: COB, across: 0.072, back: 0.26, lift: 0.03, layers: 2, turn: (i) => end + (some(i) - 0.5) * 0.2, roll: (i) => some(i) * 6 }],
     carrot: [{ shape: loose.carrot.geometry, skin: loose.carrot.material, size: CARROT, across: 0.066, back: 0.25, lift: 0.022, layers: 2, turn: (i) => end + (some(i) - 0.5) * 0.2, roll: (i) => some(i) * 6 }],
     bluegill: [{ shape: food.fish.bluegill.geometry, skin: food.fish.bluegill.material, size: 0.3, across: 0.17, back: 0.45, lift: 0.03, turn: (i) => 1.35 + (some(i) - 0.5) * 0.15 }],
-    pike: [{ shape: food.fish.pike.geometry, skin: food.fish.pike.material, size: 0.74, across: 0.8, back: 0.15, lift: 0.03, turn: (i) => (some(i) - 0.5) * 0.1 }],
+    pike: [{ shape: food.fish.pike.geometry, skin: food.fish.pike.material, size: 0.56, across: 0.58, back: 0.15, lift: 0.03, turn: (i) => (some(i) - 0.5) * 0.1 }],
     roastcorn: [{ shape: loose.corn.geometry, skin: copy(loose.corn.material), size: COB, across: 0.08, back: 0.27, lift: 0.028, layers: 2, turn: () => end, roll: (i) => i * 1.3, brown: 0.6 }],
     roastpotato: [{ shape: loose.potato.geometry, skin: copy(loose.potato.material), size: SPUD, across: 0.115, back: 0.125, lift: 0.045, turn: spin, brown: 0.6 }],
     salad: [{ ...salad, shape: bowlShape(), skin: clay, lift: 0.002 }, { ...salad, shape: loose.lettuce.geometry, skin: loose.lettuce.material, size: HEAD * 0.66, lift: 0.055 }, ...[0, 2.1, 4.2].map((a) => ({ ...salad, shape: fruit, skin: red, size: 0.04, lift: 0.095, turn: (i: number) => a + i }))],

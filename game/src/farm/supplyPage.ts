@@ -18,11 +18,12 @@ export function createSupplyPage(into: Element, garden: Garden, did: { changed()
   let action: Action | undefined;
   go.type = 'button'; go.addEventListener('click', () => act(action));
 
-  const flow = make('ol', into, 'flow'), stops = supplyLine(garden).stops.map(({ id }) => {
+  const flow = make('ol', into, 'flow'), stop = () => {
     const li = make('li', flow), head = make('div', li, 'head'), name = make('b', head), pill = make('i', head), text = make('small', li), counts = make('div', li, 'counts');
     const count = () => { const c = make('span', counts), n = make('b', c); return { n, name: make('em', c) }; };
-    return { id, li, name, pill, text, a: count(), b: count() };
-  });
+    return { li, name, pill, text, a: count(), b: count() };
+  };
+  let stops: ReturnType<typeof stop>[] = [];
 
   const post = make('label', into), postWords = make('span', post); make('b', postWords, '', `${BUTCHER_NAME} works at the butcher shop`);
   const postText = make('small', postWords), tick = make('input', post), take = make('button', post);
@@ -39,6 +40,7 @@ export function createSupplyPage(into: Element, garden: Garden, did: { changed()
     set(title, s.next.title); set(detail, s.next.detail); tone(next, s.next.tone);
     action = s.next.action === 'hire' && poor ? undefined : s.next.action;
     go.hidden = !action; if (action) set(go, words[action]);
+    if (stops.length !== s.stops.length) { flow.replaceChildren(); stops = s.stops.map(stop); } // a new place joined the line
     s.stops.forEach((q, i) => { const e = stops[i]; tone(e.li, q.tone); set(e.name, q.name); set(e.pill, PILL[q.tone]); set(e.text, q.text); set(e.a.n, num(q.in[1])); set(e.a.name, q.in[0]); set(e.b.n, num(q.out[1])); set(e.b.name, q.out[0]); });
     tick.hidden = !butcher.hired; take.hidden = butcher.hired; tick.checked = butcher.works;
     set(take, `Hire, ${money(BUTCHERY.fee)}`); take.disabled = poor;

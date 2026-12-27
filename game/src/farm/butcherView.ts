@@ -1,10 +1,11 @@
-/** Draws what is in the butcher shop: animals on the rail in cotton bags, the one being cut, parcels in the cooler, hides on the racks, bones and fat, and the butcher. No rules in here. The building is in world/works.ts. */
+/** Draws what is in the butcher shop, and in the hunting shed, which is laid out the same way: animals on the rail in cotton bags, the one being cut, parcels in the cooler, hides on the racks, bones and fat, and the butcher. No rules in here. The building is in world/works.ts. */
 import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3, type BufferGeometry, type Camera, type Material, type MeshStandardMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KINDS, type Kind } from '../animals/kinds';
 import { BUTCHERY, DRYING, HOOKS, cutsReady, type ButcherShop } from './butcher';
 import type { Meats } from './meatView';
-import { COOLER, FLOOR, RACKS, RAIL, SHOP, TABLE } from './stand';
+import { toWorld } from '../world/farmyard';
+import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z), SEEN = 70;
 /** How long each hangs in its bag (m), and how big its hide is on the rack. */
@@ -12,12 +13,12 @@ const LONG: Record<Kind, number> = { deer: 1.35, boar: 1.1, rabbit: 0.55, bear: 
 const WIDE: Record<Kind, number> = { deer: 1.1, boar: 1.1, rabbit: 0.7, bear: 1.55 };
 const SHOWN = 5;
 /** Where each hook is, from the middle of the shop's front: three to a rack. */
-export const hook = (i: number) => { const r = RACKS[Math.floor(i / 3)]; return v(r.x + ((i % 3) - 1) * 0.58, 1.36, r.z); };
+export const hook = ({ racks }: CutPlace, i: number) => { const r = racks[Math.floor(i / 3)]; return v(r.x + ((i % 3) - 1) * 0.58, 1.36, r.z); };
 export type ButcherView = { object: Group; /** The knife comes down. */ chop(): void; update(dt: number, s: ButcherShop, camera: Camera): void; ready(on: boolean): void };
 
-export async function createButcherView(heightAt: (x: number, z: number) => number, meats: Meats): Promise<ButcherView> {
-  const object = new Group(), base = heightAt(SHOP.x, SHOP.z), steel = new MeshStandardNodeMaterial({ color: 0x9a9c9c, roughness: 0.35, metalness: 0.5 }), black = new MeshStandardNodeMaterial({ color: 0x26221f, roughness: 0.7 }), suet = new MeshStandardNodeMaterial({ color: 0xeadfc6, roughness: 0.6 });
-  object.name = 'butcher shop'; object.position.set(SHOP.x, base + FLOOR, SHOP.z);
+export async function createButcherView(heightAt: (x: number, z: number) => number, meats: Meats, place: CutPlace): Promise<ButcherView> {
+  const object = new Group(), base = heightAt(place.x, place.z), steel = new MeshStandardNodeMaterial({ color: 0x9a9c9c, roughness: 0.35, metalness: 0.5 }), black = new MeshStandardNodeMaterial({ color: 0x26221f, roughness: 0.7 }), suet = new MeshStandardNodeMaterial({ color: 0xeadfc6, roughness: 0.6 });
+  object.name = 'butcher shop'; object.position.set(place.x, base + place.floor, place.z); object.rotation.y = place.yaw;
   const mesh = (g: BufferGeometry, m: Material, at: Vector3, into: Group = object) => { const o = new Mesh(g, m); o.position.copy(at); o.castShadow = o.receiveShadow = true; into.add(o); return o; };
   const m4 = new Matrix4(), q = new Quaternion(), up = v(0, 1, 0), all: InstancedMesh[] = [], gone = new Matrix4().makeScale(0, 0, 0);
   const many = (g: BufferGeometry, m: Material, n: number, place: (i: number) => [Vector3, number, number]) => { const o = new InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { const [p, turn, s] = place(i); o.setMatrixAt(i, m4.compose(p, q.setFromAxisAngle(up, turn), v(s, s, s))); } o.computeBoundingSphere(); o.castShadow = o.receiveShadow = true; object.add(o); all.push(o); return o; };
@@ -38,7 +39,7 @@ export async function createButcherView(heightAt: (x: number, z: number) => numb
   const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/hunting/rack.glb`), from = scene.getObjectByProperty('isMesh', true) as Mesh, wood = new MeshStandardNodeMaterial({ map: (from.material as MeshStandardMaterial).map, roughness: 0.9 });
   scene.updateMatrixWorld(true);
   const rack = from.geometry.clone().applyMatrix4(from.matrixWorld); rack.computeBoundingBox(); rack.translate(0, -rack.boundingBox!.min.y, 0);
-  for (const r of RACKS) mesh(rack, wood, v(r.x, heightAt(SHOP.x + r.x, SHOP.z + r.z) - base - FLOOR, r.z));
+  for (const r of place.racks) { const p = toWorld(place, r.x, r.z); mesh(rack, wood, v(r.x, heightAt(p.x, p.z) - base - place.floor, r.z)); }
   const pelts = Object.fromEntries(KINDS.map((k) => [k, [false, true].map((dry) => many(meats.pelt, meats.fur(k, dry), HOOKS, () => [v(0, 0, 0), 0, 1]))])) as Record<Kind, InstancedMesh[]>;
   for (const k of KINDS) for (const o of pelts[k]) o.frustumCulled = false; // they are moved about, and there are few
 
@@ -48,7 +49,7 @@ export async function createButcherView(heightAt: (x: number, z: number) => numb
     chop() { hit = 0; },
     ready(on) { object.visible = on; for (const o of all) { o.visible = true; if (on) o.count = 1; } wrapped.visible = side.visible = fat.visible = true; object.traverse((o) => { if (!on || !KINDS.some((k) => pelts[k].includes(o as InstancedMesh))) o.frustumCulled = !on; }); for (const k of KINDS) for (const o of pelts[k]) { o.frustumCulled = false; o.count = on ? 1 : HOOKS; } said = ''; },
     update(dt, s, camera) {
-      object.visible = Math.hypot(camera.position.x - SHOP.x, camera.position.z - SHOP.z) < SEEN;
+      object.visible = Math.hypot(camera.position.x - place.x, camera.position.z - place.z) < SEEN;
       if (!object.visible) return;
       hit = Math.min(1, hit + dt * 5);
       knife.rotation.z = -Math.sin(hit * Math.PI) * 0.6; knife.position.y = top + 0.02 + Math.sin(hit * Math.PI) * 0.09;
@@ -68,7 +69,7 @@ export async function createButcherView(heightAt: (x: number, z: number) => numb
       fat.visible = s.out.fat > 0; fat.scale.y = 0.3 + 0.7 * Math.min(1, s.out.fat / 20);
       for (const k of KINDS) pelts[k].forEach((o, dry) => {
         let any = false;
-        for (let i = 0; i < HOOKS; i++) { const h = s.rack[i], on = h?.kind === k && Number(h.done >= DRYING / 2) === dry, z = PELT[k]; any ||= on; o.setMatrixAt(i, on ? m4.compose(hook(i).add(v(0, -z * 0.47, 0.03)), q.setFromAxisAngle(up, (i % 2) * 0.16 - 0.08), v(z * 0.66, z, z)) : gone); }
+        for (let i = 0; i < HOOKS; i++) { const h = s.rack[i], on = h?.kind === k && Number(h.done >= DRYING / 2) === dry, z = PELT[k]; any ||= on; o.setMatrixAt(i, on ? m4.compose(hook(place, i).add(v(0, -z * 0.47, 0.03)), q.setFromAxisAngle(up, (i % 2) * 0.16 - 0.08), v(z * 0.66, z, z)) : gone); }
         o.visible = any; o.instanceMatrix.needsUpdate = true;
       });
     },

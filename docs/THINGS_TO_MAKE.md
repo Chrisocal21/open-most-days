@@ -1,6 +1,6 @@
 # Everything that has to be made
 
-Where each file is, and its license, is in [ASSET_TRACKER.md](ASSET_TRACKER.md). Part of the plan. The front page is [MASTER.md](../MASTER.md).
+Where each file is, and its license, is in [ASSET_TRACKER.md](ASSET_TRACKER.md). What ChatGPT makes, with prompts, is in [CHATGPT_GUIDE.md](CHATGPT_GUIDE.md). Part of the plan. The front page is [MASTER.md](../MASTER.md).
 
 One list of the things themselves. "Free" means the part is already in `docs/PARTS_LIST.md`.
 
@@ -35,11 +35,15 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Machinery cover and build signs | Built in code, with the textures we have | 18 | In the game, waiting for a look |
 | Grain silos, their lift and pits | The silo we have (Apache 2.0), and the rest built in code | 18 | In the game, waiting for a look |
 | Farm storage, packing bench, bin and crates | The machine shed we have (Apache 2.0), and the rest built in code | 18 | In the game, waiting for a look |
+| Garage, workbench, tools and tires | Built in code | 18 | In the game, waiting for a look |
+| Hunting shed, its rail, table and cooler | Built in code. The hide racks and what hangs there are the butcher shop's | 18 | In the game, waiting for a look |
+| Fishing shed, its table, ice chest, rods, net and fillets | Built in code. The whole fish are the ones we had | 18 | In the game, waiting for a look |
+| Your old pickup | `hunter-pickup` from `vehicles/improved` (Quaternius, CC0), repainted yellow | 18 | In the game, parked. Driving it is 9.15 |
 | The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Corn, carrots, potatoes | Chris's own, made with Meshy | 3 | In the game, waiting for a look |
 | Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |
 | Stew, pot, tripod, jerky, bones, firewood | Chris's own, made with Meshy | 9 | In the game, waiting for a look |
-| Rod, bluegill and pike | Chris's own (C1, M3) | 8 | In the game, waiting for a look. Trout, bass and catfish to do. |
+| Rod, bluegill and pike | Chris's own (C1, M3) | 8 | In the game, waiting for a look. Trout, bass and catfish: Meshy, when fishing comes up. |
 | Bow, rabbit, boar, meat, hides, drying rack | Chris's own, made with Meshy | 9 | In the game, waiting for a look |
 | The hunter | Chris's farmhand in a coat and hat made in code | 9 | In the game, waiting for a look |
 | Bear | Free (H3) | 9 | In the game, source unsure, Chris kept it (9.12) |

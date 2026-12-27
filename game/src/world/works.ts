@@ -5,7 +5,8 @@
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
 import { BIN, FRIDGE, SECTIONS, trays } from '../farm/market';
-import { AISLE, BACK, BLOCK, BOARD, CASH, COOLER, FIRE, FLOOR, HALF, KITCHEN, PILE, POT, RACKS, RAIL, SHED, SHOP, SHOP_BACK, SHOP_HALF, SMOKE, STAND, TABLE } from '../farm/stand';
+import { COOLER, RAIL, TABLE } from '../farm/cutPlace';
+import { AISLE, BACK, BLOCK, BOARD, CASH, FIRE, FLOOR, HALF, KITCHEN, PILE, POT, RACKS, SHED, SHOP, SHOP_BACK, SHOP_HALF, SMOKE, STAND } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';

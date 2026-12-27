@@ -1,10 +1,11 @@
 /** The home base's rules, with nothing about how it looks: each building you can put up at Home, what it costs, where its sign and its posts stand, and what it does for you. The next one is a new line in `BUILDS` and a drawing in baseView.ts. */
 import type { Garden } from './garden';
 import { SHED, SOUTHWARD, atShed, inYard, yard } from './machines';
-import type { Building } from '../world/farmyard';
+import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
+import { toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
-export type BuildId = 'cover' | 'silos' | 'storage';
+export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing';
 export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
@@ -16,6 +17,20 @@ export const HATCH = { ...yard(LIFT.west, LIFT.south - 0.58), high: 1.15 };
 /** In front of the farm storage, in its own metres: the packing bench under its little roof, the bin you empty your basket into, and the two pallets the crates wait on. */
 export const BENCH = { x: 5, out: 9.2, wide: 2.4, deep: 0.85, tall: 0.92 }, AWNING = { x0: 2.95, x1: 7.05, out: 10.7, tall: 2.45, back: 3.05 }, VEG_BIN = { x: -0.6, out: 8.95, wide: 1.9, deep: 0.95, tall: 1 }, PALLETS = { x: [-6, -4.35], out: 9.35, wide: 1.4, deep: 1.1 };
 const spot = ({ x, out, wide, deep }: { x: number; out: number; wide: number; deep: number }) => ({ ...atShed(x, out), yaw: SHED.yaw, solid: { box: [-wide / 2, -deep / 2, wide / 2, deep / 2] as [number, number, number, number] } });
+/** The garage, off the drive behind the house, looking west at it. In its own metres, to the south and out from its middle: the walls, the two doors, the bay the pickup is backed into and the workbench at the back of the other. */
+export const GARAGE = { x: -168.4, z: -105.5, yaw: -Math.PI / 2, half: 4.2, deep: 3.8, wall: 0.16, eaves: 2.95, rise: 1.7, doors: [-2.02, 2.02], door: { wide: 3.4, tall: 2.45 } };
+export const atGarage = (x: number, out: number) => toWorld(GARAGE, x, out);
+export const PICKUP = { x: -2.02, out: -0.3, wide: 2, back: -2.95, front: 3.44 }, WORKBENCH = { x: 1.95, out: -3.25, wide: 2.9, deep: 0.75, tall: 0.92 }, TIRES = { x: 3.62, out: 0.4, r: 0.36 };
+const { half: GW, deep: GD, wall: GT } = GARAGE, inGarage = (...box: [number, number, number, number]) => ({ x: GARAGE.x, z: GARAGE.z, yaw: GARAGE.yaw, solid: { box } }), JAMB = GARAGE.doors[1] + GARAGE.door.wide / 2;
+/** The hunting shed, between the barn and the woods, looking east at the hay lane. The table, the rail and the cooler stand in it the way they do in the butcher shop (stand.ts), with a hide rack at each side. */
+export const HUNT_SHED: CutPlace & { half: number; back: number; front: number; lane: number } = { x: -189, z: -158, yaw: Math.PI / 2, floor: 0.05, half: 3, back: -3.6, front: 0.6, /** How far out the gravel runs to the lane. */ lane: 7.4, racks: [{ x: -4.35, z: -1.6 }, { x: 4.35, z: -1.6 }] };
+export const atHuntShed = (x: number, out: number) => toWorld(HUNT_SHED, x, out);
+const { half: HW, back: HB, front: HF } = HUNT_SHED, inShed = (x: number, z: number, wide: number, deep: number) => ({ x: HUNT_SHED.x, z: HUNT_SHED.z, yaw: HUNT_SHED.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
+/** The fishing shed, beside the drive in front of the house, looking west at it. In its own metres: the cleaning table, the ice chest (whole fish on its left, trays on its right) and the rods along the back wall. */
+export const FISH_SHED = { x: -172.5, z: -74, yaw: -Math.PI / 2, floor: 0.05, half: 2.9, back: -3.3, front: 0.5, /** How far out the gravel runs to the drive. */ lane: 7.6, eaves: 2.5, rise: 1.35 };
+export const atFishShed = (x: number, out: number) => toWorld(FISH_SHED, x, out);
+export const CLEAN = { x: -0.95, z: -1.35, wide: 1.9, deep: 0.8, tall: 0.92 }, ICE = { x: 1.72, z: -2.7, wide: 1.95, deep: 0.85, tall: 0.86 }, RODS = { x: -1.55, z: -3.02, wide: 1.9, deep: 0.36 };
+const { half: FW, back: FB, front: FF } = FISH_SHED, inFish = (x: number, z: number, wide: number, deep: number) => ({ x: FISH_SHED.x, z: FISH_SHED.z, yaw: FISH_SHED.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
@@ -33,6 +48,25 @@ export const BUILDS: Record<BuildId, Build> = {
     posts: [atShed(AWNING.x0, AWNING.out), atShed(AWNING.x1, AWNING.out)], thick: 0.14, yaw: SHED.yaw,
     walls: [{ ...SHED, solid: { box: [-7.4, -8, 7.4, 8] } }, spot(BENCH), spot(VEG_BIN), ...PALLETS.x.map((x) => spot({ ...PALLETS, x }))],
   },
+  garage: {
+    name: 'Garage', price: 750, about: 'A roof for your old pickup, and a workbench where you make your hoe, watering can and knife work faster', where: 'Off the drive, behind the house',
+    sign: { ...atGarage(0, 6), yaw: GARAGE.yaw }, corners: [atGarage(-GW, -GD), atGarage(GW, -GD), atGarage(-GW, GD), atGarage(GW, GD)],
+    posts: [], thick: 0, yaw: GARAGE.yaw, round: [{ ...atGarage(TIRES.x, TIRES.out), r: TIRES.r }],
+    walls: [inGarage(-GW, -GD, GW, -GD + GT), inGarage(-GW, -GD, -GW + GT, GD), inGarage(GW - GT, -GD, GW, GD), inGarage(-GW, GD - GT, -JAMB, GD), inGarage(JAMB, GD - GT, GW, GD), inGarage(GARAGE.door.wide - JAMB, GD - GT, JAMB - GARAGE.door.wide, GD),
+      inGarage(PICKUP.x - PICKUP.wide / 2, PICKUP.out + PICKUP.back, PICKUP.x + PICKUP.wide / 2, PICKUP.out + PICKUP.front), inGarage(WORKBENCH.x - WORKBENCH.wide / 2, WORKBENCH.out - WORKBENCH.deep / 2, WORKBENCH.x + WORKBENCH.wide / 2, WORKBENCH.out + WORKBENCH.deep / 2)],
+  },
+  hunting: {
+    name: 'Hunting shed', price: 600, about: 'Skin and cut up animals close to the woods, with six more hooks to dry hides. If you hire the butcher, he comes by for the cuts and the dry hides', where: 'Behind the red barn, by the hay lane',
+    sign: { ...atHuntShed(0, 3.4), yaw: HUNT_SHED.yaw }, corners: [atHuntShed(-HW, HB), atHuntShed(HW, HB), atHuntShed(-HW, HF), atHuntShed(HW, HF)],
+    posts: [atHuntShed(-HW, HF), atHuntShed(HW, HF)], thick: 0.2, yaw: HUNT_SHED.yaw,
+    walls: [inShed(0, HB, 2 * HW, 0.14), ...[-HW, HW].map((x) => inShed(x, (HB - 0.6) / 2, 0.14, -0.6 - HB)), inShed(TABLE.x, TABLE.z, TABLE.wide, TABLE.deep), inShed(COOLER.x, COOLER.z, COOLER.wide, COOLER.deep), inShed(-2.45, -0.4, 0.65, 1.2), ...HUNT_SHED.racks.map((r) => inShed(r.x, r.z, 2.15, 0.9)), ...[-1, 1].map((e) => inShed(RAIL.x + e * (RAIL.wide / 2 + 0.05), RAIL.z, 0.12, 0.12))],
+  },
+  fishing: {
+    name: 'Fishing shed', price: 450, about: 'Clean fish into fillets, which sell for half as much again, and keep up to 60 on ice', where: 'Beside the drive, in front of the house',
+    sign: { ...atFishShed(0, 3.4), yaw: FISH_SHED.yaw }, corners: [atFishShed(-FW, FB), atFishShed(FW, FB), atFishShed(-FW, FF), atFishShed(FW, FF)],
+    posts: [atFishShed(-FW, FF), atFishShed(FW, FF)], thick: 0.18, yaw: FISH_SHED.yaw,
+    walls: [inFish(0, FB, 2 * FW, 0.14), ...[-FW, FW].map((x) => inFish(x, (FB - 0.7) / 2, 0.14, -0.7 - FB)), inFish(CLEAN.x, CLEAN.z, CLEAN.wide, CLEAN.deep), inFish(ICE.x, ICE.z, ICE.wide, ICE.deep), inFish(RODS.x, RODS.z, RODS.wide, RODS.deep)],
+  },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
 /** The ground under each, cleared before it is built: nothing grows or lies there. */
@@ -40,7 +74,7 @@ export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(
   const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
-CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 });
+CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 });
 /** Seconds you hold to put one up. */
 export const RAISING = 2.4;
 /** How much faster the machines run once they are kept under the cover. */

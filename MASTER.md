@@ -9,12 +9,14 @@ Modern day, small-town Midwest. You grow it, catch it, hunt it and build it by h
 
 **Play it:** https://open-most-days.vercel.app
 
-This is the front page of the plan. **To see how far along it is and what is next, open [TRACKER.md](TRACKER.md).**
+This is the front page of the plan. **To see how far along it is and what is next, open [TRACKER.md](TRACKER.md).** To pick up where we left off, open [START_HERE.md](START_HERE.md).
 
 ## The plan
 
 | File | What it holds | Used to be |
 |---|---|---|
+| [START_HERE.md](START_HERE.md) | Where the last session stopped, how to run the game, and what is next | New |
+| [docs/CHATGPT_GUIDE.md](docs/CHATGPT_GUIDE.md) | What ChatGPT makes next, with and without Meshy | New |
 | [TRACKER.md](TRACKER.md) | Percent done, now, next, later, on hold, and questions for Chris | Top of Part 2 |
 | [docs/RULES.md](docs/RULES.md) | The rules every AI tool follows | Part 1 |
 | [docs/TASKS.md](docs/TASKS.md) | Every task in every phase | Part 2 |

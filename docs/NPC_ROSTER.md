@@ -19,7 +19,7 @@ A small town of believable people with specific, slightly odd habits. The player
 | **Walt Kessler** — butcher | Walt is already in `game/src/farm/butcher.ts`; surname proposed. Existing butcher mesh. | Mid-40s; plain light work shirt, apron, clean work boots. Precise, gentle deadpan, short sentences. | Organized, a stickler for clean labels and sharp tools. Has remarkably strong opinions about handwriting. A genuinely caring coworker who quietly helps when business is slow. | Off-white panel van with blank sides and a clean cargo area. |
 | **Gus Voss** — smokehouse worker | Gus is already in `game/src/farm/smokehouse.ts`; surname proposed. Existing smoker mesh. | Late 50s; faded maroon overshirt, denim apron or existing apron, soot-worn cap. Relaxed, thoughtful delivery. | Patient smokehouse expert; treats wood selection like a philosophical discipline. A friendly rivalry with Walt over labeling and recipes. Brings unexpected smoked snacks to coworkers. | Two-tone cream/barn-red pickup, wood rack; same base pickup. |
 
-**A sixth worker is planned but not in this cast yet:** someone hired to fish (task 8.3). They need a name, a look made from an existing character, and a personality.
+**A sixth worker is planned but not in this cast yet:** someone hired to fish (task 8.3). They will use the `fisherman` model in Chris's library. ChatGPT writes the name and personality: see [CHATGPT_GUIDE.md](CHATGPT_GUIDE.md).
 
 ### Sample dialogue (new, original; not implemented)
 - **Eli:** "The weeds are putting in overtime. I respect the hustle." / "I named the hoe. Things just went better after that." / "Go enjoy yourself. I've got the field."

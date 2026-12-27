@@ -3,11 +3,12 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUILDS, BUILD_IDS, COVER, HATCH, LIFT, PALLETS, SILOS, VEG_BIN, has, type BuildId } from './base';
+import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, LIFT, PALLETS, PICKUP, RODS, SILOS, TIRES, VEG_BIN, WORKBENCH, atFishShed, atGarage, atHuntShed, has, type BuildId } from './base';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
 import { BERRY, CARROT, HEAD as LETTUCE, ONION, SPUD, tomatoSkin } from './held';
 import { HOPPER, PITS, SHED, atShed, yard } from './machines';
+import { COOLER, RAIL, TABLE } from './cutPlace';
 import { KEPT, held } from './storage';
 
 const gray: Look = { layer: 'wood', tint: [0.86, 0.84, 0.8] }, frame: Look = { layer: 'wood', tint: [0.68, 0.62, 0.54] }, tin: Look = { layer: 'tin' }, red: Look = { layer: 'red' }, plank: Look = { layer: 'planks' }, ribbon: Look = { layer: 'plain', tint: [0.85, 0.24, 0.06], rough: 0.8 }, concrete: Look = { layer: 'concrete' }, gravel: Look = { layer: 'concrete', tint: [1, 0.66, 0.38], rough: 1 };
@@ -119,7 +120,166 @@ function crate(k: Kit, x: number, y: number, z: number) {
     for (const e of [-1, 1]) k.post(x + e * (w / 2 - 0.035), y, z + s * (d / 2 - 0.035), 0.035, h, gray);
   }
 }
-const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage };
+const lap: Look = { layer: 'siding', tint: [0.86, 0.84, 0.78] }, trim: Look = { layer: 'trim' }, inside: Look = { layer: 'wood', tint: [0.95, 0.8, 0.62] }, rubber: Look = { layer: 'plain', tint: [0.045, 0.045, 0.045], rough: 1 }, chrome: Look = { layer: 'plain', tint: [0.55, 0.55, 0.53], rough: 0.45 }, toolRed: Look = { layer: 'plain', tint: [0.42, 0.05, 0.035], rough: 0.5 };
+/** The garage: two bays with their doors rolled up, a workbench with tools on the wall behind it, a stack of tires, and gravel out to the drive. The pickup is a model of its own. */
+function garage(k: Kit, heightAt: Height): Sign[] {
+  const { x, z, yaw, half: W, deep: D, wall: T, eaves, rise, doors, door } = GARAGE, y = Math.max(...BUILDS.garage.corners.map((c) => heightAt(c.x, c.z))), ground = (px: number, pz: number) => { const p = atGarage(px, pz); return heightAt(p.x, p.z) - y; };
+  k.at(x, y, z, yaw);
+  // the floor and the gravel lie on the ground, so your feet and the tires stand on them
+  const lie = (px: number, pz: number): [number, number, number] => [px, ground(px, pz) + 0.04, pz], strips = (out0: number, out1: number, look: Look) => { for (let i = 0; i < 4; i++) { const a = -W + (2 * W * i) / 4, b = a + W / 2; k.face([lie(a, out1), lie(b, out1), lie(b, out0), lie(a, out0)], look); } };
+  const slab: Look = { layer: 'concrete', tint: [1, 0.9, 0.78] }, stones: Look = { layer: 'concrete', tint: [1, 0.96, 0.9], rough: 1 };
+  strips(-D, 0, slab); strips(0, D, slab); strips(D, 7.6, stones); strips(7.6, 11.6, stones);
+  // walls: boards outside, studs and bare wood inside
+  const low = -0.5, tall = eaves + 0.08 - low, wall = (cx: number, cz: number, w: number, d: number) => k.box(cx, low, cz, w, tall, d, lap);
+  wall(0, -D + T / 2, 2 * W, T); for (const s of [-1, 1]) wall(s * (W - T / 2), 0, T, 2 * D - T);
+  k.box(0, low, -D + T + 0.01, 2 * W - 2 * T, tall, 0.02, inside);
+  for (const s of [-1, 1]) { k.box(s * (W - T - 0.01), low, 0, 0.02, tall, 2 * D - 2 * T, inside); for (let q = -D + 0.8; q < D - 0.4; q += 1.2) k.post(s * (W - T - 0.06), 0, q, 0.09, eaves, frame); }
+  // the front: a post at each side and in the middle, and a board over the doors
+  const jamb = doors[1] + door.wide / 2, mid = doors[1] - door.wide / 2;
+  for (const s of [-1, 1]) wall((s * (jamb + W)) / 2, D - T / 2, W - jamb, T);
+  wall(0, D - T / 2, 2 * mid, T); k.box(0, door.tall, D - T / 2, 2 * jamb, eaves + 0.08 - door.tall, T, lap);
+  for (const d of doors) {
+    for (const s of [-1, 1]) k.box(d + s * (door.wide / 2 - 0.02), 0, D + 0.02, 0.12, door.tall + 0.06, 0.05, trim).box(d + s * (door.wide / 2 - 0.03), door.tall + 0.1, D - 1.5, 0.05, 0.05, 2.6, bar);
+    k.box(d, door.tall, D + 0.02, door.wide + 0.1, 0.13, 0.05, trim);
+    for (let i = 0; i < 4; i++) k.box(d, door.tall + 0.14, D - 0.55 - i * 0.6, door.wide - 0.16, 0.05, 0.57, trim); // the door, rolled up under the roof
+  }
+  for (const s of [-1, 1]) for (const e of [-1, 1]) k.box(s * (W + 0.01), 0, e * (D + 0.01), 0.14, eaves, 0.14, trim);
+  for (let q = -D + 0.9; q < D; q += 1.2) k.box(0, eaves - 0.02, q, 2 * W - 0.1, 0.16, 0.06, frame);
+  k.gable(0, eaves + 0.08, 0, 2 * W, 2 * D, rise, 0.45, tin, lap, true);
+  for (const s of [-1, 1]) { const q = s * (D - 0.02), e = eaves + 0.08, tri: [number, number, number][] = [[-W, e, q], [W, e, q], [0, e + rise, q]]; k.face(s > 0 ? tri.reverse() : tri, inside); } // the roof's ends, seen from inside
+  // the workbench, a red toolbox and a vise on it
+  const b = WORKBENCH, g = ground(b.x, b.out) + 0.04, top = g + b.tall, back = b.out - b.deep / 2;
+  k.box(b.x, top - 0.08, b.out, b.wide, 0.08, b.deep, pine).box(b.x, g + 0.22, b.out, b.wide - 0.2, 0.04, b.deep - 0.12, pine);
+  for (const e of [-1, 0, 1]) for (const s of [-1, 1]) k.post(b.x + e * (b.wide / 2 - 0.08), g, b.out + s * (b.deep / 2 - 0.08), 0.1, b.tall - 0.08, gray);
+  k.box(b.x + 1.05, top, b.out - 0.08, 0.52, 0.24, 0.26, toolRed).box(b.x + 1.05, top + 0.24, b.out - 0.08, 0.3, 0.035, 0.03, chrome).box(b.x + 1.05, top + 0.12, b.out + 0.055, 0.5, 0.015, 0.01, dark);
+  k.box(b.x - 1.12, top, b.out + 0.2, 0.18, 0.1, 0.22, iron).box(b.x - 1.12, top + 0.1, b.out + 0.12, 0.2, 0.12, 0.07, iron).box(b.x - 1.12, top + 0.1, b.out + 0.27, 0.2, 0.12, 0.07, iron).drum([b.x - 1.12, top + 0.1, b.out + 0.27], [b.x - 1.12, top + 0.1, b.out + 0.46], 0.02, 8, chrome).box(b.x - 1.12, top + 0.09, b.out + 0.46, 0.22, 0.02, 0.02, chrome);
+  k.box(b.x - 0.25, top, b.out + 0.05, 0.24, 0.05, 0.1, { layer: 'plain', tint: [0.3, 0.3, 0.31], rough: 1 }); // the whetstone
+  for (const [px, r, h, look] of [[-0.62, 0.05, 0.13, chrome], [-0.75, 0.045, 0.11, iron]] as const) k.drum([b.x + px, top, b.out - 0.2], [b.x + px, top + h, b.out - 0.2], r, 10, look);
+  for (const [px, r, look] of [[-0.9, 0.13, iron], [-0.5, 0.11, chrome], [0.35, 0.13, toolRed], [0.75, 0.1, iron]] as const) k.drum([b.x + px, g + 0.26, b.out], [b.x + px, g + 0.26 + r * 2, b.out], r, 12, look); // cans on the shelf under it
+  // tools on a board on the wall: wrenches by size, a hammer, a saw
+  const wallAt = back + 0.03, hang = (px: number, py: number, w: number, h: number, look: Look) => k.box(b.x + px, top + py, wallAt + 0.03, w, h, 0.02, look);
+  k.box(b.x, top + 0.22, wallAt, b.wide, 0.95, 0.02, { layer: 'wood', tint: [0.62, 0.44, 0.27] });
+  for (let i = 0; i < 6; i++) { const h = 0.18 + i * 0.045, px = -1.3 + i * 0.13; hang(px, 0.95 - h, 0.026, h, chrome); hang(px, 0.95, 0.062, 0.05, chrome); hang(px, 0.92 - h, 0.055, 0.04, chrome); }
+  hang(-0.3, 0.5, 0.035, 0.38, gray); hang(-0.3, 0.88, 0.17, 0.06, iron); // hammer
+  hang(-0.02, 0.55, 0.05, 0.36, gray); hang(-0.02, 0.91, 0.045, 0.16, iron); // axe handle and file
+  hang(0.45, 0.78, 0.5, 0.11, chrome); hang(0.76, 0.75, 0.13, 0.17, gray); // saw
+  for (let i = 0; i < 3; i++) { const px = 1 + i * 0.12; hang(px, 0.62, 0.02, 0.2, chrome); hang(px, 0.82, 0.04, 0.12, i % 2 ? toolRed : dark); } // screwdrivers
+  // spare tires, and a lamp over the bench
+  const t = TIRES, f = ground(t.x, t.out) + 0.04;
+  for (let i = 0; i < 3; i++) k.drum([t.x, f + i * 0.23, t.out], [t.x, f + i * 0.23 + 0.215, t.out], t.r, 18, rubber).drum([t.x, f + i * 0.23 + 0.2, t.out], [t.x, f + i * 0.23 + 0.22, t.out], 0.19, 14, dark);
+  k.box(b.x, eaves - 0.62, b.out + 0.35, 0.02, 0.6, 0.02, dark).drum([b.x, eaves - 0.78, b.out + 0.35], [b.x, eaves - 0.6, b.out + 0.35], 0.2, 14, { layer: 'green' }, 0.05).drum([b.x, eaves - 0.82, b.out + 0.35], [b.x, eaves - 0.75, b.out + 0.35], 0.05, 10, { layer: 'plain', tint: [1, 0.93, 0.72], rough: 0.3 });
+  return [{ text: 'GARAGE', ...atGarage(0, D + 0.03), y: y + eaves + 0.42, yaw, w: 2.4, h: 0.5, style: 'board' }];
+}
+const log: Look = { layer: 'wood', tint: [0.5, 0.36, 0.25] }, boards: Look = { layer: 'planks', tint: [0.74, 0.6, 0.47] }, bone: Look = { layer: 'plain', tint: [0.68, 0.58, 0.42], rough: 0.8 }, block: Look = { layer: 'planks', tint: [1.05, 0.95, 0.78] };
+/** The hunting shed: rough timber, open at the front, with a rail to hang animals from, the cutting table and the cooler. What hangs and lies in it, and the hide racks, are drawn by butcherView.ts. */
+function hunting(k: Kit, heightAt: Height): Sign[] {
+  const { x, z, yaw, half: W, back: B, front: F, floor: L, lane } = HUNT_SHED, y = heightAt(x, z), mid = (B + F) / 2, ground = (px: number, pz: number) => { const p = atHuntShed(px, pz); return heightAt(p.x, p.z) - y; };
+  k.at(x, y, z, yaw);
+  // gravel out to the lane, a little wider than the shed, and a slab to work on
+  const G = W + 0.6, lie = (px: number, pz: number): [number, number, number] => [px, ground(px, pz) + 0.03, pz], stones: Look = { layer: 'concrete', tint: [1, 0.96, 0.9], rough: 1 };
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const a = -G + (2 * G * i) / 4, b = a + G / 2, o = F + ((lane - F) * j) / 2, q = o + (lane - F) / 2; k.face([lie(a, q), lie(b, q), lie(b, o), lie(a, o)], stones); }
+  k.box(0, L - 0.5, mid + 0.1, W * 2 + 0.3, 0.5, F - B + 0.4, concrete);
+  // round posts, boarded walls with battens, and a roof that climbs to the front
+  const roof = (q: number) => 2.95 + (q - F) * 0.105, tall = roof(B) - 0.06;
+  for (const e of [-1, 1]) {
+    for (const q of [F, B]) k.drum([e * W, L - 0.3, q], [e * W, roof(q) - 0.1, q], 0.11, 10, log);
+    k.box(e * W, 0, (B - 0.6) / 2, 0.06, tall, -0.6 - B, boards).drum([e * W, roof(B) - 0.02, B - 0.25], [e * W, roof(F) - 0.02, F + 0.35], 0.085, 8, log);
+    for (let q = B + 0.4; q < -0.6; q += 0.42) k.box(e * (W + 0.04), 0, q, 0.03, tall, 0.06, frame);
+    k.box(e * W, 0, -0.6, 0.12, tall + 0.18, 0.12, frame);
+    k.beam([e * (W - 0.75), roof(F) - 0.24, F], [e * W, roof(F) - 0.95, F], 0.1, 0.1, log);
+  }
+  k.box(0, 0, B, W * 2, tall, 0.06, boards); for (let q = -W + 0.4; q < W; q += 0.42) k.box(q, 0, B - 0.04, 0.06, tall, 0.03, frame);
+  k.drum([-W - 0.3, roof(F) - 0.2, F], [W + 0.3, roof(F) - 0.2, F], 0.1, 10, log).drum([-W - 0.2, roof(B) - 0.1, B], [W + 0.2, roof(B) - 0.1, B], 0.08, 8, log);
+  for (let i = 1; i < 5; i++) { const px = -W + (2 * W * i) / 5; k.beam([px, roof(B) - 0.04, B], [px, roof(F) - 0.04, F], 0.08, 0.12, frame); }
+  k.beam([-W - 0.35, roof(mid) + 0.07, mid], [W + 0.35, roof(mid) + 0.07, mid], F - B + 0.9, 0.05, tin, [0, 1, -0.105]);
+  // the rail, a pole on two posts with a hook for each animal
+  const r = RAIL;
+  for (const e of [-1, 1]) k.drum([r.x + e * (r.wide / 2 + 0.05), L, r.z], [r.x + e * (r.wide / 2 + 0.05), L + r.tall + 0.1, r.z], 0.05, 8, log);
+  k.drum([r.x - r.wide / 2 - 0.18, L + r.tall + 0.03, r.z], [r.x + r.wide / 2 + 0.18, L + r.tall + 0.03, r.z], 0.045, 8, log);
+  for (let i = -2; i <= 2; i++) k.box(r.x + i * 0.36, L + r.tall - 0.11, r.z, 0.014, 0.12, 0.014, iron);
+  // the skinning table: a thick block on log legs
+  const t = TABLE;
+  for (const i of [-1, 1]) for (const j of [-1, 1]) k.drum([t.x + i * (t.wide / 2 - 0.12), L, t.z + j * (t.deep / 2 - 0.12)], [t.x + i * (t.wide / 2 - 0.12), L + t.tall - 0.1, t.z + j * (t.deep / 2 - 0.12)], 0.06, 8, log);
+  k.box(t.x, L + t.tall - 0.1, t.z, t.wide, 0.1, t.deep, block).box(t.x, L + 0.28, t.z, t.wide - 0.2, 0.04, t.deep - 0.2, gray);
+  // the cooler, open at the top
+  const c = COOLER, chest: Look = { layer: 'green' }, lining: Look = { layer: 'plain', tint: [0.74, 0.75, 0.73], rough: 0.5 }, h = c.tall - 0.24;
+  k.box(c.x, L, c.z, c.wide, h, c.deep, chest).box(c.x, L + h, c.z, c.wide - 0.1, 0.01, c.deep - 0.1, lining);
+  for (const e of [-1, 1]) k.box(c.x + e * (c.wide / 2 - 0.03), L + h, c.z, 0.06, 0.24, c.deep, lining).box(c.x, L + h, c.z + e * (c.deep / 2 - 0.03), c.wide, 0.24, 0.06, lining);
+  k.box(c.x, L + c.tall - 0.32, c.z + c.deep / 2 + 0.01, 0.16, 0.05, 0.03, chrome);
+  // a crate for bones and a tub for fat
+  k.box(-2.45, L, -0.7, 0.62, 0.05, 0.5, pine); for (const e of [-1, 1]) k.box(-2.45 + e * 0.3, L, -0.7, 0.03, 0.36, 0.5, pine).box(-2.45, L, -0.7 + e * 0.24, 0.62, 0.36, 0.03, pine);
+  k.drum([-2.45, L, -0.05], [-2.45, L + 0.05, -0.05], 0.21, 16, iron);
+  // knives and a saw on the back wall, and a lamp over the table
+  k.box(t.x, L + 1.5, B + 0.05, 1.3, 0.07, 0.03, pine);
+  for (let i = 0; i < 4; i++) { const px = t.x - 0.5 + i * 0.17; k.box(px, L + 1.57, B + 0.08, 0.028, 0.12, 0.02, dark).box(px, L + 1.33 - i * 0.02, B + 0.08, 0.034, 0.24 + i * 0.02, 0.006, chrome); }
+  k.box(t.x + 0.42, L + 1.34, B + 0.08, 0.44, 0.07, 0.008, chrome).box(t.x + 0.16, L + 1.32, B + 0.08, 0.09, 0.14, 0.02, gray);
+  const lamp = roof(t.z) - 0.55; k.box(t.x, lamp + 0.18, t.z, 0.015, 0.36, 0.015, dark).drum([t.x, lamp, t.z], [t.x, lamp + 0.18, t.z], 0.2, 14, { layer: 'green' }, 0.05).drum([t.x, lamp - 0.04, t.z], [t.x, lamp + 0.03, t.z], 0.05, 10, { layer: 'plain', tint: [1, 0.93, 0.72], rough: 0.3 });
+  // shed antlers over the sign
+  const top = roof(F) + 0.62;
+  for (const e of [-1, 1]) {
+    const main: [number, number, number][] = [[e * 0.05, top, F + 0.5], [e * 0.3, top + 0.12, F + 0.56], [e * 0.48, top + 0.38, F + 0.62], [e * 0.42, top + 0.66, F + 0.7]];
+    for (let i = 0; i < 3; i++) k.drum(main[i], main[i + 1], 0.03 - i * 0.006, 7, bone, 0.024 - i * 0.007);
+    for (const [i, up] of [[1, 0.26], [2, 0.24]] as const) { const [px, py, pz] = main[i]; k.drum([px, py, pz], [px - e * 0.04, py + up, pz + 0.05], 0.018, 6, bone, 0.004); }
+  }
+  k.box(0, top - 0.06, F + 0.47, 0.2, 0.12, 0.05, log);
+  const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atHuntShed(px, pz), y: y + py, yaw, w, h: hi, style });
+  return [board('HUNTING SHED', 0, roof(F) + 0.24, F + 0.5, 3, 0.5, 'board'), board('HANG HERE', r.x, L + r.tall + 0.13, r.z + 0.07, 0.95, 0.19, 'paint'), board('CUTS', c.x, L + 1.6, B + 0.04, 0.95, 0.24, 'paint')];
+}
+const slate: Look = { layer: 'siding', tint: [0.42, 0.55, 0.64] }, roofing: Look = { layer: 'shingle', tint: [0.7, 0.68, 0.66] }, white: Look = { layer: 'plain', tint: [0.72, 0.72, 0.69], rough: 0.5 }, cork: Look = { layer: 'plain', tint: [0.62, 0.42, 0.24], rough: 0.9 }, rope: Look = { layer: 'plain', tint: [0.42, 0.34, 0.22], rough: 1 };
+/** The fishing shed: blue boards and white trim, open at the front, with a cleaning table and its sink, a white ice chest, rods along the back wall, and floats and a net outside. What lies on the table and in the ice is drawn by fishShedView.ts. */
+function fishing(k: Kit, heightAt: Height): Sign[] {
+  const { x, z, yaw, half: W, back: B, front: F, floor: L, lane, eaves, rise } = FISH_SHED, y = heightAt(x, z), mid = (B + F) / 2, deep = F - B, ground = (px: number, pz: number) => { const p = atFishShed(px, pz); return heightAt(p.x, p.z) - y; };
+  k.at(x, y, z, yaw);
+  // gravel out to the drive, and a floor of boards
+  const G = W + 0.5, lie = (px: number, pz: number): [number, number, number] => [px, ground(px, pz) + 0.03, pz], stones: Look = { layer: 'concrete', tint: [1, 0.96, 0.9], rough: 1 };
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const a = -G + (2 * G * i) / 4, b = a + G / 2, o = F + ((lane - F) * j) / 2, q = o + (lane - F) / 2; k.face([lie(a, q), lie(b, q), lie(b, o), lie(a, o)], stones); }
+  k.box(0, L - 0.5, mid + 0.05, W * 2 + 0.2, 0.46, deep + 0.3, concrete).box(0, L - 0.04, mid + 0.05, W * 2 + 0.24, 0.04, deep + 0.34, gray);
+  // walls, posts and the roof
+  k.box(0, L - 0.2, B, W * 2, eaves + 0.24, 0.1, slate).box(0, L, B + 0.06, W * 2 - 0.1, eaves, 0.02, inside);
+  for (const e of [-1, 1]) {
+    k.box(e * W, L - 0.2, (B - 0.7) / 2, 0.1, eaves + 0.24, -0.7 - B, slate).box(e * (W - 0.06), L, (B - 0.7) / 2, 0.02, eaves, -0.74 - B, inside);
+    k.box(e * W, 0, -0.7, 0.14, eaves + 0.08, 0.14, trim).box(e * W, 0, F, 0.16, eaves + 0.08, 0.16, trim).box(e * (W + 0.01), 0, B - 0.01, 0.14, eaves + 0.08, 0.14, trim);
+    k.box(e * W, eaves - 0.08, mid, 0.14, 0.16, deep, trim).beam([e * W, eaves - 0.62, F], [e * (W - 0.62), eaves - 0.05, F], 0.09, 0.09, trim);
+  }
+  k.box(0, eaves - 0.1, F, W * 2, 0.2, 0.14, trim).gable(0, eaves + 0.08, mid, 2 * W, deep, rise, 0.35, roofing, slate, true);
+  for (const s of [-1, 1]) { const q = mid + s * (deep / 2 - 0.02), e = eaves + 0.08, tri: [number, number, number][] = [[-W, e, q], [W, e, q], [0, e + rise, q]]; k.face(s > 0 ? tri.reverse() : tri, inside); }
+  for (const q of [-2.2, -1.1]) k.box(0, eaves - 0.04, q, 2 * W - 0.1, 0.12, 0.08, frame);
+  // the cleaning table: a steel top with a board on it, a sink at the right end, and a tap
+  const t = CLEAN, top = L + t.tall, metal: Look = { layer: 'plain', tint: [0.5, 0.52, 0.53], rough: 0.42 };
+  for (const i of [-1, 1]) for (const j of [-1, 1]) k.post(t.x + i * (t.wide / 2 - 0.08), L, t.z + j * (t.deep / 2 - 0.08), 0.08, t.tall - (i > 0 ? 0.24 : 0.05), gray); // the sink sits on the right ones
+  k.box(t.x, L + 0.25, t.z, t.wide - 0.16, 0.04, t.deep - 0.16, gray).box(t.x - 0.25, top - 0.05, t.z, t.wide - 0.5, 0.05, t.deep, metal).box(t.x - 0.3, top, t.z + 0.1, 0.85, 0.035, 0.42, block);
+  const sx = t.x + t.wide / 2 - 0.25; k.box(sx, top - 0.24, t.z, 0.5, 0.02, t.deep, metal); for (const e of [-1, 1]) k.box(sx + e * 0.24, top - 0.24, t.z, 0.02, 0.24, t.deep, metal).box(sx, top - 0.24, t.z + e * (t.deep / 2 - 0.01), 0.5, 0.24, 0.02, metal);
+  k.drum([sx, top - 0.02, t.z - 0.36], [sx, top + 0.34, t.z - 0.36], 0.018, 8, chrome).drum([sx, top + 0.34, t.z - 0.37], [sx, top + 0.34, t.z - 0.14], 0.016, 8, chrome).drum([sx, top + 0.35, t.z - 0.15], [sx, top + 0.27, t.z - 0.15], 0.016, 8, chrome).box(sx, top + 0.12, t.z - 0.3, 0.09, 0.02, 0.02, toolRed);
+  k.drum([t.x - 0.5, L + 0.29, t.z], [t.x - 0.5, L + 0.55, t.z], 0.13, 14, iron, 0.16, dark).drum([t.x, L + 0.29, t.z - 0.05], [t.x, L + 0.5, t.z - 0.05], 0.12, 14, white, 0.15, dark); // buckets on the shelf
+  // the ice chest: white, open at the top, its lid leaning on the wall behind
+  const c = ICE, h = c.tall - 0.2; k.box(c.x, L + 0.06, c.z, c.wide, h - 0.06, c.deep, white).box(c.x, L, c.z, c.wide - 0.12, 0.06, c.deep - 0.12, dark);
+  for (const e of [-1, 1]) k.box(c.x + e * (c.wide / 2 - 0.035), L + h, c.z, 0.07, 0.2, c.deep, white).box(c.x, L + h, c.z + e * (c.deep / 2 - 0.035), c.wide, 0.2, 0.07, white);
+  k.box(c.x, L + h, c.z, 0.04, 0.2, c.deep - 0.1, white).box(c.x, L + c.tall - 0.14, c.z + c.deep / 2 + 0.015, c.wide - 0.1, 0.035, 0.02, { layer: 'plain', tint: [0.08, 0.2, 0.36], rough: 0.6 });
+  k.beam([c.x, L + c.tall + 0.02, B + 0.2], [c.x, L + c.tall + 0.72, B + 0.11], c.wide, 0.05, white, [0, 0, 1]);
+  // the rods, standing in a rack on the back wall
+  const r = RODS; k.box(r.x, L, r.z, r.wide, 0.12, r.deep, pine); for (const py of [0.75, 1.6]) k.box(r.x, L + py, B + 0.13, r.wide, 0.07, 0.1, pine);
+  for (let i = 0; i < 5; i++) {
+    const px = r.x + (i - 2) * 0.38, tip = 2.2 - (i % 3) * 0.12, pole: Look = { layer: 'plain', tint: ([[0.16, 0.08, 0.04], [0.05, 0.12, 0.08], [0.3, 0.2, 0.09]] as [number, number, number][])[i % 3], rough: 0.35 }, zAt = (q: number) => r.z + 0.06 - (q / 2.2) * 0.2;
+    k.drum([px, L + 0.12, zAt(0.1)], [px, L + 0.48, zAt(0.46)], 0.017, 8, cork).drum([px, L + 0.46, zAt(0.46)], [px, L + tip, zAt(tip)], 0.009, 6, pole, 0.003);
+    k.drum([px - 0.035, L + 0.44, zAt(0.4) + 0.05], [px + 0.035, L + 0.44, zAt(0.4) + 0.05], 0.042, 12, i % 2 ? dark : chrome).box(px + 0.055, L + 0.4, zAt(0.4) + 0.05, 0.012, 0.09, 0.02, chrome);
+    for (const q of [0.85, 1.2, 1.55, 1.9]) if (q < tip) k.box(px, L + q, zAt(q) + 0.016, 0.014, 0.014, 0.02, chrome);
+  }
+  // outside, on the wall toward the road: a net on two pegs and three floats on their ropes
+  const out = W + 0.09, nz0 = -3, nz1 = -1.75, nTop = 1.95, sag = (q: number) => 0.16 * Math.sin((Math.PI * (q - nz0)) / (nz1 - nz0));
+  for (const e of [-1, 1]) {
+    for (let i = 0; i <= 8; i++) { const q = nz0 + ((nz1 - nz0) * i) / 8, w = nz0 + ((nz1 - nz0) * Math.min(8, i + 3)) / 8, v = nz0 + ((nz1 - nz0) * Math.max(0, i - 3)) / 8; k.beam([e * out, nTop - sag(q), q], [e * out, nTop - 0.75 - sag(w), w], 0.008, 0.008, rope).beam([e * out, nTop - sag(q), q], [e * out, nTop - 0.75 - sag(v), v], 0.008, 0.008, rope); if (i < 8) { const n = nz0 + ((nz1 - nz0) * (i + 1)) / 8; for (const d of [0, 0.75]) k.beam([e * out, nTop - d - sag(q), q], [e * out, nTop - d - sag(n), n], 0.022, 0.022, rope); } }
+    for (const q of [nz0, nz1]) k.drum([e * W, nTop + 0.02, q], [e * (W + 0.16), nTop + 0.05, q], 0.018, 7, gray);
+    for (const [i, q] of [-1.42, -1.2, -0.98].entries()) { const hi = 1.55 - (i % 2) * 0.22; k.drum([e * out, hi, q], [e * out, 1.95, q], 0.006, 5, rope).drum([e * (out + 0.02), hi - 0.3, q], [e * (out + 0.02), hi - 0.13, q], 0.075, 12, i === 1 ? white : toolRed).drum([e * (out + 0.02), hi - 0.13, q], [e * (out + 0.02), hi, q], 0.075, 12, i === 1 ? toolRed : white, 0.03); }
+  }
+  // a lamp over the table, and a wooden fish over the sign
+  k.box(t.x, eaves - 0.42, t.z, 0.015, 0.42, 0.015, dark).drum([t.x, eaves - 0.58, t.z], [t.x, eaves - 0.4, t.z], 0.2, 14, { layer: 'green' }, 0.05).drum([t.x, eaves - 0.62, t.z], [t.x, eaves - 0.55, t.z], 0.05, 10, { layer: 'plain', tint: [1, 0.93, 0.72], rough: 0.3 });
+  const fy = eaves + 0.92, fz = F + 0.03, body = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return [Math.cos(a) * 0.5 - 0.08, fy + Math.sin(a) * (0.17 - 0.05 * Math.cos(a)), 0] as [number, number, number]; }), tail: [number, number, number][] = [[0.34, fy, 0], [0.66, fy - 0.17, 0], [0.58, fy, 0], [0.66, fy + 0.17, 0]], fin: [number, number, number][] = [[-0.2, fy + 0.15, 0], [0.16, fy + 0.13, 0], [0.12, fy + 0.25, 0], [-0.08, fy + 0.27, 0]];
+  for (const part of [body, [tail[0], tail[1], tail[2]], [tail[0], tail[2], tail[3]], fin]) k.face(part.map(([px, py]) => [px, py, fz + 0.03]), trim);
+  k.box(-0.4, fy + 0.02, fz + 0.035, 0.035, 0.035, 0.01, dark).beam([-0.26, fy - 0.1, fz + 0.035], [-0.26, fy + 0.11, fz + 0.035], 0.008, 0.012, dark, [0, 0, 1]);
+  const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atFishShed(px, pz), y: y + py, yaw, w, h: hi, style });
+  return [board('FISHING SHED', 0, eaves + 0.36, F + 0.05, 2.9, 0.46, 'board'), board('ON ICE', c.x, L + 1.95, B + 0.1, 1, 0.24, 'paint')];
+}
+const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing };
 
 /** What lies on top of a crate of each: how wide one is (m), and how many show. */
 const TOPS: Record<Exclude<CropId, 'corn'>, { size: number; n: number }> = { potato: { size: SPUD, n: 12 }, carrot: { size: CARROT, n: 12 }, onion: { size: ONION, n: 12 }, tomato: { size: 0.09, n: 12 }, lettuce: { size: LETTUCE, n: 4 }, strawberry: { size: BERRY * 1.4, n: 24 } };
@@ -175,12 +335,15 @@ function plot(id: BuildId, k: Kit, heightAt: Height): Sign[] {
 }
 
 export type BaseView = { object: Object3D; update(g: Garden): void; ready(on: boolean): void };
-export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): BaseView {
+export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings, 'mesh' | 'model'>, produce: Produce, pickup: Object3D): BaseView {
   const object = new Group(), make = (id: BuildId, draw: (k: Kit) => Sign[], name: string) => { const g = new Group(), kit = new Kit(), signs = draw(kit); g.name = `${name} ${id}`; g.add(mesh(kit, g.name)); if (signs.length) g.add(createSigns(signs)); object.add(g); return g; };
   const all = BUILD_IDS.map((id) => ({ id, up: make(id, (k) => DRAW[id](k, heightAt), 'built'), plot: make(id, (k) => plot(id, k, heightAt), 'plot') }));
   for (const [i, s] of (BUILDS.silos.round ?? []).entries()) all.find((b) => b.id === 'silos')!.up.add(model('silo', s.x, s.z, BUILDS.silos.yaw + i * 1.3));
   const store = all.find((b) => b.id === 'storage')!.up, shed = model('machine-shed', SHED.x, SHED.z, SHED.yaw), one = new Kit(), goods = createGoods(heightAt, (crate(one, 0, 0, 0), mesh(one, 'crate')), produce);
   shed.position.y = Math.min(...BUILDS.storage.corners.map((c) => heightAt(c.x, c.z))); store.add(shed, goods.group);
+  const nose = atGarage(PICKUP.x, PICKUP.out + 1.72), tail = atGarage(PICKUP.x, PICKUP.out - 1.5), spot = atGarage(PICKUP.x, PICKUP.out), rise = heightAt(nose.x, nose.z) - heightAt(tail.x, tail.z); // it stands on its wheels
+  pickup.position.set(spot.x, (heightAt(nose.x, nose.z) + heightAt(tail.x, tail.z)) / 2 + 0.04, spot.z); pickup.rotation.set(-Math.atan2(rise, 3.22), GARAGE.yaw, 0, 'YXZ');
+  all.find((b) => b.id === 'garage')!.up.add(pickup);
   let warming = false;
   object.name = 'home base';
   return {

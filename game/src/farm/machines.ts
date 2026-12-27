@@ -137,7 +137,7 @@ const OVER = P(HOPPER.x, HOPPER.z - BAR - EYE);
 export const haulLegs = (): Leg[] => {
   const [there, back, , , home] = towLegs();
   return [there, back,
-    { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...TURN_IN, P(-181.4, -104), P(-178, -110.5), P(-172.5, -114.5), P(HOPPER.x, -120.5), OVER]), top: 6, stop: 'chute' },
+    { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...TURN_IN, P(-181.9, -106), P(-179.6, -112.5), P(-174.6, -117.4), P(-170.7, -122), P(HOPPER.x, -127), OVER]), top: 6, stop: 'chute' },
     { path: smooth([OVER, P(-170.6, -138), P(-174.2, -141.6), P(-178.4, -139.6), P(-180.6, -133), P(-181.8, -120), P(-182, -106), ...GO_HOME, yard(12, 0), yard(20, 0.2), yard(27, 4), yard(33, LANE), yard(38, LANE + 0.2), yard(BEFORE, LANE)]), top: 6, stop: 'unhitch' },
     home];
 };

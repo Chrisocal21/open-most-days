@@ -230,7 +230,7 @@ export type Held = {
   dip(): void;
   /** Reach out and bring a tomato or an ear back from this place in the world. */
   take(from: Vector3, crop: CropId): void;
-  update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; basket: Goods }): void;
+  update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; basket: Goods; /** How fast the hoe swings: 1 is the usual. */ pace: number }): void;
   /** Where the water comes out, in the world. */
   spout(out: Vector3): Vector3;
   /** The fishing rod: seconds since a cast began, how far it is held up, and how hard the line pulls. */
@@ -348,7 +348,7 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
       object.position.copy(camera.position); object.quaternion.copy(camera.quaternion);
       // put one thing down before the next comes up
       if (s.tool !== shown) { down += dt * 6.5; if (down >= 1) { down = 1; tools[shown].visible = false; shown = s.tool; swingT = SWING; hit = null; tools[shown].visible = true; } } else down = Math.max(0, down - dt * 5);
-      if (swingT < SWING) { const was = swingT; swingT += dt; if (was < LAND && swingT >= LAND) { hit?.(); hit = null; } }
+      if (swingT < SWING) { const was = swingT; swingT += dt * s.pace; if (was < LAND && swingT >= LAND) { hit?.(); hit = null; } }
       dipT = Math.min(1, dipT + dt * 2.8);
       flyT = Math.min(1, flyT + dt * 2.6);
       reach = flyT < 1 ? Math.sin(Math.min(1, flyT * 1.15) * Math.PI) : 0;

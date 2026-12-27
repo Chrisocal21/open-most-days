@@ -3,6 +3,7 @@ import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
 import type { Farmhand } from '../farm/farmhand';
+import { TUNES, TUNE_IDS, tuned } from '../farm/garage';
 import { CROP_NAME, total } from '../farm/garden';
 import type { Gardening } from '../farm/gardening';
 import { CLOTHES, GARMENTS, HUNT_JOBS, SPARE, lacking, make as sew, named, wear, type HuntJob } from '../farm/hunt';
@@ -73,6 +74,9 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(save.need, s.keep ? 'What the farmhand picks and harvests goes here. He keeps the market stocked from it' : 'Turned off. It goes to the market. What is stored stays there'); save.tick.checked = s.keep;
         set(packer.need, garden.hand.jobs.pack ? 'He packs when nothing else needs doing' : 'Turned off. You pack them at the bench'); packer.tick.checked = garden.hand.jobs.pack;
       }
+      const bench = make('div', into); make('h3', bench, '', 'The workbench'); make('p', bench, 'small', 'It is in the garage. Hold at the bench to do the next one. Each lasts for good.');
+      const jobs = TUNE_IDS.map((id) => { const row = make('div', bench, 'line'), words = make('span', row); make('b', words, '', TUNES[id].name); make('small', words, '', `${TUNES[id].about}.`); return { id, cost: make('span', row) }; });
+      function workbench() { bench.hidden = !has(garden, 'garage'); for (const { id, cost } of jobs) set(cost, tuned(garden, id) ? 'Done' : dollars(TUNES[id].price)); }
       function silos() {
         corn.hidden = !has(garden, 'silos');
         if (corn.hidden) return;
@@ -82,7 +86,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(keep.need, s.keep ? 'The harvest goes into the silos. When they are full it goes to the market' : 'Turned off. The harvest goes to the market. What is in the silos stays there'); keep.tick.checked = s.keep;
         set(some, `Sell ${LOT.toLocaleString('en-US')}, ${dollars(offer(garden, LOT))}`); some.hidden = s.corn <= LOT; set(rest, s.corn ? `Sell all of it, ${dollars(offer(garden, s.corn))}` : 'No corn to sell yet'); rest.disabled = !offer(garden, s.corn);
       }
-      function fill() { silos(); storage(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
+      function fill() { silos(); storage(); workbench(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },
@@ -122,7 +126,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       const clothes = GARMENTS.map((g) => ({ g, ...item(into, CLOTHES[g].name, () => { if (hunt.made.includes(g)) wear(hunt, g, !hunt.wear.includes(g)); else sew(hunt, g); did(); }) }));
       make('h3', into, '', 'Furs');
       const furs = KINDS.map((k) => ({ k, ...item(into, cap(`${NATURE[k].fur}s`), () => { sellFur(garden, k); did(); }) }));
-      make('p', into, 'small', 'Dried on the racks by the butcher shop, they sell for twice as much at the market.');
+      make('p', into, 'small', 'Dried on the racks by the butcher shop or the hunting shed, they sell for twice as much at the market.');
       function fill() {
         for (const { k, need, press } of furs) { set(need, `You have ${hunt.furs[k]}`); set(press, `Sell one, $${NATURE[k].price}`); press.disabled = !hunt.furs[k]; }
         for (const { g, need, press } of clothes) {

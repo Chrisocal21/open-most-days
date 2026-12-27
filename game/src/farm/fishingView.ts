@@ -1,5 +1,6 @@
 /** Fishing by hand: where a cast lands, the bobber, the line, the ripples and the fish you hold up. The rules are in fishing.ts. The bobber and the sagging line are from Chris's Least Concern. */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, Line, LineBasicNodeMaterial, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RingGeometry, SphereGeometry, Vector3, type PerspectiveCamera } from 'three/webgpu';
+import { has } from './base';
 import { FAR, FLY, Fishing, NEAR, WATER } from './fishing';
 import type { Gardening, Special } from './gardening';
 import { FOOD, STRINGER, carriedFish, type FishId } from './kitchen';
@@ -45,7 +46,7 @@ export async function createFishing(gardening: Gardening, water: Water): Promise
     if (phase === 'waiting') return { hint: rules.t < 3 ? 'Click when the bobber goes under' : '', ok: false, act: () => { strike = true; } };
     if (phase === 'flying') return { hint: '', ok: false };
     if (saidFor > 0) return { hint: said, ok: false };
-    if (carriedFish(garden.kitchen) >= STRINGER) return { hint: `${STRINGER} fish is all you can carry. Take them to the stand`, ok: false };
+    if (carriedFish(garden.kitchen) >= STRINGER) return { hint: `${STRINGER} fish is all you can carry. Take them to the market${has(garden, 'fishing') ? ' or your fishing shed' : ''}`, ok: false };
     const d = reach(e, a);
     return d === null ? { hint: 'Look out over deeper water', ok: false } : { hint: 'Click to cast', ok: true, act: () => { wantCast = d; } };
   };

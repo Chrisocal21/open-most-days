@@ -14,8 +14,12 @@ export type MealId = 'roastcorn' | 'roastpotato' | 'salad' | 'grilledbluegill' |
 export type HideId = 'deerhide' | 'rabbitfur' | 'boarhide' | 'bearhide' | 'drydeer' | 'dryrabbit' | 'dryboar' | 'drybear';
 /** Smoked and dried at the smokehouse. */
 export type SmokedId = 'jerky' | 'rabbitjerky' | 'smokedroast' | 'bacon' | 'smokedchop' | 'smokedribs' | 'smokedbluegill' | 'smokedpike';
-export type FoodId = FishId | CutId | MealId | HideId | SmokedId;
+/** Cleaned at the fishing shed, by the tray. */
+export type FilletId = 'bluegillfillet' | 'pikefillet';
+export type FoodId = FishId | FilletId | CutId | MealId | HideId | SmokedId;
 export const FISH: FishId[] = ['bluegill', 'pike'];
+/** What each fish is cleaned into. The rules are in fishShed.ts. */
+export const FILLETS: Record<FishId, FilletId> = { bluegill: 'bluegillfillet', pike: 'pikefillet' }, FILLET_IDS: FilletId[] = Object.values(FILLETS);
 export const CUT_IDS: CutId[] = ['backstrap', 'belly', 'chop', 'roast', 'ribs', 'rabbit', 'meat', 'ground'];
 export const MEALS: MealId[] = ['roastcorn', 'roastpotato', 'salad', 'grilledbluegill', 'grilledpike', 'steak', 'ribplate', 'burger', 'stew'];
 export const RAW: Record<Kind, HideId> = { deer: 'deerhide', rabbit: 'rabbitfur', boar: 'boarhide', bear: 'bearhide' }, DRIED: Record<Kind, HideId> = { deer: 'drydeer', rabbit: 'dryrabbit', boar: 'dryboar', bear: 'drybear' };
@@ -24,10 +28,11 @@ export const HIDE_IDS: HideId[] = [...Object.values(RAW), ...Object.values(DRIED
 export const SMOKES = { meat: 'jerky', rabbit: 'rabbitjerky', roast: 'smokedroast', belly: 'bacon', chop: 'smokedchop', ribs: 'smokedribs', bluegill: 'smokedbluegill', pike: 'smokedpike' } as const satisfies Partial<Record<FishId | CutId, SmokedId>>;
 export type Smokable = keyof typeof SMOKES;
 export const SMOKABLE = Object.keys(SMOKES) as Smokable[], SMOKED: SmokedId[] = Object.values(SMOKES);
-export const FOOD_IDS: FoodId[] = [...FISH, ...CUT_IDS, ...MEALS, ...HIDE_IDS, ...SMOKED];
+export const FOOD_IDS: FoodId[] = [...FISH, ...FILLET_IDS, ...CUT_IDS, ...MEALS, ...HIDE_IDS, ...SMOKED];
 /** What to call one of them, and several; and dollars each. */
 export const FOOD: Record<FoodId, { name: [string, string]; price: number }> = {
   bluegill: { name: ['bluegill', 'bluegill'], price: 4 }, pike: { name: ['pike', 'pike'], price: 12 },
+  bluegillfillet: { name: ['tray of bluegill fillets', 'trays of bluegill fillets'], price: 6 }, pikefillet: { name: ['tray of pike fillets', 'trays of pike fillets'], price: 18 },
   roastcorn: { name: ['roast corn', 'roast corn'], price: 4 }, roastpotato: { name: ['roast potato', 'roast potatoes'], price: 2 }, salad: { name: ['salad', 'salads'], price: 12 },
   grilledbluegill: { name: ['grilled bluegill', 'grilled bluegill'], price: 8 }, grilledpike: { name: ['grilled pike', 'grilled pike'], price: 24 },
   backstrap: { name: ['backstrap', 'backstrap'], price: 12 }, belly: { name: ['pork belly', 'pork belly'], price: 10 }, chop: { name: ['chop', 'chops'], price: 9 }, roast: { name: ['roast', 'roasts'], price: 8 },

@@ -1,6 +1,6 @@
 # Project tracker
 
-**Updated:** Dec 27, 2026. Where the game is, what is next, and what is for later. Every single task is in [docs/TASKS.md](docs/TASKS.md).
+**Updated:** Dec 27, 2026. Where the game is, what is next, and what is for later. Every single task is in [docs/TASKS.md](docs/TASKS.md). Coming back after a break? Open [START_HERE.md](START_HERE.md).
 
 ## How far along
 
@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 45 | 30% |
-| Still to do | 104 | 69% |
+| Built or partly built, waiting for you to look | 48 | 32% |
+| Still to do | 101 | 67% |
 | **All** | **150** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
@@ -44,14 +44,17 @@ Say yes to one and its tasks get ticked.
 | 17 | **The machinery cover:** the first home base building, built from a sign for $500 | 18.1 |
 | 18 | **The grain silos:** keep corn and sell it to a grain buyer when the price is good, $1,500 | 18.2 |
 | 19 | **The farm storage:** keep vegetables and berries, and pack crates that a store in town buys, $1,000 | 18.3 |
+| 20 | **The garage:** your old pickup, and a workbench that makes your hoe, watering can and knife work faster, $750 | 18.4 |
+| 21 | **The hunting shed:** hang, skin and cut animals by the woods, with six more hooks to dry hides, $600 | 18.5 |
+| 22 | **The fishing shed:** clean fish into fillets that sell for more, and keep up to 60 on ice, $450 | 18.6 |
 
 ## Next, in Chris's order
 
-One at a time. Stop after each so he can look. The plan is in [the home base](docs/HOME_BASE.md). Free parts only.
+One at a time. Stop after each so he can look. The plan is in [the home base](docs/HOME_BASE.md). Free parts first. What ChatGPT makes along the way is in [its guide](docs/CHATGPT_GUIDE.md).
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2) and the farm storage (18.3) are built, waiting for a look. Next up: 18.4, the garage |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5) and the fishing shed (18.6) are built, waiting for a look. Next up: 18.7, the hydroponic house |
 | 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
@@ -95,7 +98,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
-| Now | 18. The home base | `▒▒░░░░░░░░` | 0 | 2 | 7 | 22% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒░░░` | 0 | 6 | 3 | 67% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
@@ -115,7 +118,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 
 - [ ] Build the fishing worker the way it was planned?
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who is the fishing worker?
-- [ ] Which vehicle, and where did it come from?
+- [ ] Where did `chicken.glb` come from? If you made it with Meshy, the coop needs no new model.
 - [ ] Tasks 0.3 to 0.6 are about copying Least Concern and taking the survival parts out. The game was built fresh, borrowing small pieces instead. Drop them, or keep them?
 - [ ] Speed on the laptop: tasks 0.2 and 0.11 still need numbers from Chris
 

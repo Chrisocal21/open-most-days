@@ -7,7 +7,8 @@ import type { Pt } from '../land/valley/types';
 import { WAY } from './farmhand';
 import type { Garden } from './garden';
 import { HUNT_JOBS, deliver, heft } from './hunt';
-import { RAIL, SHOP } from './stand';
+import { RAIL } from './cutPlace';
+import { SHOP } from './stand';
 import type { Area, Routes } from './route';
 
 

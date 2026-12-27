@@ -49,7 +49,7 @@ function carcass(): BufferGeometry {
 /** One hide's color over the leather picture, raw and dried. */
 export const FUR: Record<Kind, [number, number, number]> = { deer: [1.5, 1.3, 1.05], rabbit: [2.1, 2.15, 2.2], boar: [0.62, 0.62, 0.62], bear: [0.5, 0.39, 0.3] };
 export type Look = { geometry: BufferGeometry; material: MeshStandardNodeMaterial };
-export type Meats = Record<'backstrap' | 'meat' | 'ground' | 'ribs' | 'belly' | 'rabbit' | 'ribplate' | 'burger' | 'stew' | 'jerky' | 'parcel' | 'bag' | 'bones' | 'side', Look> & { pelt: BufferGeometry; folded: BufferGeometry; fur(k: Kind, dry: boolean): MeshStandardNodeMaterial };
+export type Meats = Record<'backstrap' | 'meat' | 'ground' | 'ribs' | 'belly' | 'rabbit' | 'ribplate' | 'burger' | 'stew' | 'jerky' | 'parcel' | 'bag' | 'bones' | 'side' | 'bluegillfillet' | 'pikefillet', Look> & { pelt: BufferGeometry; folded: BufferGeometry; fur(k: Kind, dry: boolean): MeshStandardNodeMaterial };
 
 export async function loadMeats(): Promise<Meats> {
   const load = async (f: string) => { const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/${f}.glb`); scene.updateMatrixWorld(true); const m = scene.getObjectByProperty('isMesh', true) as Mesh; return { geometry: m.geometry.clone().applyMatrix4(m.matrixWorld).center(), map: (m.material as MeshStandardMaterial).map }; };
@@ -58,6 +58,13 @@ export async function loadMeats(): Promise<Meats> {
   const wet = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.42 }), dull = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 }), pic = (map: Texture | null, roughness: number) => new MeshStandardNodeMaterial({ map, roughness });
   const look = (all: BufferGeometry[], material = wet): Look => ({ geometry: together(all), material });
   const tray = (w: number, d: number) => dyed(box(w, 0.014, d, 0, 0.007, 0), FOAM);
+  /** Two fillets side by side on a tray, thick at the head end and thin at the tail, with the dark line down the middle. */
+  const fillets = (w: number, d: number, half: number, across: number) => [tray(w, d), ...[-1, 1].flatMap((e) => {
+    const g = new SphereGeometry(1, 18, 10), p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = 0.72 - 0.28 * x; p.setXYZ(i, x * half, 0.02 + p.getY(i) * 0.015 * k, p.getZ(i) * across * k * 1.25 + e * d * 0.235); }
+    g.computeVertexNormals();
+    return [dyed(g, 0xdb9d86, 0xecc9b6, 0.4), dyed(box(half * 1.1, 0.002, 0.003, -half * 0.1, 0.0305, e * d * 0.235), 0xc48a76)];
+  })];
   const rack = (meat: number, y: number) => [dyed(lumpy(new BoxGeometry(0.26, 0.026, 0.15, 6, 1, 3).translate(0, y, 0), 0.05), meat, FAT, 0.16), ...Array.from({ length: 7 }, (_, i) => dyed(new CylinderGeometry(0.0085, 0.0085, 0.185, 6).rotateX(Math.PI / 2).translate(-0.108 + i * 0.036, y + 0.012, 0.004), BONE))];
   const parcel = () => [dyed(lumpy(new BoxGeometry(0.2, 0.075, 0.13, 3, 2, 3).translate(0, 0.04, 0), 0.06), 0xe4d8c0), dyed(box(0.206, 0.082, 0.004, 0, 0.041, 0), 0x9a6b3c), dyed(box(0.004, 0.082, 0.136, 0, 0.041, 0), 0x9a6b3c)];
   return {
@@ -71,6 +78,7 @@ export async function loadMeats(): Promise<Meats> {
     ribplate: look([dyed(new CylinderGeometry(0.115, 0.08, 0.014, 18).translate(0, 0.007, 0), 0xcfc8b8), ...rack(0x5a2614, 0.03).map((g) => g.scale(0.68, 1, 0.75))]),
     burger: look([dyed(new CylinderGeometry(0.056, 0.05, 0.022, 14).translate(0, 0.011, 0), 0xb97a3d), dyed(lumpy(new CylinderGeometry(0.066, 0.066, 0.006, 11).translate(0, 0.025, 0), 0.2), 0x6f9a3a), dyed(lumpy(new CylinderGeometry(0.06, 0.06, 0.02, 14).translate(0, 0.038, 0), 0.06), 0x4a2617), dyed(new SphereGeometry(0.058, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.68, 1).translate(0, 0.048, 0), 0xb06c30, 0xf0dcae, 0.07)], dull),
     side: look([carcass()]),
+    bluegillfillet: look(fillets(0.21, 0.145, 0.088, 0.036)), pikefillet: look(fillets(0.31, 0.155, 0.135, 0.038)),
     bag: { geometry: bag(), material: new MeshStandardNodeMaterial({ color: 0xd8ceb8, roughness: 0.95, side: DoubleSide }) },
     stew: { geometry: stew.geometry, material: pic(stew.map, 0.45) }, bones: { geometry: bones.geometry, material: pic(bones.map, 0.85) },
     jerky: { geometry: jerky.geometry, material: pic(jerky.map, 0.6) },

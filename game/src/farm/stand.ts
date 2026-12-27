@@ -1,4 +1,5 @@
 /** The roadside market's selling rules: goods sell one at a time by themselves, with the cash in the box until somebody takes it. What it sells and where each thing goes is in market.ts. */
+import type { CutPlace } from './cutPlace';
 import { CROP_IDS, none, type CropId, type Goods } from './garden';
 import type { ProductId } from './market';
 
@@ -17,8 +18,10 @@ export const KITCHEN = { x: STAND.x + HALF + 2.1, z: STAND.z }, GRILL = -0.75, B
 export const POT = 2.35;
 /** The butcher shop, past the kitchen: the middle of its front, half its width, and how far back its wall is (m). */
 export const SHOP = { x: -152.4, z: STAND.z }, SHOP_HALF = 3, SHOP_BACK = -3.6;
-/** In the shop, from the middle of its front: the cutting table, the rail animals hang from, the cooler of finished cuts, and the two hide racks outside. */
-export const TABLE = { x: 0.35, z: -1.5, wide: 1.9, deep: 0.85, tall: 0.92 }, RAIL = { x: -1.95, z: -2.75, wide: 1.7, tall: 2.15 }, COOLER = { x: 2.25, z: -2.6, wide: 1.2, deep: 0.8, tall: 0.95 }, RACKS = [{ x: 4.7, z: -1.6 }, { x: 7.05, z: -1.6 }];
+/** The two hide racks outside it. What stands inside is in cutPlace.ts. */
+export const RACKS = [{ x: 4.7, z: -1.6 }, { x: 7.05, z: -1.6 }];
+
+export const BUTCHERS: CutPlace = { ...SHOP, yaw: 0, floor: FLOOR, racks: RACKS };
 
 /** The smokehouse, past the hide racks and the power pole: the middle of its front. */
 export const SMOKE = { x: -137.6, z: STAND.z };

@@ -15,7 +15,7 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Land can be bought, and different farms do different things
 - Light pressure. Nothing is lost for good.
 - Realistic and worn, like his own Meshy work
-- No new Meshy tokens on this game for now
+- Meshy only for the must-haves, on the short list in [CHATGPT_GUIDE.md](CHATGPT_GUIDE.md) (Dec 27). Before that, no new Meshy at all.
 - Built from his own games, plus free repos and models
 - **Free for all time**
 - Built on the PC in VS Code
@@ -38,6 +38,7 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: You start farming and hunting by hand and work up to owning machines. A farm supply store and a car dealer sell them. Workers buy their own vehicles with the money they earn, without you doing anything.
 - Dec 27, 2026: The home base comes first: a place at Home for each part of the business, the chicken coop included. Then crew fields, then hunting with a truck, then fishing and other activities. For now, just being able to do it and sell it. Buying land and deeper mechanics come later. This replaces the order above.
 - Dec 27, 2026: Free parts whenever possible: free repos, free models, free everything.
+- Dec 27, 2026: Get the whole game working first. Finer detail and more features come after that.
 
 ## Decided by the Forge
 
@@ -62,7 +63,7 @@ Chris can change any of these.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who the fishing worker is
-- [ ] Which vehicle, and where did it come from?
+- [ ] Where did `chicken.glb` come from? If Chris made it with Meshy, the coop needs no new model.
 
 ## Tests that decide things
 

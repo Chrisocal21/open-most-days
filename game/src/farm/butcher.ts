@@ -1,4 +1,4 @@
-/** The butcher shop's rules, with nothing about how it looks: whole animals in, cuts, hides, bones and fat out, and hides hung up to dry. */
+/** The butcher shop's rules, with nothing about how it looks (the hunting shed works by them too, in huntShed.ts): whole animals in, cuts, hides, bones and fat out, and hides hung up to dry. */
 import { KINDS, type Kind } from '../animals/kinds';
 import type { Garden } from './garden';
 import { SPARE, type Furs } from './hunt';
@@ -29,11 +29,11 @@ export const newButcher = (): ButcherShop => ({ ...newShop(KINDS, PARTS), rack: 
 
 export const isDry = (h: Hung) => !!h && h.done >= DRYING - 1e-9;
 /** Hang the animals you carried in. Returns how many. */
-export function drop(g: Garden, from: Furs): number { let n = 0; for (const k of KINDS) { n += from[k]; g.butcher.in[k] += from[k]; from[k] = 0; } return n; }
+export function drop(g: Garden, from: Furs, s: ButcherShop = g.butcher): number { let n = 0; for (const k of KINDS) { n += from[k]; s.in[k] += from[k]; from[k] = 0; } return n; }
 /** Cut for a while. Returns what came away. */
-export function cutUp(g: Garden, steps: number): { came: { part: Part; kind: Kind }[]; left: number } {
+export function cutUp(g: Garden, steps: number, s: ButcherShop = g.butcher): { came: { part: Part; kind: Kind }[]; left: number } {
   const came: { part: Part; kind: Kind }[] = [];
-  const left = work(BUTCHERY, g.butcher, steps, (part, kind) => { came.push({ part, kind }); if (part === 'hide') { g.butcher.out.hide--; g.hunt.furs[kind]++; } });
+  const left = work(BUTCHERY, s, steps, (part, kind) => { came.push({ part, kind }); if (part === 'hide') { s.out.hide--; g.hunt.furs[kind]++; } });
   return { came, left };
 }
 /** What comes off next, and how many steps there are in all. */
@@ -41,18 +41,18 @@ export const nextPart = (s: ButcherShop): { part: Part; step: number; of: number
 export const cutsReady = (s: ButcherShop) => CUT_IDS.reduce((n, c) => n + s.out[c], 0);
 
 /** Hang one hide up to dry, whichever you have most of, leaving `keep` of each. */
-export function hang(g: Garden, keep = 0): Kind | null {
-  const { rack } = g.butcher, { furs } = g.hunt, i = rack.indexOf(null), k = [...KINDS].sort((a, b) => furs[b] - furs[a])[0];
+export function hang(g: Garden, keep = 0, s: ButcherShop = g.butcher): Kind | null {
+  const { rack } = s, { furs } = g.hunt, i = rack.indexOf(null), k = [...KINDS].sort((a, b) => furs[b] - furs[a])[0];
   if (i < 0 || furs[k] <= keep) return null;
   furs[k]--; rack[i] = { kind: k, done: 0 };
   return k;
 }
 /** Take down every hide that is dry. */
-export function takeDown(g: Garden, into: (k: Kind) => void): number {
-  const { rack } = g.butcher;
+export function takeDown(g: Garden, into: (k: Kind) => void, s: ButcherShop = g.butcher): number {
+  const { rack } = s;
   let n = 0;
   rack.forEach((h, i) => { if (h && isDry(h)) { rack[i] = null; into(h.kind); n++; } });
-  g.butcher.cured += n;
+  s.cured += n;
   return n;
 }
 

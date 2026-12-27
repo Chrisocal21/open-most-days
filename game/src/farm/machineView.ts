@@ -1,5 +1,5 @@
 /**
- * Draws the harvester, the grain truck, the grain trailer and the grate they pour into. No rules in here.
+ * Draws the harvester, the grain truck, the grain trailer, your old pickup and the grate they pour into. No rules in here.
  * The models are ours, from vehicles/improved: built in code, then improved by Codex. Credits are in CREDITS.md.
  */
 import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardNodeMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Camera, type MeshStandardMaterial, type Texture } from 'three/webgpu';
@@ -16,7 +16,7 @@ const SEEN = 450, SHADOW = 110;
 const X = new Vector3(1, 0, 0);
 
 /** A vehicle from the kit. Everything in one part is joined into one mesh, or two if some of it has no picture, so it is cheap to draw. */
-async function loadVehicle(loader: GLTFLoader, file: string) {
+async function loadVehicle(loader: GLTFLoader, file: string, paint?: Color) {
   const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/machines/${file}.glb`), meshes: Mesh[] = [], parts = new Map<string, Object3D>();
   let map: Texture | null = null;
   scene.traverse((o) => { if ((o as Mesh).isMesh) { meshes.push(o as Mesh); map ??= ((o as Mesh).material as MeshStandardMaterial).map; } else if (o.name) parts.set(o.name, o); });
@@ -24,8 +24,8 @@ async function loadVehicle(loader: GLTFLoader, file: string) {
   const skin = new MeshStandardNodeMaterial({ map, vertexColors: true, roughness: 0.68, metalness: 0.05 }), plain = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.6, metalness: 0 });
   const joined = new Map<Object3D, { skin: BufferGeometry[]; plain: BufferGeometry[] }>();
   for (const m of meshes) {
-    const old = m.material as MeshStandardMaterial, from = m.geometry, color = from.getAttribute('color'), n = from.getAttribute('position').count, rgb = new Float32Array(n * 3), home = m.parent === scene.children[0] ? m : m.parent!; // a part of one material is a mesh itself
-    for (let i = 0; i < n; i++) { rgb[i * 3] = (color ? color.getX(i) : 1) * old.color.r; rgb[i * 3 + 1] = (color ? color.getY(i) : 1) * old.color.g; rgb[i * 3 + 2] = (color ? color.getZ(i) : 1) * old.color.b; }
+    const old = m.material as MeshStandardMaterial, from = m.geometry, color = from.getAttribute('color'), n = from.getAttribute('position').count, rgb = new Float32Array(n * 3), tint = paint && old.name === 'paint' ? paint : old.color, home = m.parent === scene.children[0] ? m : m.parent!; // a part of one material is a mesh itself
+    for (let i = 0; i < n; i++) { rgb[i * 3] = (color ? color.getX(i) : 1) * tint.r; rgb[i * 3 + 1] = (color ? color.getY(i) : 1) * tint.g; rgb[i * 3 + 2] = (color ? color.getZ(i) : 1) * tint.b; }
     from.setAttribute('color', new BufferAttribute(rgb, 3));
     if (!joined.has(home)) joined.set(home, { skin: [], plain: [] });
     joined.get(home)![old.map ? 'skin' : 'plain'].push(from);
@@ -36,7 +36,7 @@ async function loadVehicle(loader: GLTFLoader, file: string) {
     for (const [list, material] of [[all.skin, skin], [all.plain, plain]] as const) if (list.length) { const m = new Mesh(mergeGeometries(list), material); m.castShadow = m.receiveShadow = true; ((home as Mesh).isMesh ? into : home).add(m); }
   }
   const part = (n: string) => { const o = parts.get(n); if (!o) throw new Error(`${file}.glb has no ${n}`); return o; };
-  const heap = part('load_grain'), pile = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+  const heap = parts.get('load_grain') ?? new Object3D(), pile = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
   let top = heap.position.y;
   heap.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).material = pile; });
   const wheels = [...parts].filter(([n]) => n.startsWith('wheel_')).map(([n, o]) => ({ o, rest: o.quaternion.clone(), way: n.endsWith('right') ? -1 : 1, r: o.position.y }));
@@ -62,6 +62,13 @@ async function loadVehicle(loader: GLTFLoader, file: string) {
       if (casts !== object.userData.casts) { object.userData.casts = casts; object.traverse((o) => { if ((o as Mesh).isMesh) o.castShadow = casts; }); }
     },
   };
+}
+
+/** Your own old pickup: the hunter's shape with its front rack, in sun-faded yellow, without the hunter's cooler and box. */
+export async function loadPickup(): Promise<Object3D> {
+  const v = await loadVehicle(new GLTFLoader(), 'pickup', new Color(0.46, 0.27, 0.06));
+  for (const n of ['cooler', 'supply_box']) v.part(n).removeFromParent();
+  return v.object;
 }
 
 /** Steel bars over a dark pit, flat enough to drive over. */

@@ -4,6 +4,8 @@
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
 import type { BuildId } from './base';
+import { newShed, passShed, shedBusy, type HuntShed } from './huntShed';
+import { newFishShed, type FishShed } from './fishShed';
 import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
 import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
@@ -12,6 +14,7 @@ import { newHand, type Hand } from './needs';
 import { FIELD_BEDS, FLOW, sprinkle, stripOf } from './field';
 import { hookups, selfPick, type Barrel } from './planters';
 import { newSilos, type Silos } from './silos';
+import type { TuneId } from './garage';
 import { newStorage, passStorage, type Storage } from './storage';
 import { newClerk, newStand, pace, sell, type Clerk, type Stand } from './stand';
 
@@ -72,9 +75,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [] });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -124,6 +127,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
   g.hours += hours;
   sell(g.stand, hours * pace(g));
   passButcher(g, hours);
+  passShed(g, hours);
   passSmoke(g, hours);
   passStorage(g, hours);
   cook(g, hours);
@@ -140,7 +144,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
 export function away(g: Garden, hours: number): void {
   const sales = (h: number) => { sell(g.stand, h * pace(g)); sellFood(g.kitchen, g.stand, h * pace(g)); };
   if (hours > 0) passStorage(g, hours);
-  for (let i = 0; i < 20_000 && hours > 0 && (busy(g) || smokeBusy(g)); i++) { const h = Math.min(hours, 0.1); passButcher(g, h); passSmoke(g, h); sales(h); hours -= h; }
+  for (let i = 0; i < 20_000 && hours > 0 && (busy(g) || shedBusy(g) || smokeBusy(g)); i++) { const h = Math.min(hours, 0.1); passButcher(g, h); passShed(g, h); passSmoke(g, h); sales(h); hours -= h; }
   if (hours > 0) sales(hours);
 }
 

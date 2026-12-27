@@ -10,6 +10,7 @@ It is built from Chris's own games and from free, openly licensed parts, joined 
 
 ## Read before you start
 
+0. **`START_HERE.md`:** where the last session stopped, and what is not committed yet.
 1. **`TRACKER.md`:** what is next. Then find that task in **`docs/TASKS.md`**. Do only that one.
 2. **`docs/BUILD_NOTES.md`:** speed limits and traps. Read it before touching the land, the buildings, saving or the train.
 3. **`docs/HANDOFF.md`:** how the code you are about to touch works.
@@ -49,7 +50,7 @@ If two things disagree: Chris wins, then the live code, then this file, then `TR
 |---|---|
 | Starting point | A copy of the `game` folder from Least Concern |
 | Language | TypeScript, strict |
-| Build tool | Vite with pnpm, **port 3001** |
+| Build tool | Vite with pnpm, port 3001 is the default. Chris plays on **port 3003**, and the save is tied to it: `npx vite --port 3003 --strictPort` |
 | 3D | Three.js, **pinned to 0.186.1** |
 | Renderer | `WebGPURenderer` from `three/webgpu`. One renderer only. |
 | Physics | Rapier, the version Least Concern uses |
@@ -79,16 +80,18 @@ Do not upgrade, add or swap a library without asking Chris.
 4. **This repo is public. Only clean files go in.** A model or texture with no written source stays out, even if it came from another game of ours.
 5. **No license means no.** A public repo is not permission.
 6. No real brands, logos, railroads or car makes
-7. **Do not spend Meshy tokens on this game.** Models Chris already made are fine.
+7. **Meshy only for the must-haves** on the short list in `docs/CHATGPT_GUIDE.md`, and only Chris spends the credits. Everything else is free parts or our own shapes. Models Chris already made are fine. Changed by Chris, Dec 27.
 
 ## A task is done when
 
 - [ ] Type check, tests and build pass
-- [ ] It runs on port 3001 with no errors in the browser console
+- [ ] It runs on port 3003 with no errors in the browser console
 - [ ] Chris has seen it and said yes
 - [ ] The task is ticked in `docs/TASKS.md`, `node tools/tracker.mjs` has been run to update the numbers in `TRACKER.md`, and there is a note in `docs/HANDOFF.md`
 
 ## End of a session
+
+Bring `START_HERE.md` up to date: what is not committed, what is next, and anything left loose.
 
 Give Chris a short summary he can paste into his planning chat: done, broken, fps on the laptop, next task, one question if there is one.
 

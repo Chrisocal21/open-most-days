@@ -3,6 +3,7 @@ import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
 import { BASKET, BOXED, CROP_NAME, noRoom, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
+import { pace } from './garage';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
 import { onTrack } from './machines';
 import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
@@ -172,14 +173,14 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       fresh = false;
       const pour = !!walking && !other && tool === 'can' && pressed;
       held.object.visible = !!walking;
-      held.update(dt, camera, { tool, pour, moving: walking?.speed ?? 0, basket: garden.basket });
+      held.update(dt, camera, { tool, pour, moving: walking?.speed ?? 0, basket: garden.basket, pace: pace(garden, 'hoe') });
       const flow = pour ? held.tipped : 0;
       sounds.water(flow > 0.5 ? 0.8 : 0);
       if (flow > 0.6) {
         held.spout(spout);
         const to = at ?? ground.copy(eye).addScaledVector(ahead, 1.6).setY(valley.heightAt(eye.x, eye.z));
         for (drops += dt * 110; drops >= 1; drops--) view.drop(spout, to);
-        if (bed && water(garden, bed.x, bed.z, dt)) changed();
+        if (bed && water(garden, bed.x, bed.z, dt * pace(garden, 'can'))) changed();
       }
       view.update(dt, camera);
       unsaved += dt;

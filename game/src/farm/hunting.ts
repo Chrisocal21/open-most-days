@@ -3,6 +3,8 @@ import { Group, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Animal, Herds } from '../animals/herds';
 import { BEAR } from '../animals/bears';
 import { NATURE } from '../animals/kinds';
+import { has } from './base';
+import { pace } from './garage';
 import type { Gardening, Special } from './gardening';
 import { GAME_BAG, heft, named, shoulder, worn } from './hunt';
 import { FLIGHT, GROUND, Hunter } from './hunter';
@@ -41,14 +43,14 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
     for (const a of herds.animals) if (a.state === 'dead' && !a.taken) { const dx = a.x - e.x, dz = a.z - e.z, d = Math.hypot(dx, dz); if (d < least && (d < 0.8 || (dx * ahead.x + dz * ahead.z) / d > 0.2)) { least = d; body = a; } }
     if (body && draw <= 0) {
       const a = body, n = NATURE[a.kind], { hunt } = garden;
-      if (heft(hunt.game) + n.meat > GAME_BAG) return { hint: `You are carrying ${named(hunt.game)}. Take them to the butcher shop first`, ok: false };
+      if (heft(hunt.game) + n.meat > GAME_BAG) return { hint: `You are carrying ${named(hunt.game)}. Hang them up first, at the butcher shop${has(garden, 'hunting') ? ' or your hunting shed' : ''}`, ok: false };
       return { hint: cutting === a && cut > 0 ? `Dressing it, ${Math.round((cut / SKIN[a.kind]) * 100)}%` : `Hold to dress the ${n.name} and pick it up`, ok: true, hold: true, act: () => {
         busy = true;
         if (cutting !== a) { cutting = a; cut = 0; }
-        if ((cut += dt) < SKIN[a.kind]) return;
+        if ((cut += dt * pace(garden, 'knife')) < SKIN[a.kind]) return;
         cutting = null; cut = 0; a.taken = true;
         shoulder(hunt, a.kind);
-        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to the butcher shop, past the grill`); sounds.play('pick', 1); gardening.changed();
+        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to ${has(garden, 'hunting') ? 'your hunting shed, or ' : ''}the butcher shop, past the grill`); sounds.play('pick', 1); gardening.changed();
       } };
     }
     if (saidFor > 0 && draw <= 0) return { hint: said, ok: false };
