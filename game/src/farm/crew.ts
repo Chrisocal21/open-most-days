@@ -1,10 +1,12 @@
 /** The farmhand, the tractor, the kitchen, the market, the store worker, the market's menu and the phone, joined to the garden and the page. */
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
+import type { Buildings } from '../world/buildings';
 import { pushOutOf } from '../world/farmyard';
 import { createCrewView, type CrewView } from './crewView';
 import { CLERK_NAME, POST, ROUND, carrying, handOver, hello, lookingAtClerk, thanks } from './clerk';
 import { createPersonView } from './clerkView';
+import { createHomeBase } from './building';
 import { createButchering } from './butchering';
 import { createSmoking } from './smoking';
 import { Farmhand } from './farmhand';
@@ -35,13 +37,14 @@ export type Crew = {
   push(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 
-export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky'] }): Promise<Crew> {
+export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; mesh: Buildings['mesh'] }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt)]);
-  view.object.add(kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
+  const base = createHomeBase(gardening, valley, ui.mesh);
+  view.object.add(base.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
-  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); };
+  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   let snip = 0;
   const hand = new Farmhand(garden, (d) => {
@@ -87,7 +90,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     return { hint: on.length ? `Cooking, ${Math.max(1, Math.round((Math.min(...on.map((s) => s.done)) / COOK) * 100))}% done` : c === 'fish' ? 'Fish, backstrap, ribs and ground meat go here' : `No ${what} in your basket or at the stand`, ok: false };
   };
   gardening.special = (e, ahead, dt) => {
-    const atShop = smokehouse.special(e, ahead, dt) ?? butchery.special(e, ahead, dt);
+    const atShop = base.special(e, ahead, dt) ?? smokehouse.special(e, ahead, dt) ?? butchery.special(e, ahead, dt);
     if (atShop) return atShop;
     if (Math.abs(e.x - STAND.x - 1) > HALF + 7 || Math.abs(e.z - STAND.z) > 5) return null;
     /** How far the crosshair passes from a point. */
@@ -129,7 +132,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },
-    push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? solid(x, z, r),
+    push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r) ?? solid(x, z, r),
     update(dt, camera) {
       eye.copy(camera.position);
       const now = Date.now();
@@ -146,6 +149,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       else if (off < 4.2 && !met && garden.clerk.works && dt > 0) { met = true; say(hello(garden, clock(), chat++)); }
       clerk.update(dt, garden.clerk.works, talks > 0, camera);
       kitchen.update(dt, garden.kitchen, cuts, camera);
+      base.update();
       butchery.update(dt, camera);
       smokehouse.update(dt, camera);
       if (hand.pouring && dt > 0 && near(hand.x, hand.z) > 0) {

@@ -23,7 +23,7 @@ Prices are small to start and get set when each one is built. Placing pieces you
 
 | Task | Building | Where | What you can do there | Free part |
 |---|---|---|---|---|
-| 18.1 | **Machinery cover:** a tall open-sided roof | Over the harvester, truck and trailer, south of the field | Park the big machines out of the rain. This one also builds the signs and the buying. | Our own code, with the metal and wood textures we have |
+| 18.1 | **Machinery cover:** a tall open-sided roof | Over the harvester, truck and trailer, along the south side of the farm lane and lined up with it | Park the big machines out of the rain. This one also builds the signs and the buying. | Our own code, with the metal and wood textures we have |
 | 18.2 | **Grain silos** | Beside the cover | Store corn. Pick on the phone: sell it now, or keep it and sell when you like | The silo already in the game (Apache 2.0) |
 | 18.3 | **Farm storage** and a packing bench | By the red barn | Store potatoes, carrots, onions and the rest. Crate them to sell | The machine shed already in the game (Apache 2.0) |
 | 18.4 | **Garage** and a workbench | By the driveway | Park your pickup. It comes with an old one you can drive (9.15) | Our own code, or the machine shed again |

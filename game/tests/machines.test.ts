@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Farmhand, HOME, walkTo } from '../src/farm/farmhand';
 import { CROP_IDS, dig, newGarden, none, pass, plant, total, type CropId, type Garden } from '../src/farm/garden';
 import { FIELD_BEDS, HEADS, STRIPS, stripBeds, stripOf } from '../src/farm/field';
-import { EYE, GAP, HARVESTER, HOLDS, PARK, TRAILER, TRUCK, cutLegs, onTrack, settle, towLegs, truckLegs, type Leg } from '../src/farm/machines';
+import { CLIMB, EYE, GAP, HARVESTER, HOLDS, PARK, TRAILER, TRUCK, cutLegs, onTrack, settle, towLegs, truckLegs, type Leg } from '../src/farm/machines';
 import { needs, report } from '../src/farm/needs';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 import { PRICE, STAND, HALF, STORE } from '../src/farm/stand';
@@ -25,7 +25,7 @@ describe('the harvester, the truck and the trailer', () => {
     expect(total(due)).toBeGreaterThan(HOLDS.truck);
     g.hand.jobs.harvest = true;
     expect(needs(g)).toMatchObject({ cut: STRIPS, standing: total(due), ripe: [] });
-    played(g, h, 9, () => { if (h.flow?.on) seen.add(h.flow.how); for (const c of CROP_IDS) if (everywhere(g, c) > due[c]) throw new Error(`more ${c} than there was`); });
+    played(g, h, 10, () => { if (h.flow?.on) seen.add(h.flow.how); for (const c of CROP_IDS) if (everywhere(g, c) > due[c]) throw new Error(`more ${c} than there was`); });
     for (const c of CROP_IDS) expect(everywhere(g, c)).toBe(due[c]);
     expect(total(g.stand.shelf) + total(g.stand.sold)).toBe(total(due));
     expect(g.stand.box).toBe(CROP_IDS.reduce((n, c) => n + g.stand.sold[c] * PRICE[c], 0));
@@ -82,6 +82,7 @@ describe('the harvester, the truck and the trailer', () => {
   });
   it('drive clear of the buildings, the trees, the sprinklers and each other, and no planter goes in their way', () => {
     const trunks = TREE_LINES.slice(0, 2).flatMap(([x0, z0, , z1, d]) => Array.from({ length: Math.floor((z0 - z1) / d) + 1 }, (_, i) => ({ x: x0, z: z0 - i * d })));
+    const OAK = { x: -291.3, z: -72.1 }; // the wild tree nearest the yard, a metre thick
     const parked = { harvester: { ...HARVESTER, solid: { box: [-2.38, -3.5, 2.38, 4.1] as [number, number, number, number] } }, truck: { ...TRUCK, solid: { box: [-1.35, -4, 1.35, 3.5] as [number, number, number, number] } }, trailer: { ...TRAILER, solid: { box: [-1.24, -1.9, 1.24, EYE] as [number, number, number, number] } }, tractor: { ...PARK, solid: { box: [-1, -4.6, 1, 2.3] as [number, number, number, number] } } };
     const check = (name: string, legs: Leg[], half: number, others: (keyof typeof parked)[]) => {
       let end: { x: number; z: number } | null = null;
@@ -93,6 +94,7 @@ describe('the harvester, the truck and the trailer', () => {
           for (const b of FARMYARD) expect(pushOutOf(b, p.x, p.z, half)).toBeNull();
           for (const o of others) expect(pushOutOf(parked[o], p.x, p.z, half) && `${name} hits the ${o} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeNull();
           for (const t of trunks) expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(half + 0.5);
+          expect(Math.hypot(OAK.x - p.x, OAK.z - p.z)).toBeGreaterThan(half + 1.7);
           if (p.x < STAND.x) expect(p.x).toBeLessThan(STAND.x - HALF - half - 1.2);
           expect(p.x).toBeGreaterThan(-291); expect(onTrack(Math.floor(p.x), Math.floor(p.z))).toBe(true);
         }
@@ -106,6 +108,6 @@ describe('the harvester, the truck and the trailer', () => {
     check('tractor', towLegs().slice(0, 1), 1, ['harvester', 'trailer', 'truck']); check('trailer', towLegs().slice(2, 4), 1.24, ['harvester', 'truck']);
   });
   it('are reached on foot by the gap between them', () => {
-    for (const to of [{ x: TRUCK.x + 1.4, z: GAP.z }, { x: HARVESTER.x + 1, z: GAP.z }]) { expect(walkTo(HOME, to)).toEqual([GAP, to]); expect(walkTo(to, HOME)).toEqual([GAP, HOME]); }
+    for (const to of [CLIMB.truck, CLIMB.harvester]) { expect(walkTo(HOME, to)).toEqual([GAP, to]); expect(walkTo(to, HOME)).toEqual([GAP, HOME]); }
   });
 });

@@ -1,5 +1,6 @@
 /** The farm's own apps: the farmhand and the store worker, the supply line, the hunter, clothes and furs, money and the weather. They only show and switch things; the rules are in src/farm. */
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
+import { BUILDS, BUILD_IDS, has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
 import type { Farmhand } from '../farm/farmhand';
 import { total } from '../farm/garden';
@@ -46,6 +47,12 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         clerk.tick.checked = garden.clerk.works;
         set(saying, `Right now: ${JOBS.some((j) => jobs[j]) || hand.job ? hand.doing : 'waiting for a job. Turn one on below.'}`);
       }
+      return { fill };
+    } },
+    base: { page(into) {
+      make('p', into, 'small', 'Each building has a sign at its spot, with a stake at every corner. Walk up to the sign and hold to build.');
+      const rows = BUILD_IDS.map((id) => { const row = make('div', into, 'line'), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, need: make('small', words), cost: make('span', row) }; });
+      function fill() { for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },

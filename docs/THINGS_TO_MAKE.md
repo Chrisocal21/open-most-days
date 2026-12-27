@@ -32,6 +32,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Tractor and plow | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Seeder | Built in code, improved by Codex | 16 | In the game, waiting for a look |
 | Harvester, grain truck, grain trailer, flat trailer, farm cart, boat and boat trailer | Built in code, in `vehicles/` | 8, 16 | Harvester, grain truck and grain trailer are in the game. The rest are not yet |
+| Machinery cover and build signs | Built in code, with the textures we have | 18 | In the game, waiting for a look |
 | The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Corn, carrots, potatoes | Chris's own, made with Meshy | 3 | In the game, waiting for a look |
 | Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |

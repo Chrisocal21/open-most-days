@@ -1,12 +1,19 @@
 /** The farm's machines, with nothing about how they look: where they are parked, the ways they drive, and what they hold. The farmhand drives them (farmhand.ts). */
 import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
+import { ROADS } from '../world/plan';
 import { STRIPS, WEST, eastOf, short, stripBeds } from './field';
 import { CROP_IDS, bedKey, total, type Goods } from './garden';
 import type { Grain } from './needs';
 
 type Pose = Pt & { yaw: number };
 const EAST = Math.PI / 2;
+/** The yard the big machines are kept in lies along the south side of the farm lane and is laid out from it, so it always lines up: metres west along the lane from its bend, and metres south from its middle. */
+const [, BEND, CORNER] = ROADS.find((r) => r.name === 'Bridge lane')!.points, LONG = Math.hypot(CORNER.x - BEND.x, CORNER.z - BEND.z), along: Pt = { x: (CORNER.x - BEND.x) / LONG, z: (CORNER.z - BEND.z) / LONG };
+export const yard = (west: number, south: number): Pt => ({ x: BEND.x + along.x * west + along.z * south, z: BEND.z + along.z * west - along.x * south });
+export const inYard = (p: Pt) => { const x = p.x - BEND.x, z = p.z - BEND.z; return { west: x * along.x + z * along.z, south: x * along.z - z * along.x }; };
+/** The way the machines there look, west along the lane, and the way that looks south, away from it. */
+export const WESTWARD = Math.atan2(along.x, along.z), SOUTHWARD = Math.atan2(along.z, -along.x);
 /** The parked tractor, looking east. Its plow rides this far behind its middle. */
 export const PARK: Pose = { x: -243, z: -88, yaw: EAST };
 export const TOW = 3.4;
@@ -14,13 +21,14 @@ export const TOW = 3.4;
 export const SEEDER = 3.92, DRILL = 4.62;
 /** How far ahead of the harvester's middle it cuts. Its pipe: where it turns, and how long it is. */
 export const CUTTER = 3.7, PIPE = { x: -1.2, y: 2.72, z: 0.35, long: 3.7 };
-/** The harvester pours in two places: first beside the truck, then beside the trailer, where it is parked. */
-export const HARVESTER: Pose = { x: -254, z: -80, yaw: EAST };
-const FIRST: Pt = { x: -276, z: HARVESTER.z }, LANE = HARVESTER.z - PIPE.x + PIPE.long;
+/** The harvester pours in two places: first beside the truck, then beside the trailer, where it is parked. How far west those are, and how far south the two rows are. */
+const FIRST = 17, LAST = 39, ROW = 13, LANE = ROW + PIPE.x - PIPE.long;
+export const HARVESTER: Pose = { ...yard(LAST, ROW), yaw: WESTWARD };
 /** The parked truck and trailer, each with the middle of its bed under the end of the pipe. */
-export const TRUCK: Pose = { x: FIRST.x + PIPE.z + 1.7, z: LANE, yaw: EAST }, TRAILER: Pose = { x: HARVESTER.x + PIPE.z, z: LANE, yaw: EAST };
-/** On foot, the way in between the parked machines. */
-export const GAP: Pt = { x: -246, z: -77.2 };
+const TRUCK_AT = FIRST + PIPE.z + 1.7, TRAILER_AT = LAST + PIPE.z;
+export const TRUCK: Pose = { ...yard(TRUCK_AT, LANE), yaw: WESTWARD }, TRAILER: Pose = { ...yard(TRAILER_AT, LANE), yaw: WESTWARD };
+/** On foot, the way in between the two rows, from the end by the house, and where you climb into the harvester and the truck. */
+export const GAP: Pt = yard(10, 10.2), CLIMB = { harvester: yard(LAST + 1, 10.2), truck: yard(TRUCK_AT + 1.4, 10.2) };
 /** From the tractor's middle back to its bar, and from the trailer's middle on to its eye (m). */
 export const BAR = 1.9, EYE = 3.36;
 /** The grate by the market that the harvest is poured into (m). */
@@ -76,10 +84,11 @@ const HOMEWARD = [P(-236, -92.2), P(-247, -92.2), P(-252.5, -90.2), P(-249, PARK
 /** The tractor's way over the field, with the plow or the seeder. */
 export const drivePath = (wanted: number[]) => rounds(wanted, [PARK, P(-237, -88.4), P(-231.5, -91)], HOMEWARD, [P(-279, -90), P(-266, PARK.z), P(-252, PARK.z), PARK]);
 
-/** The harvester: over the field, to a stop beside the truck, and on to its own place beside the trailer. */
+/** The harvester: out of the west end and over the field, in at the east end to a stop beside the truck, and on to its own place beside the trailer. */
+const IN = [P(-229.8, -62), yard(-4, 10.5), yard(3, ROW), yard(10, ROW), yard(FIRST, ROW)];
 export const cutLegs = (wanted: number[]): Leg[] => [
-  { path: rounds(wanted, [HARVESTER, P(-243, -79.6), P(-233.5, -82), P(-230.5, -88)], [P(-230.6, -88), P(-233, -76), P(-242, -69.5), P(-256, -67), P(-274, -67.5), P(-285, -71), P(-287, -77), P(-283, -79.8), FIRST], [P(-285, -90), P(-287.5, -85), P(-285, -80.6), P(-281, -80), FIRST]), top: 2.8, stop: 'pipe' },
-  { path: smooth([FIRST, P(-265, HARVESTER.z), HARVESTER]), top: 2.5, stop: 'pipe' },
+  { path: rounds(wanted, [HARVESTER, yard(45.5, 12.4), yard(50.5, 8), yard(51, 0.5), yard(46.5, -7.5), P(-268, -81), P(-243, -79.6), P(-233.5, -82), P(-230.5, -88)], [P(-230.6, -88), P(-229.6, -76), ...IN], [P(-283, -88), P(-276, -81), P(-262, -79.5), P(-246, -79), P(-234, -77), P(-229.6, -70.5), ...IN]), top: 2.8, stop: 'pipe' },
+  { path: smooth([yard(FIRST, ROW), yard(28, ROW), HARVESTER]), top: 2.5, stop: 'pipe' },
 ];
 
 /** From the farm lane down the drive, round on the highway, and up beside the market with the grate behind. `ends` is where the front of the pull stops. */
@@ -87,17 +96,17 @@ const DOWN = [P(-236, -64.4), P(-215, -64), P(-194, -63.6), P(-185.5, -60), P(-1
 const up = (z: number) => [P(-178, z), P(-179.3, z - 6), P(-181.6, z - 14), P(-182, -34), P(-182, -52), P(-185.6, -60.6), P(-194, -63.8), P(-215, -64), P(-236, -64.4)];
 const TIPS = GRATE.z - 4.3, CHUTES = GRATE.z - BAR - EYE;
 export const truckLegs = (): Leg[] => [
-  { path: smooth([TRUCK, P(-267, -73.4), P(-258, -68.8), P(-247, -66.6), ...DOWN, P(-178, TIPS)]), top: 8, stop: 'tip' },
-  { path: smooth([...up(TIPS), P(-256, -66.6), P(-274, -67), P(-284.5, -69), P(-287.4, -72.2), P(-284.8, LANE), P(-280, LANE), TRUCK]), top: 8 },
+  { path: smooth([TRUCK, yard(24.5, 7), yard(31, 1.8), yard(38, -1), yard(46, -2.5), yard(51, -7.5), yard(48.5, -13), yard(41.5, -13.5), yard(32, -7), yard(23, -1.2), yard(14, 0), ...DOWN, P(-178, TIPS)]), top: 8, stop: 'tip' },
+  { path: smooth([...up(TIPS), yard(5, 3.4), yard(11, LANE - 0.6), yard(15, LANE), TRUCK]), top: 8 },
 ];
-/** The tractor backs up to the trailer, takes it down and back, and goes home without it. */
-const BEFORE = TRAILER.x + EYE + BAR;
+/** The tractor goes along the lane past the trailer and backs up to it, takes it down and back, and goes home without it. */
+const BEFORE = TRAILER_AT + EYE + BAR, PAST = BEFORE + 9;
 export const towLegs = (): Leg[] => [
-  { path: smooth([PARK, P(-236, -87), P(-231, -81.5), P(-233, -70.5), P(-240, -66.6), P(-246, -68.2), P(-247.4, -72), P(-244.4, -74.9), P(-238, LANE)]), top: 3 },
-  { path: smooth([P(-238, LANE), P(BEFORE, LANE)]), top: 1.2, back: true, stop: 'hitch' },
-  { path: smooth([P(BEFORE, LANE), P(-243, -74), P(-237, -68), P(-226, -64.2), ...DOWN.slice(1), P(-178, CHUTES)]), top: 6, stop: 'chute' },
-  { path: smooth([...up(CHUTES), P(-250, -64.6), P(-258, -62.6), P(-265.6, -64.4), P(-268.2, -70), P(-264.4, -74.6), P(-260, LANE), P(-258, LANE), P(BEFORE, LANE)]), top: 6, stop: 'unhitch' },
-  { path: smooth([P(BEFORE, LANE), P(-240, -76), P(-232.5, -80), P(-231, -87), ...HOMEWARD]), top: 3 },
+  { path: smooth([PARK, P(-236, -87), P(-231, -81.5), P(-231, -72), yard(1, -0.6), yard(12, 0), yard(28, 0), yard(40, 0.2), yard(46, 3), yard(50, LANE - 0.8), yard(PAST, LANE)]), top: 3 },
+  { path: smooth([yard(PAST, LANE), yard(BEFORE, LANE)]), top: 1.2, back: true, stop: 'hitch' },
+  { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...DOWN, P(-178, CHUTES)]), top: 6, stop: 'chute' },
+  { path: smooth([...up(CHUTES), yard(12, 0), yard(20, 0.2), yard(27, 4), yard(33, LANE), yard(38, LANE + 0.2), yard(BEFORE, LANE)]), top: 6, stop: 'unhitch' },
+  { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 1.5), yard(51, -7), P(-272, -86.5), P(-262, PARK.z), P(-252, PARK.z), PARK]), top: 3 },
 ];
 
 let track: Set<string> | null = null;
@@ -108,7 +117,7 @@ export function onTrack(x: number, z: number): boolean {
     const add = (p: Pt, r: number) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) track!.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j)); };
     for (const way of [STRIPS, STRIPS.slice(1), ...STRIPS.map((z) => [z])]) { for (const p of drivePath(way)) add(p, 2); for (const { path } of cutLegs(way)) for (const p of path) add(p, 3); }
     for (const { path } of [...truckLegs(), ...towLegs()]) for (const p of path) add(p, 2);
-    for (const p of [TRUCK, TRAILER, HARVESTER]) for (let d = -4; d <= 4; d++) add(P(p.x + d, p.z), 2);
+    for (const p of [TRUCK, TRAILER, HARVESTER]) for (let d = -4; d <= 4; d++) add(P(p.x + along.x * d, p.z + along.z * d), 2);
     for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
   }
   return track.has(bedKey(x, z));

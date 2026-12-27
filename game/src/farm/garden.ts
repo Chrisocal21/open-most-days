@@ -3,6 +3,7 @@
  * A bed is one square metre. Damp soil grows what is in it; dry soil only makes it wait. Nothing dies.
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
+import type { BuildId } from './base';
 import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
 import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
@@ -69,9 +70,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), smoke: newSmokehouse(), sprinklers: [] });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), smoke: newSmokehouse(), sprinklers: [], built: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;

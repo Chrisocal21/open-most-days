@@ -5,6 +5,7 @@
 import { openDB } from 'idb';
 import { COLUMNS, COOK, CUT_IDS, DEEP, FISH, FOOD_IDS, SMOKABLE, SMOKED, STRINGER, newKitchen, type Foods, type Grilling } from './kitchen';
 import { KINDS } from '../animals/kinds';
+import { BUILD_IDS, type BuildId } from './base';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
 import { GAME_BAG, GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
 import { PRODUCT_IDS, type ProductId } from './market';
@@ -15,7 +16,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 15, SQUARE = '0,0';
+export const VERSION = 16, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -36,6 +37,8 @@ export type SaveFile = {
   butcher: ButcherShop;
   /** Since version 13. */
   smoke: Smokehouse;
+  /** Since version 16: what stands at the home base. */
+  built: BuildId[];
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -48,6 +51,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), pot: g.kitchen.pot && { done: round(g.kitchen.pot.done) }, sold: { ...g.kitchen.sold }, out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: { ...structuredClone(g.butcher), part: round(g.butcher.part), rack: g.butcher.rack.map((h) => h && { kind: h.kind, done: round(h.done) }) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
+  built: [...g.built],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -77,6 +81,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 13) f = { ...f, version: 13, smoke: newSmokehouse() }; // the smokehouse came in
   if (f.version < 14) f = { ...f, version: 14 }; // bears came in: what an older save does not name counts as none
   if (f.version < 15) f = { ...f, version: 15, hand: { ...f.hand, grain: newHand().grain, jobs: { ...f.hand?.jobs, harvest: f.hand?.jobs?.pick === true } } }; // the harvester came in: whoever picked the field now cuts it
+  if (f.version < 16) f = { ...f, version: 16, built: [] }; // the home base came in
   return f;
 };
 
@@ -114,6 +119,7 @@ export function unpack(file: SaveFile): Garden {
   for (const j of HUNT_JOBS) hunt.hunter.jobs[j] = h?.hunter?.jobs?.[j] === true;
   hunt.made = GARMENTS.filter((m) => h?.made?.includes(m));
   for (const m of GARMENTS) if (h?.wear?.includes(m)) wear(hunt, m, true);
+  g.built = BUILD_IDS.filter((id) => Array.isArray(f.built) && f.built.includes(id));
   g.clerk.works = f.clerk?.works !== false;
   for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 /** When each phase is being worked on. Change these as the plan changes. */
-const WHEN = { 0: 'Now', 1: 'Now', 2: 'On hold', 3: 'Now', 4: 'Later', 5: 'Later', 6: 'Later', 7: 'Next', 8: 'Now', 9: 'Now', 10: 'Later', 11: 'Later', 12: 'On hold', 13: 'On hold', 14: 'On hold', 15: 'Later', 16: 'Now', 17: 'Next', 18: 'Next' };
+const WHEN = { 0: 'Now', 1: 'Now', 2: 'On hold', 3: 'Now', 4: 'Later', 5: 'Later', 6: 'Later', 7: 'Next', 8: 'Now', 9: 'Now', 10: 'Later', 11: 'Later', 12: 'On hold', 13: 'On hold', 14: 'On hold', 15: 'Later', 16: 'Now', 17: 'Next', 18: 'Now' };
 const ORDER = ['Now', 'Next', 'Later', 'On hold'];
 
 const phases = [];

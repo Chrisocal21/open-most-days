@@ -4,9 +4,10 @@
  */
 import type { Pt } from '../land/valley/types';
 import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
+import { DRY, has } from './base';
 import { kitchenWork, workKitchen } from './kitchen';
 import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
-import { BAR, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drivePath, pour, towLegs, truckLegs, type Flow, type Leg } from './machines';
+import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drivePath, inYard, pour, towLegs, truckLegs, type Flow, type Leg } from './machines';
 import { FIELD, GARDEN, cropFor, needs, sowing, type FieldCrop, type Job } from './needs';
 import { unload, type Barrel } from './planters';
 import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
@@ -38,10 +39,10 @@ const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
 
 /** The way on foot: straight across the garden, or by the drive if one end is down at the road. The parked machines are reached by the gap between them. */
 export function walkTo(from: Pt, to: Pt): Pt[] {
-  const among = (p: Pt) => p.x < GAP.x && p.z > -84 && p.z < -60;
+  const among = (p: Pt) => { const { west, south } = inYard(p); return west > 11 && west < 60 && south > 3 && south < 20; };
   if (among(from) !== among(to)) return among(to) ? [...walkTo(from, GAP), to] : [GAP, ...walkTo(GAP, to)];
   if (among(to)) return [to];
-  const spot = (p: Pt) => (p.z < -88 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
+  const spot = (p: Pt) => (p.z < -88 || p.x < -236 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
   if (!a && !b) return [to];
   return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
 }
@@ -151,9 +152,9 @@ export class Farmhand {
     if (seed) return set(seed);
     // what is cut goes to the market first, so the machines are empty for the next strips
     const { grain } = g.hand, sells = (load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < STORE), climb = (text: string, to: Pt, act: () => void): Task => ({ job: 'harvest', text, path: walkTo(this, to), face: null, move: 'idle', seconds: 0.5, hit: 1, act, still: () => jobs.harvest });
-    if (jobs.harvest && sells(grain.truck)) return set(climb('Walking to the grain truck', { x: TRUCK.x + 1.4, z: GAP.z }, () => { this.go('truck', truckLegs()); this.doing = 'Driving the harvest to the market'; }));
+    if (jobs.harvest && sells(grain.truck)) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('truck', truckLegs()); this.doing = 'Driving the harvest to the market'; }));
     if (jobs.harvest && sells(grain.trailer)) return set(climb('Walking to the tractor', { x: PARK.x + 0.4, z: PARK.z + 1.9 }, () => { this.go('tow', towLegs()); Object.assign(this.tractor, { driving: true, hauling: true }); this.doing = 'Hauling the trailer to the market'; }));
-    if (jobs.harvest && n.cut.length && !total(grain.truck) && !total(grain.trailer)) return set(climb('Walking to the harvester', { x: HARVESTER.x + 1, z: GAP.z }, () => { const strips = needs(g).cut; if (strips.length) { this.go('cut', cutLegs(strips), strips); this.doing = 'Harvesting the field'; } }));
+    if (jobs.harvest && n.cut.length && !total(grain.truck) && !total(grain.trailer)) return set(climb('Walking to the harvester', CLIMB.harvester, () => { const strips = needs(g).cut; if (strips.length) { this.go('cut', cutLegs(strips), strips); this.doing = 'Harvesting the field'; } }));
     // the tractor goes before the picking: a whole field ripens at once and is never quite picked
     if ((jobs.plow && n.strips.length) || n.drill.length) {
       const seeding = !(jobs.plow && n.strips.length), wanted = () => (seeding ? needs(g).drill : needs(g).strips);
@@ -194,8 +195,8 @@ export class Farmhand {
     if (d.at < end) {
       const i = Math.min(end - 1, Math.floor(d.at)), a = path[i], b = path[i + 1], ahead = path[Math.min(end, i + 6)], back = path[Math.max(0, i - 6)];
       // slower round a bend, and gently to a stop
-      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), top = Math.min(leg.top, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
-      m.speed = Math.min(top, m.speed + (leg.top - m.speed) * Math.min(1, dt * 1.2));
+      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), fast = leg.top * (d.what !== 'plow' && d.what !== 'seed' && d.what !== 'tow' && has(this.g, 'cover') ? DRY : 1), top = Math.min(fast, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
+      m.speed = Math.min(top, m.speed + (fast - m.speed) * Math.min(1, dt * 1.2));
       d.at = Math.min(end, d.at + (m.speed * dt) / 0.25); // the points are about a quarter metre apart
       const j = Math.min(end - 1, Math.floor(d.at)), p = path[j], q = path[j + 1], k = d.at - j, turn = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) + (leg.back ? Math.PI : 0) : m.yaw;
       m.x = p.x + (q.x - p.x) * k; m.z = p.z + (q.z - p.z) * k;
@@ -211,8 +212,8 @@ export class Farmhand {
     if (leg.stop && this.halt(dt, leg.stop)) return;
     d.legs.shift(); d.at = d.stopped = 0; this.flow = null;
     if (d.legs.length) return;
-    if (what === 'cut') { Object.assign(m, HARVESTER); this.x = HARVESTER.x + 1; this.z = GAP.z; }
-    else if (what === 'truck') { Object.assign(m, TRUCK); this.x = TRUCK.x + 1.4; this.z = GAP.z; }
+    if (what === 'cut') { Object.assign(m, HARVESTER); this.x = CLIMB.harvester.x; this.z = CLIMB.harvester.z; }
+    else if (what === 'truck') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
     else { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
     this.drive = this.task = null; this.acting = -1; this.rest = 0;
   }

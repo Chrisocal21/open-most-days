@@ -10,7 +10,7 @@ import { GroundMaterial } from '../land/world/ground';
 import type { Valley } from '../land/valley/valley';
 import { createCrops } from './crops';
 import { pushOutOf, toWorld } from './farmyard';
-import { LAYERS } from './kit';
+import { LAYERS, type Kit } from './kit';
 import { createSigns } from './signs';
 import { SITES } from './sites';
 import { createWorks, deckAt } from './works';
@@ -49,6 +49,8 @@ async function wornTextures(size: number): Promise<DataArrayTexture> {
 
 export type Buildings = {
   object: Group;
+  /** Make a mesh of something cut from the kit, in the same material as the rest. */
+  mesh(kit: Kit, name: string): Mesh;
   /** Lamplight in the windows, 0 to 1. */
   setNight(amount: number): void;
   update(dt: number, camera: PerspectiveCamera): void;
@@ -96,16 +98,17 @@ export async function createBuildings(valley: Valley, tier: Tier): Promise<Build
     object.add(mesh);
   }
   const works = createWorks(valley), kitted = make(false, false), crops = createCrops(valley);
-  for (const [name, kit] of works.kits) {
+  const build = (kit: Kit, name: string) => {
     const mesh = new Mesh(kit.geometry(), kitted);
-    mesh.name = `works ${name}`;
+    mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
-    object.add(mesh);
-  }
+    return mesh;
+  };
+  for (const [name, kit] of works.kits) object.add(build(kit, `works ${name}`));
   object.add(createSigns(works.signs), crops.object);
   const walls = [...SITES, ...works.solids];
   return {
-    object,
+    object, mesh: build,
     setNight: (a) => { night.value = a; },
     update: crops.update,
     ready: crops.ready,
