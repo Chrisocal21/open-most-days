@@ -1,7 +1,7 @@
 /** What the farm needs right now, job by job: read by the farmhand to find work, and by the job menu to show you. */
 import { CROPS, CROP_IDS, GONE, CROP_NAME, bedKey, noRoom, none, ripeCount, total, type Bed, type CropId, type Garden, type Goods } from './garden';
 import { FISH, FOOD, MEALS, kitchenWork, stewDone } from './kitchen';
-import { stripBeds, stripOf, strips } from './field';
+import { MOST, STRIPS, stripBeds, stripOf, strips } from './field';
 import { CRATE, hookups, type Barrel } from './planters';
 import { onCounter, stored } from './stand';
 
@@ -9,13 +9,15 @@ import { onCounter, stored } from './stand';
 export type FieldCrop = 'corn' | 'carrot' | 'potato' | 'onion';
 export const FIELD: FieldCrop[] = ['corn', 'carrot', 'potato', 'onion'];
 export const GARDEN: Exclude<CropId, FieldCrop>[] = ['tomato', 'lettuce', 'strawberry'];
-export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'stand' | 'cook';
-export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'pick', 'stand', 'cook'];
+export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'harvest' | 'stand' | 'cook';
+export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'harvest', 'pick', 'stand', 'cook'];
 /** The job of planting a crop. */
 export const sowing = (c: CropId): Job => (c === 'tomato' ? 'plant' : c);
-/** The farmhand: what he has been told to do, and what is in his basket. */
-export type Hand = { jobs: Record<Job, boolean>; load: Goods };
-export const newHand = (): Hand => ({ jobs: Object.fromEntries(JOBS.map((j) => [j, false])) as Record<Job, boolean>, load: none() });
+/** What is in the harvester's tank, the truck and the trailer. */
+export type Grain = { tank: Goods; truck: Goods; trailer: Goods };
+/** The farmhand: what he has been told to do, what is in his basket, and what is in the machines. */
+export type Hand = { jobs: Record<Job, boolean>; load: Goods; grain: Grain };
+export const newHand = (): Hand => ({ jobs: Object.fromEntries(JOBS.map((j) => [j, false])) as Record<Job, boolean>, load: none(), grain: { tank: none(), truck: none(), trailer: none() } });
 
 /** He waters a planted bed once it is this dry. */
 export const THIRSTY = 0.2;
@@ -29,9 +31,10 @@ export const cropFor = (b: { x: number; z: number; box?: true }, jobs: Record<Jo
 };
 
 const undug = (g: Garden, list: { x: number; z: number }[]) => list.filter((s) => !g.beds.has(bedKey(s.x, s.z)) && !g.barrels.has(bedKey(s.x, s.z)) && !noRoom(g, s.x, s.z));
-export type Needs = { dry: Bed[]; /** Beds to pick. A hooked-up planter picks itself. */ ripe: Bed[]; /** How many are ripe. */ count: Goods; /** Barrels with something in the crate, and how many in all of them. */ crates: Barrel[]; crated: number; /** Beds with nothing in them, by what he would plant there. */ empty: Record<CropId, Bed[]>; patch: { x: number; z: number }[]; /** Strips to plow, and bare strips to drill with the seeder. */ strips: number[]; drill: number[]; /** Strips he leaves alone because a planter is in the way. */ blocked: number; planted: number };
+export type Needs = { dry: Bed[]; /** Beds to pick. A hooked-up planter picks itself. */ ripe: Bed[]; /** How many are ripe. */ count: Goods; /** Barrels with something in the crate, and how many in all of them. */ crates: Barrel[]; crated: number; /** Beds with nothing in them, by what he would plant there. */ empty: Record<CropId, Bed[]>; patch: { x: number; z: number }[]; /** Strips to plow, and bare strips to drill with the seeder. */ strips: number[]; drill: number[]; /** Strips ripe all over, for the harvester. */ cut: number[]; /** How many are ripe in strips that are waiting for the harvester. */ standing: number; /** Strips he leaves alone because a planter is in the way. */ blocked: number; planted: number };
 export function needs(g: Garden): Needs {
-  const field = strips(g), n: Needs = { dry: [], ripe: [], count: none(), crates: [...g.barrels.values()].filter((b) => total(b.crate)), crated: 0, empty: { tomato: [], corn: [], carrot: [], potato: [], onion: [], lettuce: [], strawberry: [] }, patch: undug(g, PATCH), strips: field.filter((s) => !s.blocked && s.dug < s.size && undug(g, stripBeds(s.z)).length).map((s) => s.z), drill: FIELD.some((c) => g.hand.jobs[c]) ? field.filter((s) => s.bare).map((s) => s.z) : [], blocked: field.filter((s) => s.blocked).length, planted: 0 }, hooked = hookups(g);
+  const field = strips(g), n: Needs = { dry: [], ripe: [], count: none(), crates: [...g.barrels.values()].filter((b) => total(b.crate)), crated: 0, empty: { tomato: [], corn: [], carrot: [], potato: [], onion: [], lettuce: [], strawberry: [] }, patch: undug(g, PATCH), strips: field.filter((s) => !s.blocked && s.dug < s.size && undug(g, stripBeds(s.z)).length).map((s) => s.z), drill: FIELD.some((c) => g.hand.jobs[c]) ? field.filter((s) => s.bare).map((s) => s.z) : [], cut: [], standing: 0, blocked: field.filter((s) => s.blocked).length, planted: 0 }, hooked = hookups(g);
+  const rows = STRIPS.map(() => ({ grown: 0, ripe: 0, crop: null as CropId | null }));
   for (const b of n.crates) n.crated += total(b.crate);
   for (const b of g.beds.values()) {
     if (!b.plant) { n.empty[cropFor(b, g.hand.jobs)].push(b); continue; }
@@ -39,9 +42,15 @@ export function needs(g: Garden): Needs {
     const ripe = ripeCount(b.plant), { rest } = CROPS[b.plant.crop];
     // a crop with one harvest wants no more water once all that is left of it is ripe
     if (b.wet < THIRSTY && (b.box || !field[stripOf(b)]?.watered) && !(rest === null && ripe === b.plant.set.filter((s) => s < GONE).length)) n.dry.push(b);
+    const row = b.box || rest !== null ? undefined : rows[stripOf(b)];
+    if (row) { row.grown++; row.crop = b.plant.crop; if (ripe && ripe === b.plant.set.filter((s) => s < GONE).length) row.ripe++; }
     const barrel = hooked.get(b);
     if (ripe) { if (!barrel || total(barrel.crate) >= CRATE) n.ripe.push(b); n.count[b.plant.crop] += ripe; }
   }
+  // a strip full of one harvest is the harvester's. It goes once nearly all of it is ripe, and so are the others of its crop, so one trip does them all
+  const tall = rows.map((r, i) => !field[i].blocked && r.grown >= field[i].size * MOST), done = rows.map((r, i) => tall[i] && r.ripe >= r.grown * 0.95);
+  n.cut = STRIPS.filter((_, i) => done[i] && rows.every((r, j) => !tall[j] || done[j] || r.crop !== rows[i].crop));
+  if (g.hand.jobs.harvest) n.ripe = n.ripe.filter((b) => { const mine = b.box || CROPS[b.plant!.crop].rest !== null || !tall[stripOf(b)]; if (!mine) n.standing += ripeCount(b.plant!); return mine; });
   return n;
 }
 
@@ -61,6 +70,7 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
     const beds = n.empty[mixing ? c : 'tomato'].length;
     return { text: beds ? `${some(beds, 'garden bed')} waiting for seed` : 'No garden bed is empty', wants: beds > 0 };
   };
+  const { truck, trailer, tank } = g.hand.grain, cut = total(tank) + total(truck) + total(trailer), byHand = total(n.count) - n.standing;
   const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length + Number(!!g.kitchen.pot), food = [...FISH, ...MEALS].filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
   return {
     cook: { text: [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
@@ -69,7 +79,8 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),
     corn: field('corn'), carrot: field('carrot'), potato: field('potato'), onion: field('onion'),
     water: { text: n.dry.length ? `${some(n.dry.length, 'plant')} dry` : g.sprinklers.some(Boolean) ? 'The sprinklers are on' : n.planted ? 'Every plant has water' : 'No plants yet', wants: n.dry.length > 0 },
-    pick: { text: [total(n.count) && `${list(n.count)} ripe`, n.crated && `${n.crated} in planter crates`].filter(Boolean).join(', ') || 'Nothing ripe yet', wants: n.ripe.length > 0 || n.crated > 0 },
+    harvest: { text: cut ? `${cut.toLocaleString('en-US')} cut, on the way to the market` : n.cut.length ? `${some(n.cut.length, 'strip')} ripe, ready for the harvester` : 'No strip of the field is ripe all over yet', wants: cut > 0 || n.cut.length > 0 },
+    pick: { text: [byHand && (n.standing ? `${byHand.toLocaleString('en-US')} ripe` : `${list(n.count)} ripe`), n.crated && `${n.crated} in planter crates`].filter(Boolean).join(', ') || 'Nothing ripe yet', wants: n.ripe.length > 0 || n.crated > 0 },
     stand: { text: `${out ? `Out: ${out}` : 'Nothing out to sell'}${load ? `, ${load} in his basket` : ''}${box ? `, $${box} in the box` : ''}`, wants: total(shelf) < 15 || box >= 20 },
   };
 }

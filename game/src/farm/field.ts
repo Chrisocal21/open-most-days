@@ -17,7 +17,7 @@ const ROW = new Map(STRIPS.flatMap((z, i) => rowsOf(z).map((r) => [r, i] as cons
 /** Which strip a square is in, or -1. */
 export const stripOf = (s: Square) => { const i = s.x < WEST ? -1 : ROW.get(s.z) ?? -1; return i < 0 || s.x > eastOf(STRIPS[i]) ? -1 : i; };
 /** This much of a strip dug makes it a strip: the sprinklers run there. This much of it empty is work for the seeder. */
-const MOST = 0.8;
+export const MOST = 0.8;
 
 /** Each strip now: how many beds it has, how many of those have nothing in them, and whether a planter or a barrel stands where the tractor would go. */
 export type Strip = { z: number; size: number; dug: number; empty: number; blocked: boolean; /** Dug enough for sprinklers. */ watered: boolean; /** Bare enough for the seeder. */ bare: boolean };

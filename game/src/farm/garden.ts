@@ -156,3 +156,13 @@ export function pick(g: Garden, x: number, z: number, spot: number, hand?: Hand)
   if (p.set.every((s) => s >= GONE)) b.plant = null;
   return true;
 }
+/** The harvester takes everything in a field bed at once, if all of it is ripe and it gives one harvest, into its tank. Returns how many. */
+export function cut(g: Garden, x: number, z: number): number {
+  const b = g.beds.get(bedKey(x, z)), p = b?.plant;
+  if (!b || !p || b.box || CROPS[p.crop].rest !== null) return 0;
+  const left = p.set.filter((s) => s < GONE).length;
+  if (!left || ripeCount(p) < left) return 0;
+  g.hand.grain.tank[p.crop] += left;
+  b.plant = null;
+  return left;
+}

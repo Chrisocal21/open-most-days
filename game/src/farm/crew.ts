@@ -16,6 +16,7 @@ import { createKitchenView, loadFoods } from './kitchenView';
 import { onYou, sectionAt } from './market';
 import { createMarketMenu } from './marketMenu';
 import { createMarketView } from './marketView';
+import { createMachineView } from './machineView';
 import { loadMeats } from './meatView';
 import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, STAND, collect } from './stand';
 import { farmApps, type FarmApps } from '../phone/apps';
@@ -37,14 +38,16 @@ export type Crew = {
 export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky'] }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
-  const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind)]);
-  view.object.add(kitchen.object, market.object, clerk.object, ...butchery.objects, ...smokehouse.objects);
+  const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt)]);
+  view.object.add(kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
-  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); };
+  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
+  let snip = 0;
   const hand = new Farmhand(garden, (d) => {
     const loud = near(d.x, d.z);
     if (d.what === 'dug' || d.what === 'plowed') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud) sounds.play('hoe', loud * 2, 0.72); }
+    if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud && performance.now() - snip > 260) { snip = performance.now(); sounds.play('pick', loud, 0.7); } }
     if (d.what === 'planted' && loud) sounds.play('plant', loud);
     if (d.what === 'picked') { if (d.bed) gardening.view.shake(d.bed); if (loud) sounds.play('pick', loud); }
     if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
@@ -117,12 +120,16 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     return !garden.clerk.works || d >= far ? null : { x: STAND.x + POST.x + (d > 1e-6 ? dx / d : 1) * far, z: STAND.z + POST.z + (d > 1e-6 ? dz / d : 0) * far };
   };
 
+  /** Nor through a machine, parked or moving. */
+  const BODIES: [{ x: number; z: number; yaw: number }, [number, number, number, number]][] = [[hand.tractor, [-1.5, -4.6, 1.5, 2.3]], [hand.harvester, [-2.4, -3.5, 2.4, 4.1]], [hand.truck, [-1.36, -4, 1.36, 3.5]], [hand.trailer, [-1.24, -1.9, 1.24, 3.4]]];
+  const solid = (x: number, z: number, r: number) => { for (const [at, box] of BODIES) { const p = pushOutOf({ x: at.x, z: at.z, yaw: at.yaw, solid: { box } }, x, z, r); if (p) return p; } return null; };
+
   const self: Crew = {
     view, hand, hunter: null,
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },
-    push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? pushOutOf({ x: hand.tractor.x, z: hand.tractor.z, yaw: hand.tractor.yaw, solid: { box: [-1.5, -4.6, 1.5, 2.3] } }, x, z, r),
+    push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? solid(x, z, r),
     update(dt, camera) {
       eye.copy(camera.position);
       const now = Date.now();
@@ -130,6 +137,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       real = now;
       if (dt > 0) hand.update(dt);
       view.update(dt, hand, garden.hand.load, camera);
+      machines.update(dt, hand, garden, camera);
       market.update(garden, camera);
       wordsFor -= dt; talks -= dt;
       const off = Math.hypot(eye.x - STAND.x - POST.x, eye.z - STAND.z - POST.z);

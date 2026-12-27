@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Farmhand, PARK, onTrack } from '../src/farm/farmhand';
+import { Farmhand } from '../src/farm/farmhand';
+import { PARK, onTrack } from '../src/farm/machines';
 import { BASKET, bedKey, dig, newGarden, pass, pick, plant, ripeCount, total, water, type Garden } from '../src/farm/garden';
 import { STRIPS, stripBeds } from '../src/farm/field';
 import { PATCH, needs, report } from '../src/farm/needs';

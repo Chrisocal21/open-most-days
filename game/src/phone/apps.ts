@@ -17,7 +17,7 @@ import { SUNRISE, SUNSET, clockText, dollars, sales, weather, type AppId } from 
 import { MOON, SUN } from './icons';
 import { button, make, set, type App } from './phone';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', pick: 'Pick what is ripe', stand: 'Run the stand', cook: 'Cook meals' };
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', cook: 'Cook meals' };
 const HUNTS: Record<HuntJob, string> = { deer: 'Hunt deer', rabbit: 'Hunt rabbits', boar: 'Hunt boar', sell: 'Sell spare furs' };
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 

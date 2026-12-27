@@ -2,21 +2,21 @@
  * The farmhand's day, with nothing about how he looks: he finds the next thing that needs doing among the jobs he has been given,
  * walks to it, does it, and looks again. He works the same garden by the same rules as the player.
  */
-import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
-import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden } from './garden';
+import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
 import { kitchenWork, workKitchen } from './kitchen';
-import { STRIPS, WEST, eastOf, short, stripBeds, stripOf } from './field';
+import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
+import { BAR, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drivePath, pour, towLegs, truckLegs, type Flow, type Leg } from './machines';
 import { FIELD, GARDEN, cropFor, needs, sowing, type FieldCrop, type Job } from './needs';
 import { unload, type Barrel } from './planters';
 import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
-export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked'; x: number; z: number; bed?: Bed; n?: number };
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut'; x: number; z: number; bed?: Bed; n?: number };
 
-/** Walking with a full basket, and jogging back with it empty (m/s). The tractor, plowing. */
-export const WALK = 2, RUN = 3.6, DRIVE = 3;
+/** Walking with a full basket, and jogging back with it empty (m/s). */
+export const WALK = 2, RUN = 3.6;
 /** He heads for the stand once he has this many, or when nothing else is ripe, and only if this many of them fit. */
 const HAUL = 20, ROOM = 10;
 /** He empties a planter crate once it has this many. */
@@ -29,12 +29,6 @@ export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5,
 const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
 /** Where he stands to cook, and how near he must be to do it before anything else. */
 const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
-/** The parked tractor, looking east. Its plow rides this far behind its middle. */
-export const PARK: Pt & { yaw: number } = { x: -243, z: -88, yaw: Math.PI / 2 };
-export const TOW = 3.4;
-/** How far behind the tractor's middle the seeder's middle is, and the discs that open the ground (m). */
-export const SEEDER = 3.92, DRILL = 4.62;
-
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
   let best: T | undefined, least = Infinity;
@@ -42,51 +36,15 @@ const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
   return best;
 };
 
-/** The way on foot: straight across the garden, or by the drive if one end is down at the road. */
+/** The way on foot: straight across the garden, or by the drive if one end is down at the road. The parked machines are reached by the gap between them. */
 export function walkTo(from: Pt, to: Pt): Pt[] {
+  const among = (p: Pt) => p.x < GAP.x && p.z > -84 && p.z < -60;
+  if (among(from) !== among(to)) return among(to) ? [...walkTo(from, GAP), to] : [GAP, ...walkTo(GAP, to)];
+  if (among(to)) return [to];
   const spot = (p: Pt) => (p.z < -88 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
   if (!a && !b) return [to];
   return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
 }
-/** The order he drives strips in. The long ones reach across behind your corner, so he goes to and from them round the west end: an even number of them, after a short one. Now and then that means a trip with nothing to do. */
-function round(wanted: number[]): number[] {
-  const long = STRIPS.filter((z) => !short(z)), far = long.filter((z) => wanted.includes(z)), near = wanted.filter(short);
-  if (!far.length) return near;
-  if (far.length % 2) { const i = long.indexOf(far[far.length - 1]); far.push(i + 1 < long.length ? long[i + 1] : long.filter((z) => !far.includes(z))[0]); far.sort((p, q) => q - p); }
-  return [near[0] ?? STRIPS[0], ...far, ...near.slice(1).reverse()];
-}
-/** The tractor's way: round to the first strip, up and down each one, and home round the end it finished at. Points a hand's width apart, smooth in the turns. */
-export function drivePath(wanted: number[]): Pt[] {
-  const strips = round(wanted), W = WEST - 5, westLane = W - 3.4, east = (z: number) => eastOf(z) + 5, first = strips[0] + 0.25, eastLane = east(strips[0]) + 3.5, at: Pt[] = [PARK, { x: -237, z: -88.4 }, { x: eastLane - 1, z: -91 }];
-  if (first < -100) at.push({ x: eastLane, z: -97 }, { x: eastLane, z: first + 3.5 }); else at.push({ x: eastLane, z: first + 2.6 });
-  let west = true;
-  strips.forEach((s, i) => {
-    const z = s + 0.25, next = strips[i + 1] + 0.25, E = east(s), lane = west ? westLane : E + 3.5, way = Math.sign(next - z);
-    at.push(...(west ? [E, (E + W) / 2, W] : [W, (E + W) / 2, E]).map((x) => ({ x, z })));
-    if (i < strips.length - 1) at.push(...(Math.abs(z - next) < 8 ? [{ x: lane, z: (z + next) / 2 }] : [{ x: lane, z: z + way * 3.5 }, { x: lane, z: next - way * 3.5 }]));
-    west = !west;
-  });
-  const last = at[at.length - 1].z, lane = west ? eastLane : westLane;
-  if (last < -100) at.push({ x: lane, z: last + 3.5 }, { x: lane, z: -96 }); else at.push({ x: lane, z: last + 2.6 });
-  if (west) at.push({ x: -236, z: -92.2 }, { x: -247, z: -92.2 }, { x: -252.5, z: -90.2 }, { x: -249, z: PARK.z });
-  else at.push({ x: W + 1, z: -90 }, { x: -266, z: PARK.z }, { x: -252, z: PARK.z });
-  at.push(PARK);
-  const out: Pt[] = [];
-  for (let i = 0; i < at.length - 1; i++) { const n = Math.max(1, Math.ceil(far(at[i], at[i + 1]) / 0.05)); for (let k = 0; k < n; k++) { const p = catmullRomAt(at, i + k / n); if (!out.length || far(p, out[out.length - 1]) >= 0.25) out.push(p); } }
-  return [...out, { x: PARK.x, z: PARK.z }];
-}
-
-let track: Set<string> | null = null;
-/** Is this square where the tractor drives or plows? Nothing solid may stand there. */
-export function onTrack(x: number, z: number): boolean {
-  if (!track) {
-    track = new Set();
-    for (const way of [STRIPS, STRIPS.slice(1), ...STRIPS.map((z) => [z])]) for (const p of drivePath(way)) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) track.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j));
-    for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
-  }
-  return track.has(bedKey(x, z));
-}
-
 /** Damp hours the first ripe thing in a bed has hung there. */
 const waited = (b: Bed) => b.plant!.grown - Math.min(...b.plant!.set) - CROPS[b.plant!.crop].ripening;
 
@@ -100,16 +58,21 @@ export class Farmhand {
   /** What he would say he is doing. */
   doing = 'Waiting for a job';
   pouring = false;
-  readonly tractor = { ...PARK, driving: false, speed: 0, /** How far the plow or the seeder is let down, 0 to 1. */ down: 0, /** Pulling the seeder, with the plow left at home. */ seeding: false };
+  readonly tractor = { ...PARK, driving: false, speed: 0, /** How far the plow or the seeder is let down, 0 to 1. */ down: 0, /** Pulling the seeder, with the plow left at home. */ seeding: false, /** Gone for the trailer, with both left at home. */ hauling: false };
+  readonly harvester = { ...HARVESTER, speed: 0, /** The header is down and cutting. */ cutting: false };
+  readonly truck = { ...TRUCK, speed: 0 };
+  readonly trailer = { ...TRAILER, hitched: false };
+  /** The harvest pouring from one thing to another, or about to. */
+  flow: { how: Flow; on: boolean } | null = null;
   private task: Task | null = null;
   private acting = -1;
   private done = false;
-  private drive: { path: Pt[]; at: number; strips: number[]; seeding: boolean } | null = null;
+  private drive: { what: 'plow' | 'seed' | 'cut' | 'truck' | 'tow'; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
   private rest = 0;
 
   constructor(private readonly g: Garden, private readonly did: (d: Did) => void) {}
 
-  get job(): Job | null { return this.drive ? (this.drive.seeding ? this.g.hand.jobs.corn ? 'corn' : FIELD.find((c) => this.g.hand.jobs[c]) ?? 'plow' : 'plow') : this.task && this.task.job !== 'home' ? this.task.job : null; }
+  get job(): Job | null { return this.drive ? (this.drive.what !== 'plow' && this.drive.what !== 'seed' ? 'harvest' : this.drive.what === 'seed' ? this.g.hand.jobs.corn ? 'corn' : FIELD.find((c) => this.g.hand.jobs[c]) ?? 'plow' : 'plow') : this.task && this.task.job !== 'home' ? this.task.job : null; }
 
   update(dt: number): void {
     this.pouring = false;
@@ -186,13 +149,18 @@ export class Farmhand {
     const sow = (crop: CropId) => { const job = sowing(crop), d = jobs[job] && at(n.drill.length ? n.empty[crop].filter((b) => b.box || !drilled.has(stripOf(b))) : n.empty[crop]); return d ? work(job, `Planting ${CROP_NAME[crop][1]}`, d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, crop)) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant) : null; };
     const seed = [...GARDEN, ...FIELD].reduce((t: Task | null, c) => t ?? sow(c), null);
     if (seed) return set(seed);
+    // what is cut goes to the market first, so the machines are empty for the next strips
+    const { grain } = g.hand, sells = (load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < STORE), climb = (text: string, to: Pt, act: () => void): Task => ({ job: 'harvest', text, path: walkTo(this, to), face: null, move: 'idle', seconds: 0.5, hit: 1, act, still: () => jobs.harvest });
+    if (jobs.harvest && sells(grain.truck)) return set(climb('Walking to the grain truck', { x: TRUCK.x + 1.4, z: GAP.z }, () => { this.go('truck', truckLegs()); this.doing = 'Driving the harvest to the market'; }));
+    if (jobs.harvest && sells(grain.trailer)) return set(climb('Walking to the tractor', { x: PARK.x + 0.4, z: PARK.z + 1.9 }, () => { this.go('tow', towLegs()); Object.assign(this.tractor, { driving: true, hauling: true }); this.doing = 'Hauling the trailer to the market'; }));
+    if (jobs.harvest && n.cut.length && !total(grain.truck) && !total(grain.trailer)) return set(climb('Walking to the harvester', { x: HARVESTER.x + 1, z: GAP.z }, () => { const strips = needs(g).cut; if (strips.length) { this.go('cut', cutLegs(strips), strips); this.doing = 'Harvesting the field'; } }));
     // the tractor goes before the picking: a whole field ripens at once and is never quite picked
     if ((jobs.plow && n.strips.length) || n.drill.length) {
       const seeding = !(jobs.plow && n.strips.length), wanted = () => (seeding ? needs(g).drill : needs(g).strips);
       return set({ job: seeding ? sowing(cropFor({ x: WEST, z: n.drill[0] }, jobs)) : 'plow', text: 'Walking to the tractor', path: walkTo(this, { x: PARK.x + 0.4, z: PARK.z + 1.9 }), face: PARK, move: 'idle', seconds: 0.5, hit: 1, still: () => (seeding ? FIELD.some((c) => g.hand.jobs[c]) : g.hand.jobs.plow), act: () => {
         const strips = wanted();
         if (!strips.length) return;
-        this.drive = { path: drivePath(strips), at: 0, strips, seeding };
+        this.go(seeding ? 'seed' : 'plow', [{ path: drivePath(strips), top: 3 }], strips);
         Object.assign(this.tractor, { driving: true, seeding }); this.doing = seeding ? 'Seeding the field' : 'Plowing the field';
       } });
     }
@@ -217,34 +185,86 @@ export class Farmhand {
     return null;
   }
 
+  private go(what: NonNullable<Farmhand['drive']>['what'], legs: Leg[], strips: number[] = []) {
+    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' ? this.truck : this.tractor, legs, at: 0, stopped: 0, strips };
+  }
   private driving(dt: number) {
-    const d = this.drive!, t = this.tractor, { path } = d;
-    t.speed += (DRIVE - t.speed) * Math.min(1, dt * 1.2);
-    d.at = Math.min(path.length - 1, d.at + (t.speed * dt) / 0.25); // the points are about a quarter metre apart
-    const i = Math.min(path.length - 2, Math.floor(d.at)), a = path[i], b = path[i + 1], k = d.at - i;
-    t.x = a.x + (b.x - a.x) * k; t.z = a.z + (b.z - a.z) * k;
-    const ahead = path[Math.min(path.length - 1, i + 6)], back = path[Math.max(0, i - 6)], want = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) : PARK.yaw;
-    t.yaw += Math.atan2(Math.sin(want - t.yaw), Math.cos(want - t.yaw)) * Math.min(1, dt * 5);
-    // the ground opens under the plow or the discs, not under the wheels
-    const tow = d.seeding ? DRILL : TOW, px = t.x - Math.sin(t.yaw) * tow, pz = t.z - Math.cos(t.yaw) * tow, strip = d.strips.find((s) => Math.abs(pz - s - 0.25) < 0.9 && Math.abs(Math.sin(t.yaw)) > 0.9), inside = strip !== undefined && px > WEST - 0.8 && px < eastOf(strip) + 1.8;
-    t.down += (Number(inside) - t.down) * Math.min(1, dt * 5);
-    if (inside) this.work(strip, px);
-    this.x = t.x; this.z = t.z; this.yaw = t.yaw; this.speed = 0; this.move = 'idle';
-    if (d.at < path.length - 1) return;
-    for (const s of d.strips) this.work(s, null); // nothing is left behind, however long a frame took
-    Object.assign(t, PARK, { driving: false, seeding: false, speed: 0, down: 0 });
-    this.x = PARK.x + 0.4; this.z = PARK.z + 1.9;
+    const d = this.drive!, { m, what } = d, leg = d.legs[0], { path } = leg, end = path.length - 1;
+    this.speed = 0; this.move = 'idle';
+    if (d.at < end) {
+      const i = Math.min(end - 1, Math.floor(d.at)), a = path[i], b = path[i + 1], ahead = path[Math.min(end, i + 6)], back = path[Math.max(0, i - 6)];
+      // slower round a bend, and gently to a stop
+      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), top = Math.min(leg.top, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
+      m.speed = Math.min(top, m.speed + (leg.top - m.speed) * Math.min(1, dt * 1.2));
+      d.at = Math.min(end, d.at + (m.speed * dt) / 0.25); // the points are about a quarter metre apart
+      const j = Math.min(end - 1, Math.floor(d.at)), p = path[j], q = path[j + 1], k = d.at - j, turn = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) + (leg.back ? Math.PI : 0) : m.yaw;
+      m.x = p.x + (q.x - p.x) * k; m.z = p.z + (q.z - p.z) * k;
+      m.yaw += Math.atan2(Math.sin(turn - m.yaw), Math.cos(turn - m.yaw)) * Math.min(1, dt * Math.max(5, m.speed * 2.5));
+      if (this.trailer.hitched) this.pull();
+      if (d.strips.length) this.till(dt);
+      this.x = m.x; this.z = m.z; this.yaw = m.yaw;
+      if (d.at < end) return;
+    }
+    m.speed = 0;
+    for (const s of d.strips.splice(0)) this.work(s, null); // nothing is left behind, however long a frame took
+    this.harvester.cutting = false;
+    if (leg.stop && this.halt(dt, leg.stop)) return;
+    d.legs.shift(); d.at = d.stopped = 0; this.flow = null;
+    if (d.legs.length) return;
+    if (what === 'cut') { Object.assign(m, HARVESTER); this.x = HARVESTER.x + 1; this.z = GAP.z; }
+    else if (what === 'truck') { Object.assign(m, TRUCK); this.x = TRUCK.x + 1.4; this.z = GAP.z; }
+    else { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
     this.drive = this.task = null; this.acting = -1; this.rest = 0;
   }
-  /** Plow or seed the squares of a strip the machine is over at `px`, or all of it. */
+  /** The trailer's eye stays on the tractor's bar, and the rest of it follows. */
+  private pull() {
+    const { tractor: m, trailer: t } = this, x = m.x - Math.sin(m.yaw) * BAR, z = m.z - Math.cos(m.yaw) * BAR;
+    t.yaw = Math.atan2(x - t.x, z - t.z); t.x = x - Math.sin(t.yaw) * EYE; t.z = z - Math.cos(t.yaw) * EYE;
+  }
+  /** Standing at the end of a leg. True while there is more to do here. */
+  private halt(dt: number, what: NonNullable<Leg['stop']>): boolean {
+    const d = this.drive!, { g } = this, { grain } = g.hand;
+    if (what === 'hitch' || what === 'unhitch') {
+      if ((d.stopped += dt) < 1.2) return true;
+      this.trailer.hitched = what === 'hitch';
+      if (what === 'unhitch') Object.assign(this.trailer, TRAILER);
+      return false;
+    }
+    const from = what === 'pipe' ? grain.tank : what === 'tip' ? grain.truck : grain.trailer, into = what !== 'pipe' ? null : d.legs.length > 1 ? 'truck' : 'trailer';
+    // it takes a moment to swing the pipe out or tip the bed, then it runs, then a moment to put it back
+    const LEAD = 2, RUNS = 6, BACK = 1.6;
+    if (!d.stopped && !total(from)) return false;
+    d.stopped += dt;
+    const left = LEAD + RUNS - d.stopped;
+    this.flow = { how: what, on: d.stopped > LEAD && left > 0 };
+    if (d.stopped > LEAD && total(from)) {
+      const n = left <= 0 ? Infinity : Math.ceil((total(from) * dt) / (left + dt)), was = total(from);
+      if (into) pour(from, grain[into], n, into);
+      else { let k = n; for (const c of CROP_IDS) { const put = stock(g.stand, c, Math.min(k, from[c])); from[c] -= put; k -= put; } }
+      if (!into && was !== total(from)) this.did({ what: 'stocked', x: this.x, z: this.z, n: was - total(from) });
+    }
+    if (left <= 0) this.flow = null;
+    return left > -BACK;
+  }
+  /** What the machine is doing to the ground it is over: under the plow, the discs or the cutter, not under the wheels. */
+  private till(dt: number) {
+    const d = this.drive!, { m, what } = d, tow = what === 'cut' ? -CUTTER : what === 'seed' ? DRILL : TOW, px = m.x - Math.sin(m.yaw) * tow, pz = m.z - Math.cos(m.yaw) * tow;
+    const strip = d.strips.find((s) => Math.abs(pz - s - 0.25) < 0.9 && Math.abs(Math.sin(m.yaw)) > 0.9), inside = strip !== undefined && px > WEST - 0.8 && px < eastOf(strip) + 1.8;
+    if (what === 'cut') this.harvester.cutting = inside; else this.tractor.down += (Number(inside) - this.tractor.down) * Math.min(1, dt * 5);
+    if (inside) this.work(strip, px);
+  }
+  /** Plow, seed or cut the squares of a strip the machine is over at `px`, or all of it. */
   private work(strip: number, px: number | null) {
-    const { g } = this, { seeding } = this.drive!;
+    const { g } = this, { what } = this.drive!;
+    let got = 0;
     for (const s of stripBeds(strip)) {
       const m = middleOf(s);
       if (px !== null && Math.abs(m.x - px) >= 0.8) continue;
-      if (!seeding) { if (dig(g, s.x, s.z)) this.did({ what: 'plowed', ...m }); continue; }
+      if (what === 'cut') { got += cut(g, s.x, s.z); continue; }
+      if (what === 'plow') { if (dig(g, s.x, s.z)) this.did({ what: 'plowed', ...m }); continue; }
       const crop = cropFor(s, g.hand.jobs) as FieldCrop, bed = g.beds.get(bedKey(s.x, s.z));
       if (bed && !bed.box && g.hand.jobs[crop] && plant(g, s.x, s.z, crop)) this.did({ what: 'planted', ...m, bed });
     }
+    if (got) this.did({ what: 'cut', x: px ?? WEST, z: strip + 0.25, n: got });
   }
 }

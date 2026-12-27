@@ -1,6 +1,6 @@
 # Placeholder vehicles
 
-Fifteen simple vehicles for the workers and the farm, built in code. No Meshy. **They are not in the game yet.** ChatGPT improves the looks first, then Claude Code puts them in.
+Fifteen simple vehicles for the workers and the farm, built in code. No Meshy. The seeder, harvester, grain truck and grain trailer are in the game, from `improved/`. The rest are not yet.
 
 ![All fifteen](placeholders/all-vehicles.jpg)
 

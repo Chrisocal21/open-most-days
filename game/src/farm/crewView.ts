@@ -7,7 +7,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Loose } from './cornView';
 import { total, type Goods } from './garden';
-import { RUN, SEEDER, TOW, WALK, type Farmhand, type Move } from './farmhand';
+import { RUN, WALK, type Farmhand, type Move } from './farmhand';
+import { SEEDER, TOW } from './machines';
 import { BERRY, CARROT, HEAD, HEADED, createHoe, layCobs, pileUp, tomatoSkin } from './held';
 import type { Person } from './hunterView';
 
@@ -96,9 +97,9 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
         tractor.position.set(t.x, (front * 0.87 + rear * 1.56) / 2.43, t.z);
         tractor.rotation.set(Math.atan2(rear - front, 2.43), t.yaw, 0, 'YXZ');
         const went = Math.hypot(t.x - lastX, t.z - lastZ);
-        if (went < 2) for (const w of t.seeding ? [...wheels, ...rolls] : wheels) w.o.rotation.x += went / w.r;
+        if (went < 2) { const roll = went * Math.sign((t.x - lastX) * s + (t.z - lastZ) * k); for (const w of t.seeding ? [...wheels, ...rolls] : wheels) w.o.rotation.x += roll / w.r; }
         lastX = t.x; lastZ = t.z;
-        plow.visible = !t.seeding; seeder.visible = t.seeding;
+        plow.visible = !t.seeding && !t.hauling; seeder.visible = t.seeding;
         if (seeder.visible) seeder.position.set(0, 0.06 - t.down * 0.08, -SEEDER); else plow.position.set(0, 0.42 - t.down * 0.62, -TOW);
       }
       const away = Math.hypot(hand.x - camera.position.x, hand.z - camera.position.z);

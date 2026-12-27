@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 41 | 30% |
-| Still to do | 96 | 70% |
-| **All** | **138** | `▒▒▒░░░░░░░` |
+| Built or partly built, waiting for you to look | 42 | 28% |
+| Still to do | 107 | 71% |
+| **All** | **150** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
 
@@ -38,22 +38,24 @@ Say yes to one and its tasks get ticked.
 | 11 | **The bear and bear suit.** The knockdown stays. | 9.12 |
 | 12 | **Slower crops, and the time button:** pause, half, 1x, 2x, 5x, 15x | 16.8 |
 | 13 | **The whole field:** the tractor plows and seeds all of it, and sprinklers water it | 16.9 |
-| 14 | **The world:** the land, buildings, highway, track, town, 3D map, Utah mountains, and the F9 film | 0.7 to 0.9, 2.1 to 2.3, 2.5, 2.8, 2.11, 2.12 |
-| 15 | **The trailer:** a funny video that plays before the title and can be shared | 15.6 |
+| 14 | **The harvester, grain truck and grain trailer:** he cuts the field and drives it to the market | 16.10 |
+| 15 | **The world:** the land, buildings, highway, track, town, 3D map, Utah mountains, and the F9 film | 0.7 to 0.9, 2.1 to 2.3, 2.5, 2.8, 2.11, 2.12 |
+| 16 | **The trailer:** a funny video that plays before the title and can be shared | 15.6 |
 
 ## Next, in Chris's order
 
-One at a time. Stop after each so he can look.
+One at a time. Stop after each so he can look. The plan is in [the home base](docs/HOME_BASE.md). Free parts only.
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **A harvester, a grain trailer and a grain truck** (16.10) | Next up. The improved models are in [vehicles/improved](vehicles/improved/), waiting for Chris to look. The field grows far more than one man can pick by hand. |
-| 2 | **Two more farmhands** (16.11) | You hire them on the phone |
-| 3 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
-| 4 | **Someone to fish for you** (8.3) | Plan written. A new hired worker, not the farmhand. Needs a name and a personality. |
-| 5 | **A farm supply store and a car dealer** (Phase 17): start by hand, then buy your own equipment and truck | New idea from Chris, in [the game design](docs/GAME_DESIGN.md). Needs a plan and prices first. |
-| 6 | **A vehicle for each worker** (17.5), bought on their own with money they earn: they drive out to hunt, fish and farm, load up and bring it to the market | Simple models for everyone are made, in [vehicles](vehicles/README.md). ChatGPT improves them first. All fifteen are improved. The farmhand's is approved. The main dock is about 500 m from the market, so fishing gains most. See [the people](docs/NPC_ROSTER.md) and [the hunter's truck](docs/HUNTING_AND_CARGO.md). |
-| 7 | **Plant houses,** supply drops and hydroponics (Phase 7) | Not planned yet |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | Next up: 18.1, the machinery cover and the build signs |
+| 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
+| 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
+| 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
+| 5 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
+| 6 | **A farm supply store and a car dealer** (Phase 17), and buying land (5.1) | Needs prices first |
+| 7 | **A vehicle for each worker** (17.5), bought on their own with money they earn | All fifteen models are improved. The farmhand's is approved. See [vehicles](vehicles/README.md) |
+| 8 | **Plant houses and supply drops** (7.8, 7.9) | Grows out of the hydroponic house |
 
 ## Later: ideas written up, not in the order yet
 
@@ -75,7 +77,6 @@ Chris likes the direction. Each one needs a plan and a yes first.
 
 | What | Why |
 |---|---|
-| The chicken coop: hens, feeding, eggs (14.2, 14.6) | Chris said skip it for now. The yard design is approved. The chicken model has no known source, is 41 MB and has no bones, so it needs a lighter copy and movement made in code. |
 | The rest of the world: traffic, trains, bridges (Phase 2) | Farming comes first |
 | The ski hill (12), strip malls (13), other farm animals (14) | On hold until the farm is fun |
 
@@ -89,10 +90,11 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 1. One crop, the whole loop | `▒▒▒▒▒▒▒▒▒░` | 0 | 8 | 1 | 89% |
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
-| Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 9 | 5 | 64% |
-| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
+| Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
+| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
+| Next | 18. The home base | `░░░░░░░░░░` | 0 | 0 | 9 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | Later | 5. More land | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
@@ -102,7 +104,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |
-| On hold | 14. Animals | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
+| On hold | 14. Animals | `▒▒░░░░░░░░` | 0 | 1 | 5 | 17% |
 
 <!-- /phases -->
 
@@ -111,7 +113,6 @@ Chris likes the direction. Each one needs a plan and a yes first.
 - [ ] Build the fishing worker the way it was planned?
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who is the fishing worker?
 - [ ] Which vehicle, and where did it come from?
-- [ ] Where did the chicken model come from?
 - [ ] Tasks 0.3 to 0.6 are about copying Least Concern and taking the survival parts out. The game was built fresh, borrowing small pieces instead. Drop them, or keep them?
 - [ ] Speed on the laptop: tasks 0.2 and 0.11 still need numbers from Chris
 

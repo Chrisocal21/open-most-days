@@ -22,6 +22,7 @@ This is the front page of the plan. **To see how far along it is and what is nex
 | [docs/LOOK.md](docs/LOOK.md) | How it should look | Part 4 |
 | [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md) | Speed limits, traps and exact file names | Part 5 |
 | [docs/PARTS_LIST.md](docs/PARTS_LIST.md) | Every part we can borrow, and the license rules | Parts 6 and 8 |
+| [docs/HOME_BASE.md](docs/HOME_BASE.md) | The buildings at Home, fields for the crew, trucks, and a list of activities | New |
 | [docs/THINGS_TO_MAKE.md](docs/THINGS_TO_MAKE.md) | Every thing the game needs, and whether we have it | Part 2 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What is decided and what is not | Part 7 |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | How each piece of the code works | Part 2 |

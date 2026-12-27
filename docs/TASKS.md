@@ -245,6 +245,10 @@ Every task in every phase. For what is next and how far along we are, see [TRACK
 - [~] 9.12 Bears, and a bear suit. [claude] Built: one bear in each half of the Big Woods. You hear it first. It stands and growls, and charges if you stay. A hit wakes you at home with half the animals and cuts you carried. Chris chose to keep that on Dec 27, over a bear that only bluffs. Three good arrows. The suit takes two hides. Chris chose to keep this model on Dec 27, knowing that its page gives a clear license (CC BY 4.0) but never says who made it, and a clip called CanonBall and gore textures hint it may come from another game. It is easy to swap.
 - [~] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
 - [~] 9.14 A smokehouse, with a smoker to hire. [claude] Built: hang cuts or fish, split wood, keep the fire in, and take them down after 3 minutes for more than twice the money. Gus does all of it once hired.
+- [ ] 9.15 Drive a pickup: get in, drive, park, get out
+- [ ] 9.16 Load it by hand: animals on the front rack or in the bed, crates and fish in the bed, and you can see them there
+- [ ] 9.17 Unload at the butcher shop, the hunting shed, the smokehouse or the market
+- [ ] 9.18 Quick skinning where it fell, for less meat
 
 ## Phase 10: The second square mile
 
@@ -286,11 +290,10 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 ## Phase 14: Animals
 
 - [ ] 14.1 Write down where the deer, rabbit and chicken came from. Make a lighter chicken. Deer: Chris made it with Meshy.
-- [ ] 14.2 Chicken pens
 - [ ] 14.3 Cow fields
 - [ ] 14.4 Horse fields
 - [~] 14.5 Wild deer and rabbits in the woods. [claude] Deer built, 27 in eight herds, waiting for his look. Rabbits not yet.
-- [ ] 14.6 Feed them, and collect eggs and milk for the stand
+- [ ] 14.6 Feed the cows and horses, and collect milk for the stand
 - [ ] 14.7 Buy your own
 
 **Stop and look:** do the farms feel alive, and is it still 60 fps?
@@ -309,15 +312,15 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right after Phase 1.
 
 - [ ] 16.1 Field rules, with tests: plow, sow, grow, harvest, and what each crop earns
-- [~] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor, plow and seeder built. No trailer yet.
+- [~] 16.2 The tractor, with a plow, a seeder and a trailer. [claude] Tractor, plow and seeder built. The trailer came with 16.10.
 - [~] 16.3 The tractor drives a field row by row, and the field changes behind it. [claude] Built: it plows and seeds the whole home field.
 - [~] 16.4 The farmhand: a person who walks out, climbs in and drives. [claude] Built. He digs, plants, waters, picks, carries and drives.
 - [~] 16.5 The job menu: pick a field, a crop and a buyer, then start the job. [claude] Basic menu, now in the phone on J: what the farm needs, and a switch for each job. No choice of field, crop or buyer yet.
 - [~] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives. [claude] Built for the stand, on foot.
 - [ ] 16.7 Review by Codex: money and crops always add up, even after a reload in the middle of a job
 - [~] 16.8 Slower crops, and time you can stop, slow down or speed up without changing how fast anyone works. [claude] Built: `[` and `]`, or the buttons on the phone. Crops and drying take three times as long.
-- [~] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. [claude] Built: 1,019 beds in eight strips, up from 60. The corner by the barn stays yours. It is still picked by hand until the harvester (16.10).
-- [ ] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy.
+- [~] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. [claude] Built: 1,019 beds in eight strips, up from 60. The corner by the barn stays yours. The harvester (16.10) brings it in.
+- [~] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy. [claude] Built: one job, Harvest the field. He cuts every ripe strip, pours it into the truck and then the trailer, and drives both to the market.
 - [ ] 16.11 Two more farmhands to hire, who split the jobs between them
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
 
@@ -330,10 +333,26 @@ Start by hand, then work up to owning machines. Added by Chris, Dec 27. The idea
 - [ ] 17.1 A plan Chris says yes to: prices, what workers earn, and what a new farm starts with
 - [ ] 17.2 A farm supply store where you buy the tractor, tools and field equipment
 - [ ] 17.3 A used car and truck lot where you buy a vehicle
-- [ ] 17.4 Get in and drive what you own, and load it by hand
+- [ ] 17.4 Get in and drive anything you own, the way the first pickup works (9.15 to 9.17)
 - [ ] 17.5 Workers earn money, save up and buy their own vehicle on their own
 - [ ] 17.6 Farms saved before this keep what they already have, with tests
 
 **Stop and look:** does buying the first truck feel earned?
+
+## Phase 18: The home base
+
+A place at Home for each part of the business. Added by Chris, Dec 27. The plan, the spots and the free parts are in `docs/HOME_BASE.md`. The chicken pens (once 14.2) are 18.8.
+
+- [ ] 18.1 The machinery cover, and the signs you walk up to and build from
+- [ ] 18.2 Grain silos: keep the corn or sell it
+- [ ] 18.3 Farm storage and a packing bench
+- [ ] 18.4 A garage and workbench
+- [ ] 18.5 A hunting shed: hang, skin and cut at home
+- [ ] 18.6 A fishing shed: clean fish into fillets, and keep them on ice
+- [ ] 18.7 A hydroponic house
+- [ ] 18.8 The chicken coop: hens, feeding and eggs
+- [ ] 18.9 Pick which field each farmhand works
+
+**Stop and look:** does every part of the business have its place, and does it all sell?
 
 [codex] Vehicle art review requested by Chris. The Farmhand is approved. The other fourteen exports are ready for review in `vehicles/improved/`.

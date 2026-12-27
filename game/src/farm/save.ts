@@ -9,12 +9,13 @@ import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './
 import { GAME_BAG, GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
 import { PRODUCT_IDS, type ProductId } from './market';
 import { FIREBOX, HANGERS, SMOKE_BAG, SMOKING, WOODPILE, newSmokehouse, type Smokehouse } from './smokehouse';
-import { JOBS, newHand, type Job } from './needs';
+import { JOBS, newHand, type Grain, type Job } from './needs';
+import { settle } from './machines';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 14, SQUARE = '0,0';
+export const VERSION = 15, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -24,7 +25,7 @@ export type SaveFile = {
   basket: Goods;
   /** Since version 2. Counted by crop since version 3. */
   stand: { shelf: Goods; box: number; cash: number; since: Goods; /** Since version 12. */ sold: Goods; /** Since version 9: what is not being sold. */ held: ProductId[] };
-  hand: { jobs: Record<Job, boolean>; load: Goods };
+  hand: { jobs: Record<Job, boolean>; load: Goods; /** Since version 15. */ grain: Grain };
   /** Since version 7. */
   kitchen: { fish: { bluegill: number; pike: number }; grill: Grilling[]; /** Since version 11, with `sold`. */ pot: { done: number } | null; out: Foods; since: Foods; sold: Foods };
   /** Since version 8. Whole animals and cuts since version 11; before that it was all just meat. */
@@ -43,7 +44,7 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 const byCrop = (f: (c: CropId) => number): Goods => { const g = none(); for (const c of CROP_IDS) g[c] = f(c); return g; };
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
-  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])), sold: { ...g.stand.sold }, held: [...g.stand.held] }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load } },
+  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])), sold: { ...g.stand.sold }, held: [...g.stand.held] }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load }, grain: structuredClone(g.hand.grain) },
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), pot: g.kitchen.pot && { done: round(g.kitchen.pot.done) }, sold: { ...g.kitchen.sold }, out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: { ...structuredClone(g.butcher), part: round(g.butcher.part), rack: g.butcher.rack.map((h) => h && { kind: h.kind, done: round(h.done) }) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
@@ -56,7 +57,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 2) f = { ...f, version: 2, stand: newStand(), hand: newHand() }; // the stand and the farmhand came in
   if (f.version < 3) { // corn came in, so everything that counted tomatoes counts by crop
     const { stand: s, hand: h } = f, only = (v: unknown): Goods => (typeof v === 'number' ? { ...none(), tomato: v } : { ...none(), ...(v as Goods) });
-    f = { ...f, version: 3, stand: { ...s, shelf: only(s?.shelf), since: only(s?.since) }, hand: { load: only(h?.load), jobs: { ...h?.jobs, corn: h?.jobs?.plant === true } } }; // whoever planted now plants both
+    f = { ...f, version: 3, stand: { ...s, shelf: only(s?.shelf), since: only(s?.since) }, hand: { ...h, load: only(h?.load), jobs: { ...h?.jobs, corn: h?.jobs?.plant === true } } }; // whoever planted now plants both
   }
   if (f.version < 4) f = { ...f, version: 4, squares: Object.fromEntries(Object.entries(f.squares ?? {}).map(([k, s]) => [k, { ...s, barrels: [] }])) }; // planters came in
   if (f.version < 5) f = { ...f, version: 5 }; // carrots and potatoes came in: a crop a save does not name counts as none
@@ -75,6 +76,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 12) f = { ...f, version: 12 }; // crops sold are counted: an older save starts at none
   if (f.version < 13) f = { ...f, version: 13, smoke: newSmokehouse() }; // the smokehouse came in
   if (f.version < 14) f = { ...f, version: 14 }; // bears came in: what an older save does not name counts as none
+  if (f.version < 15) f = { ...f, version: 15, hand: { ...f.hand, grain: newHand().grain, jobs: { ...f.hand?.jobs, harvest: f.hand?.jobs?.pick === true } } }; // the harvester came in: whoever picked the field now cuts it
   return f;
 };
 
@@ -87,7 +89,9 @@ export function unpack(file: SaveFile): Garden {
   for (const c of CROP_IDS) {
     g.stand.shelf[c] = whole(f.stand?.shelf?.[c], ROOM); g.stand.since[c] = num(f.stand?.since?.[c], 0, 1, 0); g.stand.sold[c] = whole(f.stand?.sold?.[c], 1e9);
     g.basket[c] = whole(f.basket?.[c], BASKET); g.hand.load[c] = whole(f.hand?.load?.[c], BASKET);
+    for (const m of ['tank', 'truck', 'trailer'] as const) g.hand.grain[m][c] = whole(f.hand?.grain?.[m]?.[c], ROOM);
   }
+  settle(g.hand.grain); // the machines are parked again, so what was still in the tank goes where it was going
   for (const id of FOOD_IDS) { g.kitchen.out[id] = whole(f.kitchen?.out?.[id], ROOM); g.kitchen.since[id] = num(f.kitchen?.since?.[id], 0, 1, 0); g.kitchen.sold[id] = whole(f.kitchen?.sold?.[id], 1e9); }
   if (f.kitchen?.pot) g.kitchen.pot = { done: num(f.kitchen.pot.done, 0, COOK, 0) };
   for (const id of FISH) g.kitchen.fish[id] = whole(f.kitchen?.fish?.[id], STRINGER);

@@ -36,6 +36,8 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: Order after that: the whole field, a harvester with a grain trailer and truck, two more farmhands, then talking to people up close. The fishing worker comes after these.
 - Dec 27, 2026: A funny trailer plays before the title screen. It is a finished video, not the game playing live, so it can start while the game loads and can be shared.
 - Dec 27, 2026: You start farming and hunting by hand and work up to owning machines. A farm supply store and a car dealer sell them. Workers buy their own vehicles with the money they earn, without you doing anything.
+- Dec 27, 2026: The home base comes first: a place at Home for each part of the business, the chicken coop included. Then crew fields, then hunting with a truck, then fishing and other activities. For now, just being able to do it and sell it. Buying land and deeper mechanics come later. This replaces the order above.
+- Dec 27, 2026: Free parts whenever possible: free repos, free models, free everything.
 
 ## Decided by the Forge
 
@@ -59,7 +61,6 @@ Chris can change any of these.
 - [ ] Which Meshy plan made each of Chris's models? Needed for task 0.4.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
-- [ ] Where did the chicken model come from? The coop waits on it.
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who the fishing worker is
 - [ ] Which vehicle, and where did it come from?
 

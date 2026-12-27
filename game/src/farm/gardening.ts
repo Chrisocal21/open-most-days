@@ -4,7 +4,7 @@ import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
 import { BASKET, BOXED, CROP_NAME, noRoom, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
-import { onTrack } from './farmhand';
+import { onTrack } from './machines';
 import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
 import { BARREL, SOIL as FILL } from './planterView';
 import { createHeld, type Held } from './held';
@@ -127,7 +127,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       if (isBox && bed?.box) return p ? { hint: 'Something is growing in it', ok: false } : { hint: 'Click to take the empty planter away', ok: true, act: act(takeBox) };
       if (bed && (p || !isBox)) return { hint: 'This bed is in use', ok: false };
       if (!mine(square)) return { hint: 'Planters go on the dark soil by the barn', ok: false };
-      if (onTrack(x, z)) return { hint: 'The tractor drives here. Try closer to the barn', ok: false };
+      if (onTrack(x, z)) return { hint: 'The farm machines drive here. Try closer to the barn', ok: false };
       if (full) return { hint: `That is the most ${isBox ? 'planters' : 'barrels'} there can be`, ok: false };
       const next = beside(square).some((s) => garden.beds.get(bedKey(s.x, s.z))?.box || (isBox && garden.barrels.has(bedKey(s.x, s.z))));
       return { hint: isBox ? (next ? 'Click to hook a planter on here' : 'Click to set down a planter') : next ? 'Click to hook up a water barrel' : 'Click to set down a barrel. It waters planters that touch it', ok: true, act: act(isBox ? placeBox : placeBarrel) };
