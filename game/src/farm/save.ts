@@ -62,3 +62,12 @@ export async function rawFarm(): Promise<unknown> {
   const db = await open();
   try { return (await db.get(STORE, SLOT)) ?? null; } finally { db.close(); }
 }
+/** Start over with no farm. The old one is set aside, so a slip of the keys can be undone. */
+export async function clearFarm(): Promise<void> {
+  const db = await open();
+  try {
+    const tx = db.transaction(STORE, 'readwrite'), old = await tx.store.get(SLOT);
+    if (old) { await tx.store.put(old, 'farm-before'); await tx.store.delete(SLOT); }
+    await tx.done;
+  } finally { db.close(); }
+}

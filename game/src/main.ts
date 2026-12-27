@@ -9,7 +9,8 @@ import { BODY, DEEP, Walker } from './player/walker';
 import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
 import { createGardening } from './farm/gardening';
-import { pack, rawFarm } from './farm/save';
+import { hardRefreshed } from './farm/fresh';
+import { clearFarm, pack, rawFarm } from './farm/save';
 import { Watch, firstPick, readChoice, readPick, type Pick } from './graphics/auto';
 import { chip as findChip, chipName, probe } from './graphics/probe';
 import { readComputer, readFiles } from './report/computer';
@@ -26,6 +27,7 @@ const STAGES: Record<LoadStage, string> = {
   scatter: 'Planting the woods', plants: 'Growing the trees', textures: 'Hauling in dirt', trees: 'Painting the far tree line', shaders: 'Waiting on the light',
 };
 const LOOK = 0.0022;
+const newFarm = hardRefreshed();
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('view'), cover = $('cover'), say = $('say'), place = $('place'), settings = $<HTMLDialogElement>('settings');
 $('open-settings').addEventListener('click', (e) => {
@@ -115,6 +117,7 @@ async function main() {
   const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), deer = await createDeer(herds.deer, valley.heightAt, tier);
   land.scene.add(deer.object);
   doing('Fetching the hoe');
+  if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
   const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
   land.scene.add(gardening.view.object, gardening.held.object);
   known.farm = async () => {
@@ -224,6 +227,7 @@ async function main() {
     gardening.press(false);
     if (!playing()) void gardening.save();
     event(playing() ? 'playing' : 'paused');
+    if (playing()) $('still').classList.add('gone'); // the title picture fades into the real view
     cover.classList.toggle('gone', playing());
   });
   const enter = () => {
@@ -235,7 +239,7 @@ async function main() {
   cover.addEventListener('click', enter);
 
   const axis = (plus: string, minus: string) => Number(keys.has(plus)) - Number(keys.has(minus));
-  let last = performance.now(), drawn = 0, settled = false; // settled: every shader is made
+  let last = performance.now(), settled = false; // settled: every shader is made
   goTo(0);
   camera.position.set(player.x, player.eyeY, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
@@ -295,7 +299,6 @@ async function main() {
       const { render, memory } = renderer.info as unknown as { render: { drawCalls: number; triangles: number }; memory: { programs: number; textures: number } };
       film.rec.end({ t: film.t, place: film.shot, cpu: performance.now() - t0, scale: pace.scale, draws: render.drawCalls, triangles: render.triangles, shaders: memory.programs, pictures: memory.textures }, drew);
     }
-    if (++drawn === 3) $('still').classList.add('gone'); // the real view is on screen: fade the photo out
     pace.frame(dt, t0);
     const change = settled && watch?.frame(dt, { cost: pace.workMs, scale: pace.scale }, playing() || !!film);
     if (change) settle(change);

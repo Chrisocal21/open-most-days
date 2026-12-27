@@ -1,17 +1,32 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; color: #e5ddd0; font: 16px/1.5 Georgia, serif; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-/* A photo of the first view, until the real one is ready. Same height-to-view as the camera, so the two line up. */
-#still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s; pointer-events: none; }
-#still.gone { opacity: 0; }
-#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4vh 16px; box-sizing: border-box; overflow-y: auto; background: #1b1813a6; }
+/* The title picture: Home at golden hour, photographed in the game. It stays up until the first click, drifting in slowly. */
+#still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; transform-origin: 72% 55%; animation: drift 50s ease-in-out infinite alternate; transition: opacity 1.2s; pointer-events: none; }
+#still.gone { opacity: 0; animation-play-state: paused; }
+@keyframes drift { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #still { animation: none; } }
+/* The logo, the line under it and the button are one group, in the open sky on the left. Only that side is darkened. */
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 4vh 6vw; box-sizing: border-box; overflow-y: auto; background: linear-gradient(90deg, #0a1626b3, #0a162680 30%, #0a162600 62%); }
+#cover::before, #cover::after { content: ''; flex: 1; }
+#cover > * { flex: none; align-self: flex-start; width: var(--logo); box-sizing: border-box; text-align: center; }
+#cover { --logo: min(720px, 32vw, 80vh); }
 #cover.ready { cursor: pointer; }
 #cover.gone { display: none; }
-#cover h1 { margin: 0 0 auto; }
-#cover h1 img { display: block; width: min(380px, 70vw, 50vh); height: auto; }
-#cover p { margin: 0.5rem 0 0; }
-#cover #say { font-size: 1.25rem; }
+#cover h1 { margin: 0; }
+#cover h1 img { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 18px #0008); }
+#cover p { margin: 2rem 0 0; text-shadow: 0 1px 6px #000; }
+#cover #say { font-size: 1.5rem; line-height: 1.35; }
+#cover.ready #say { animation: breathe 3s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.6; } }
+/* A tall, narrow window: the group goes on top, over the sky. */
+@media (max-aspect-ratio: 1/1) {
+  #cover { --logo: min(440px, 80vw); background: linear-gradient(#0a1626b3, #0a162680 45%, #0a162600 75%); }
+  #cover > * { align-self: center; }
+  #cover::before { flex: 0.25; }
+}
 #cover button, .panel button, .panel select { padding: 0.45rem 1.4rem; border: 1px solid #e5ddd066; border-radius: 4px; background: #1b1813b3; color: #e5ddd0; font: 15px/1.4 system-ui, sans-serif; cursor: pointer; }
-#cover button { margin-top: 1rem; }
+#cover button { width: auto; min-width: 9rem; margin: 1.25rem 0 0 calc(var(--logo) / 2); transform: translateX(-50%); }
+@media (max-aspect-ratio: 1/1) { #cover button { margin-left: 0; transform: none; } }
 #cover button[hidden] { display: none; }
 .panel button:disabled { opacity: 0.45; cursor: default; }
 #cover button:hover, .panel button:hover { background: #7a2e2a; }
@@ -63,5 +78,6 @@ body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
 .filming #film { visibility: visible; }
 .filming #film .bar { transform: none; transition: transform 0.9s; }
 .filming { cursor: none; }
-.filming :is(#cover, .fps) { display: none; }
+.filming :is(#cover, #still, .fps) { display: none; }
+body:has(#still:not(.gone)) .fps { visibility: hidden; }
 .filming :is(#dot, #hint, #tools, #place) { visibility: hidden; }
