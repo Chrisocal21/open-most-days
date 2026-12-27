@@ -4,35 +4,44 @@
  */
 import { openDB } from 'idb';
 import { JOBS, newHand, type Job } from './needs';
-import { SHELF, newStand, sellWhileAway } from './stand';
-import { BASKET, DRY_HOURS, MOST_BEDS, SPOTS, bedKey, newGarden, type Garden } from './garden';
+import { CRATE, MOST_BARRELS, type Barrel } from './planters';
+import { STORE as ROOM, newStand, sellWhileAway } from './stand';
+import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 2, SQUARE = '0,0';
-type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null };
+export const VERSION = 6, SQUARE = '0,0';
+type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
   /** The real date and time it was saved. */
   savedAt: string;
   hours: number;
-  basket: { tomato: number };
-  /** Since version 2. */
-  stand: { shelf: number; box: number; cash: number; since: number };
-  hand: { jobs: Record<Job, boolean>; load: number };
+  basket: Goods;
+  /** Since version 2. Counted by crop since version 3. */
+  stand: { shelf: Goods; box: number; cash: number; since: Goods };
+  hand: { jobs: Record<Job, boolean>; load: Goods };
   /** By square mile, positions inside it. */
-  squares: Record<string, { beds: SavedBed[] }>;
+  squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
+const byCrop = (f: (c: CropId) => number): Goods => { const g = none(); for (const c of CROP_IDS) g[c] = f(c); return g; };
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
-  stand: { ...g.stand, since: round(g.stand.since) }, hand: { jobs: { ...g.hand.jobs }, load: g.hand.load },
-  squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) } })) } },
+  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])) }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load } },
+  squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
 /** Old formats, brought up to date one version at a time. */
 const upgrade = (f: SaveFile): SaveFile => {
   if (f.version > VERSION) throw new Error(`this save is from a newer game (version ${f.version})`);
   if (f.version < 2) f = { ...f, version: 2, stand: newStand(), hand: newHand() }; // the stand and the farmhand came in
+  if (f.version < 3) { // corn came in, so everything that counted tomatoes counts by crop
+    const { stand: s, hand: h } = f, only = (v: unknown): Goods => (typeof v === 'number' ? { ...none(), tomato: v } : { ...none(), ...(v as Goods) });
+    f = { ...f, version: 3, stand: { ...s, shelf: only(s?.shelf), since: only(s?.since) }, hand: { load: only(h?.load), jobs: { ...h?.jobs, corn: h?.jobs?.plant === true } } }; // whoever planted now plants both
+  }
+  if (f.version < 4) f = { ...f, version: 4, squares: Object.fromEntries(Object.entries(f.squares ?? {}).map(([k, s]) => [k, { ...s, barrels: [] }])) }; // planters came in
+  if (f.version < 5) f = { ...f, version: 5 }; // carrots and potatoes came in: a crop a save does not name counts as none
+  if (f.version < 6) f = { ...f, version: 6 }; // onions, lettuce and strawberries, the same way
   return f;
 };
 
@@ -40,18 +49,25 @@ const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'n
 export function unpack(file: SaveFile): Garden {
   const f = upgrade(file), g = newGarden();
   g.hours = num(f.hours, 0, 1e9, 0);
-  g.basket.tomato = Math.round(num(f.basket?.tomato, 0, BASKET, 0));
   const whole = (v: unknown, hi: number) => Math.round(num(v, 0, hi, 0));
-  g.stand = { shelf: whole(f.stand?.shelf, SHELF), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: num(f.stand?.since, 0, 1, 0) };
-  g.hand.load = whole(f.hand?.load, BASKET);
+  g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none() };
+  for (const c of CROP_IDS) {
+    g.stand.shelf[c] = whole(f.stand?.shelf?.[c], ROOM); g.stand.since[c] = num(f.stand?.since?.[c], 0, 1, 0);
+    g.basket[c] = whole(f.basket?.[c], BASKET); g.hand.load[c] = whole(f.hand?.load?.[c], BASKET);
+  }
   for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {
     if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;
-    const p = b.plant?.crop === 'tomato' && b.plant;
+    const p = b.plant, crop = p && CROP_IDS.find((c) => c === p.crop) as CropId | undefined;
     g.beds.set(bedKey(b.x, b.z), {
       x: b.x, z: b.z, wet: num(b.wet, 0, 1, 0),
-      plant: p ? { crop: 'tomato', planted: num(p.planted, 0, 1e9, 0), grown: num(p.grown, 0, 1e9, 0), set: Array.from({ length: SPOTS }, (_, i) => num(p.set?.[i], 0, 1e9, DRY_HOURS)) } : null,
+      plant: p && crop ? { crop, planted: num(p.planted, 0, 1e9, 0), grown: num(p.grown, 0, 1e9, 0), set: Array.from({ length: CROPS[crop].spots }, (_, i) => num(p.set?.[i], 0, 1e9, DRY_HOURS)) } : null,
+      ...(b.box === true && { box: true as const }),
     });
+  }
+  for (const b of f.squares?.[SQUARE]?.barrels ?? []) {
+    if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.barrels.size >= MOST_BARRELS || g.beds.has(bedKey(b.x, b.z))) continue;
+    g.barrels.set(bedKey(b.x, b.z), { x: b.x, z: b.z, crate: byCrop((c) => whole(b.crate?.[c], CRATE)) });
   }
   return g;
 }

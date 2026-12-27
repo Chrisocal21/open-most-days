@@ -5,11 +5,12 @@
  */
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, RepeatWrapping, SRGBColorSpace, SphereGeometry, TubeGeometry, Vector3,
-  type Bone, type Camera, type MeshStandardMaterial, type Node, type Object3D, type SkinnedMesh,
+  type Bone, type Camera, type Material, type MeshStandardMaterial, type Node, type Object3D, type SkinnedMesh,
 } from 'three/webgpu';
 import { attribute, vec3, vec4 } from 'three/tsl';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { BASKET, type Tool } from './garden';
+import type { Cob, Loose } from './cornView';
+import { BASKET, SEED, TOOLS, type CropId, type Goods, type Tool } from './garden';
 
 const BASE = `${import.meta.env.BASE_URL}assets/garden/`;
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -88,16 +89,72 @@ const flannel = () => painted(128, 128, (g) => {
 });
 const leather = () => painted(256, 256, (g) => { g.fillStyle = '#b08a55'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 5000, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(62,42,24,${0.05 + Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 30, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } });
 const ash = () => painted(64, 512, (g) => { g.fillStyle = '#9b7748'; g.fillRect(0, 0, 64, 512); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${Math.random() < 0.6 ? '58,38,18' : '214,178,122'},${0.08 + Math.random() * 0.22})`; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * 64; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, 170, x - 5, 340, x + 1, 512); g.stroke(); } });
-const packet = () => painted(256, 360, (g) => {
+const packet = (name: string, drawing: (g: OffscreenCanvasRenderingContext2D) => void) => painted(256, 360, (g) => {
   g.fillStyle = '#e9dcba'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#6c1f1c'; g.fillRect(0, 0, 256, 66); g.fillRect(0, 316, 256, 44);
-  g.fillStyle = '#f1e7cb'; g.textAlign = 'center'; g.font = 'bold 40px Georgia'; g.fillText('TOMATO', 128, 47); g.font = 'italic 20px Georgia'; g.fillText('garden seed', 128, 344);
+  g.fillStyle = '#f1e7cb'; g.textAlign = 'center'; g.font = 'bold 40px Georgia'; g.fillText(name, 128, 47); g.font = 'italic 20px Georgia'; g.fillText('garden seed', 128, 344);
+  drawing(g);
+  speckle(g, 256, 360, 1600, 0.1);
+});
+const tomatoes = (g: OffscreenCanvasRenderingContext2D) => {
   for (const [x, y, r] of [[92, 210, 46], [164, 224, 50], [128, 150, 42]]) {
     const s = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 3, x, y, r); s.addColorStop(0, '#f0785a'); s.addColorStop(0.45, '#c4281c'); s.addColorStop(1, '#761410');
     g.fillStyle = s; g.beginPath(); g.ellipse(x, y, r, r * 0.9, 0, 0, 7); g.fill();
     g.strokeStyle = '#3f5f26'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; g.beginPath(); g.moveTo(x, y - r * 0.72); g.lineTo(x + Math.cos(a) * r * 0.42, y - r * 0.72 + Math.sin(a) * r * 0.24); g.stroke(); }
   }
-  speckle(g, 256, 360, 1600, 0.1);
-});
+};
+const ear = (g: OffscreenCanvasRenderingContext2D) => {
+  g.save(); g.translate(128, 192); g.rotate(0.22);
+  g.beginPath(); g.ellipse(0, -8, 36, 104, 0, 0, 7); g.fillStyle = '#d99a1e'; g.fill(); g.clip();
+  for (let r = 0; r < 19; r++) for (let c = -3; c <= 3; c++) { g.fillStyle = (r + c) % 3 ? '#f3c544' : '#ffdf78'; g.beginPath(); g.ellipse(c * 11, -108 + r * 11, 4.8, 4.6, 0, 0, 7); g.fill(); }
+  g.restore(); g.save(); g.translate(128, 192); g.rotate(0.22);
+  for (const [s, c] of [[-1, '#5f8a35'], [1, '#4a7029']] as const) { g.fillStyle = c; g.beginPath(); g.moveTo(0, 112); g.quadraticCurveTo(s * 74, 60, s * 52, -52); g.quadraticCurveTo(s * 22, 14, 0, 112); g.fill(); }
+  g.restore();
+};
+const carrots = (g: OffscreenCanvasRenderingContext2D) => {
+  for (const [x, lean] of [[78, 0.2], [180, -0.2], [128, 0]] as const) {
+    g.save(); g.translate(x, 178); g.rotate(lean);
+    g.strokeStyle = '#4f7d2c'; g.lineWidth = 6; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(i * 5, -50, i * 17, -84 + Math.abs(i) * 9); g.stroke(); }
+    g.fillStyle = '#dd6f1c'; g.beginPath(); g.moveTo(-25, -8); g.quadraticCurveTo(0, -30, 25, -8); g.quadraticCurveTo(18, 66, 0, 118); g.quadraticCurveTo(-18, 66, -25, -8); g.fill();
+    g.strokeStyle = '#a84c0e'; g.lineWidth = 2.5; for (let i = 0; i < 5; i++) { const s = i % 2 ? 1 : -1, y = 8 + i * 17; g.beginPath(); g.moveTo(s * (21 - i * 3), y); g.lineTo(s * 4, y + 3); g.stroke(); }
+    g.restore();
+  }
+};
+const potatoes = (g: OffscreenCanvasRenderingContext2D) => {
+  for (const [x, y, r, lean] of [[88, 146, 48, -0.4], [172, 176, 52, 0.5], [100, 238, 54, 0.15]] as const) {
+    g.save(); g.translate(x, y); g.rotate(lean);
+    const s = g.createRadialGradient(-r * 0.35, -r * 0.35, 4, 0, 0, r * 1.2); s.addColorStop(0, '#dcb277'); s.addColorStop(0.55, '#b98a4d'); s.addColorStop(1, '#7a5529');
+    g.fillStyle = s; g.beginPath(); g.ellipse(0, 0, r * 1.15, r * 0.8, 0, 0, 7); g.fill();
+    g.fillStyle = '#6b4a24'; for (const [a, b] of [[-0.5, -0.2], [0.3, -0.35], [0.55, 0.15], [-0.15, 0.3]]) { g.beginPath(); g.ellipse(a * r, b * r, 5, 2.4, 0.3, 0, 7); g.fill(); }
+    g.restore();
+  }
+};
+
+const onions = (g: OffscreenCanvasRenderingContext2D) => {
+  for (const [x, y, r] of [[86, 212, 44], [170, 216, 46], [128, 176, 48]]) {
+    g.strokeStyle = '#5d8a35'; g.lineWidth = 7; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x, y - r * 0.9); g.quadraticCurveTo(x + i * 6, y - r * 1.6, x + i * 20, y - r * 2.1); g.stroke(); }
+    const s = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 4, x, y, r * 1.1); s.addColorStop(0, '#f3cf8e'); s.addColorStop(0.5, '#d2913e'); s.addColorStop(1, '#8c5420');
+    g.fillStyle = s; g.beginPath(); g.moveTo(x, y - r * 1.15); g.bezierCurveTo(x + r * 0.3, y - r * 0.8, x + r, y - r * 0.7, x + r, y); g.bezierCurveTo(x + r, y + r * 0.7, x + r * 0.4, y + r * 0.9, x, y + r * 0.9); g.bezierCurveTo(x - r * 0.4, y + r * 0.9, x - r, y + r * 0.7, x - r, y); g.bezierCurveTo(x - r, y - r * 0.7, x - r * 0.3, y - r * 0.8, x, y - r * 1.15); g.fill();
+    g.strokeStyle = '#9a601f88'; g.lineWidth = 2; for (const i of [-0.55, 0, 0.55]) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + i * r * 1.6, y, x, y + r * 0.88); g.stroke(); }
+  }
+};
+const lettuces = (g: OffscreenCanvasRenderingContext2D) => {
+  for (let ring = 3; ring >= 0; ring--) for (let i = 0; i < 4 + ring * 2; i++) {
+    const a = (i / (4 + ring * 2)) * 6.283 + ring * 0.5, d = ring * 21, x = 128 + Math.cos(a) * d, y = 194 + Math.sin(a) * d * 0.9;
+    g.fillStyle = ['#d3e58c', '#aed162', '#82b344', '#5c9434'][ring]; g.strokeStyle = '#3f6d2455'; g.lineWidth = 2;
+    g.beginPath(); for (let k = 0; k <= 20; k++) { const t = (k / 20) * 6.283, r = 33 + Math.sin(t * 7 + i) * 3; g.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); } g.fill(); g.stroke();
+    g.strokeStyle = '#eef5c9aa'; g.beginPath(); g.moveTo(128 + Math.cos(a) * d * 0.5, 194 + Math.sin(a) * d * 0.45); g.lineTo(x + Math.cos(a) * 22, y + Math.sin(a) * 20); g.stroke();
+  }
+};
+const strawberries = (g: OffscreenCanvasRenderingContext2D) => {
+  for (const [x, y, r, lean] of [[84, 160, 42, 0.25], [174, 168, 44, -0.25], [126, 232, 48, 0.05]] as const) {
+    g.save(); g.translate(x, y); g.rotate(lean);
+    const s = g.createRadialGradient(-r * 0.35, -r * 0.35, 4, 0, 0, r * 1.3); s.addColorStop(0, '#f0695a'); s.addColorStop(0.5, '#cf2020'); s.addColorStop(1, '#86100f');
+    g.fillStyle = s; g.beginPath(); g.moveTo(0, r * 1.15); g.bezierCurveTo(-r * 0.7, r * 0.7, -r * 1.25, -r * 0.5, -r * 0.5, -r * 0.75); g.quadraticCurveTo(0, -r * 0.6, r * 0.5, -r * 0.75); g.bezierCurveTo(r * 1.25, -r * 0.5, r * 0.7, r * 0.7, 0, r * 1.15); g.fill();
+    g.fillStyle = '#f2d27a'; for (let j = 0; j < 5; j++) for (let i = -2; i <= 2; i++) { const px = (i + (j % 2) * 0.5 - 0.25) * r * 0.32 * (1 - j * 0.13); g.beginPath(); g.ellipse(px, -r * 0.35 + j * r * 0.29, 1.8, 3.4, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#4c8130'; for (let i = 0; i < 6; i++) { const a = -2.9 + i * 0.52; g.beginPath(); g.moveTo(-6, -r * 0.7); g.lineTo(Math.cos(a) * r * 0.75, -r * 0.62 + Math.sin(a) * -r * 0.3); g.lineTo(6, -r * 0.7); g.fill(); }
+    g.restore();
+  }
+};
 
 const HOE = 1.42;
 /** Along +y with the grip end at 0. The blade is at the top and faces -z. */
@@ -134,15 +191,32 @@ export function tomatoSkin(): MeshStandardNodeMaterial {
   return red;
 }
 
+/** How long an ear is (m), and how many of them a basket shows. */
+export const COB = 0.24, COBS = 12;
+/** How long a carrot and a potato are (m). */
+export const CARROT = 0.2, SPUD = 0.105;
+/** How wide an onion, a head of lettuce and a strawberry are (m). */
+export const ONION = 0.095, HEAD = 0.25, BERRY = 0.045;
+/** Lettuce is big: this many are drawn as one. */
+export const HEADED = 4;
+/** Ears or carrots laid side by side across a basket, four to a layer. */
+export function layCobs(cob: Cob, long = COB): InstancedMesh {
+  const m = new InstancedMesh(cob.geometry, cob.material, COBS), put = new Matrix4();
+  for (let i = 0; i < COBS; i++) m.setMatrixAt(i, put.compose(v(((i * 0.37) % 1 - 0.5) * 0.03, 0.05 + Math.floor(i / 4) * 0.045, ((i % 4) - 1.5) * 0.056), new Quaternion().setFromEuler(new Euler(i * 1.9, (i % 2) * Math.PI + Math.sin(i * 2.3) * 0.16, 0)), v(long, long, long)));
+  return m;
+}
+/** Show `n` of them, as many as there are places for, `up` metres above the bottom. Returns how high the next lot goes. */
+export function pileUp(m: InstancedMesh, n: number, up: number): number { m.count = Math.max(0, Math.min(m.instanceMatrix.count, n)); m.visible = m.count > 0; m.position.y = up; return up + Math.ceil(m.count / 12) * 0.034; }
+
 export type Held = {
   object: Group;
   /** Swing the hoe. `land` runs when the blade hits. False if it is still swinging. */
   swing(land: () => void): boolean;
   /** A short dip of the right hand: dropping a seed. */
   dip(): void;
-  /** Reach out and bring a tomato back from this place in the world. */
-  take(from: Vector3): void;
-  update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; tomatoes: number }): void;
+  /** Reach out and bring a tomato or an ear back from this place in the world. */
+  take(from: Vector3, crop: CropId): void;
+  update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; basket: Goods }): void;
   /** Where the water comes out, in the world. */
   spout(out: Vector3): Vector3;
   /** 0 to 1, how far the can is tipped. */
@@ -150,30 +224,38 @@ export type Held = {
   ready(on: boolean): void;
 };
 
-export async function createHeld(fruit: BufferGeometry): Promise<Held> {
+export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<Held> {
   const loader = new GLTFLoader(), [left, right, can, basket] = await Promise.all(['left-hand', 'right-hand', 'watering-can', 'basket'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)));
   const glove = new MeshStandardNodeMaterial({ map: leather(), roughness: 0.88 }), sleeveMap = flannel(), sleeve = new MeshStandardNodeMaterial({ map: sleeveMap, roughness: 0.95 });
   glove.map!.repeat.set(3, 3); sleeveMap.repeat.set(4, 6);
   const L = new Hand(left, false, glove, sleeve), R = new Hand(right, true, glove, sleeve);
-  const object = new Group(), rig = new Group(), tools: Record<Tool, Group> = { hands: new Group(), hoe: new Group(), seeds: new Group(), can: new Group(), basket: new Group() };
+  const object = new Group(), rig = new Group(), tools = Object.fromEntries(TOOLS.map((t) => [t, new Group()])) as Record<Tool, Group>;
   object.name = 'held';
   object.add(rig);
   rig.add(L.root, R.root);
   for (const t of Object.values(tools)) { rig.add(t); t.visible = false; }
 
   tools.hoe.add(createHoe());
-  const paper = new Mesh(new BoxGeometry(0.082, 0.115, 0.004), new MeshStandardNodeMaterial({ map: packet(), roughness: 0.8 }));
-  tools.seeds.add(paper);
+  for (const [tool, picture] of [[tools.seeds, packet('TOMATO', tomatoes)], [tools.corn, packet('CORN', ear)], [tools.carrot, packet('CARROT', carrots)], [tools.potato, packet('POTATO', potatoes)], [tools.onion, packet('ONION', onions)], [tools.lettuce, packet('LETTUCE', lettuces)], [tools.strawberry, packet('BERRY', strawberries)]] as const) tool.add(new Mesh(new BoxGeometry(0.082, 0.115, 0.004), new MeshStandardNodeMaterial({ map: picture, roughness: 0.8 })));
   can.rotation.y = Math.PI; // spout away from you
   tools.can.add(can);
   tools.basket.add(basket);
   const red = tomatoSkin();
-  const piled = new InstancedMesh(fruit, red, BASKET), put = new Matrix4();
-  heap().slice(0, BASKET).forEach((p, i) => piled.setMatrixAt(i, put.compose(p, new Quaternion().setFromEuler(new Euler(Math.sin(i * 1.3) * 0.9, i * 2.1, Math.sin(i * 2.7) * 0.9)), v(1, 1, 1).multiplyScalar(0.078 + (i % 5) * 0.0025))));
-  tools.basket.add(piled);
-  const flying = new Mesh(fruit, red);
-  flying.visible = false; flying.scale.setScalar(0.082);
-  object.add(flying);
+  const pile = (g: BufferGeometry, m: Material, size: number) => {
+    const all = new InstancedMesh(g, m, BASKET), put = new Matrix4();
+    heap().slice(0, BASKET).forEach((p, i) => all.setMatrixAt(i, put.compose(p, new Quaternion().setFromEuler(new Euler(Math.sin(i * 1.3) * 0.9, i * 2.1, Math.sin(i * 2.7) * 0.9)), v(1, 1, 1).multiplyScalar(size + (i % 5) * 0.0025))));
+    return all;
+  };
+  const heads = new InstancedMesh(loose.lettuce.geometry, loose.lettuce.material, 6);
+  for (let i = 0; i < 6; i++) heads.setMatrixAt(i, new Matrix4().compose(v(((i % 3) - 1) * 0.1, 0.07, ((i % 2) - 0.5) * 0.13), new Quaternion().setFromEuler(new Euler(0, i * 2.1, 0)), v(HEAD, HEAD, HEAD).multiplyScalar(0.85)));
+  /** What is in the basket, from the bottom up. */
+  const piles: [CropId, InstancedMesh][] = [['potato', pile(loose.potato.geometry, loose.potato.material, 0.092)], ['onion', pile(loose.onion.geometry, loose.onion.material, 0.086)], ['tomato', pile(fruit, red, 0.078)], ['carrot', layCobs(loose.carrot, CARROT)], ['corn', layCobs(loose.corn)], ['lettuce', heads], ['strawberry', pile(loose.strawberry.geometry, loose.strawberry.material, BERRY)]];
+  tools.basket.add(...piles.map(([, m]) => m));
+  const fly = (c: keyof Loose, long: number) => { const f = new Mesh(loose[c].geometry, loose[c].material); f.scale.setScalar(long); f.rotation.set(0.5, 0.6, 0.5); return f; };
+  const flies: Record<CropId, Mesh> = { tomato: new Mesh(fruit, red), corn: fly('corn', COB), carrot: fly('carrot', CARROT), potato: fly('potato', SPUD), onion: fly('onion', ONION), lettuce: fly('lettuce', HEAD), strawberry: fly('strawberry', BERRY) };
+  flies.tomato.scale.setScalar(0.082);
+  for (const f of Object.values(flies)) { f.visible = false; object.add(f); }
+  let flying = flies.tomato;
   object.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.frustumCulled = false; m.receiveShadow = true; const old = m.material as MeshStandardMaterial; if (old.map) old.map.anisotropy = 4; } });
 
   let shown: Tool = 'hands', down = 1, swingT = SWING, hit: (() => void) | null = null, dipT = 1, tip = 0, bob = 0, sway = 0, flyT = 1, reach = 0;
@@ -183,8 +265,8 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
   /** Hands on the tool, in the rig's space (metres from the eye: x right, y up, -z ahead). */
   const pose = (tool: Tool) => {
     const g = tools[tool];
-    L.root.visible = tool === 'hoe' || tool === 'seeds' || tool === 'basket';
-    R.root.visible = tool !== 'hands' && tool !== 'basket' ? true : reach > 0.01;
+    L.root.visible = tool === 'hoe' || !!SEED[tool] || tool === 'basket';
+    R.root.visible = tool !== 'hands' && tool !== 'basket' && tool !== 'box' && tool !== 'barrel' ? true : reach > 0.01;
     g.updateMatrix();
     const on = (p: Vector3) => p.applyMatrix4(g.matrix), way = (p: Vector3) => p.applyQuaternion(g.quaternion);
     if (tool === 'hoe') {
@@ -192,7 +274,7 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
       R.grip(on(v(0, 0.12, 0)), way(v(0, 1, 0)), way(v(-1, 0, -0.35)), 0.03);
       L.grip(on(v(0, 0.52, 0)), way(v(0, 1, 0)), way(v(1, 0, 0.1)), 0.03);
       R.elbow(v(0.5, -0.62, 0.12)); L.elbow(v(-0.3, -0.95, -0.2));
-    } else if (tool === 'seeds') {
+    } else if (SEED[tool]) {
       L.curl(WIDE); R.curl(PINCH);
       L.grip(on(v(-0.012, -0.045, -0.012)), way(v(0.55, 0.8, 0.25)), way(v(0.75, 0.25, -0.5)), 0.03);
       const d = Math.sin(Math.min(1, dipT) * Math.PI);
@@ -215,7 +297,7 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
     get tipped() { return tip; },
     swing(land) { if (swingT < SWING) return false; swingT = 0; hit = land; return true; },
     dip() { dipT = 0; },
-    take(p) { from.copy(p); flyT = 0; },
+    take(p, crop) { from.copy(p); flyT = 0; flying.visible = false; flying = flies[crop]; },
     spout: (out) => can.localToWorld(out.set(0, 0.17, 0.268)),
     update(dt, camera, s) {
       object.position.copy(camera.position); object.quaternion.copy(camera.quaternion);
@@ -236,10 +318,10 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
         h.position.set(mix(0.3, 0.16, Math.max(lift, dig)), -0.4 - lift * 0.05 + dig * 0.03, -0.26 - lift * 0.05 - dig * 0.22);
         h.rotation.set(-1.02 + lift * 0.55 - dig * 0.27, 0, mix(0.34, 0.08, Math.max(lift, dig)), 'YXZ');
       }
-      tools.seeds.position.set(-0.13, -0.17, -0.44); tools.seeds.rotation.set(-0.25, 0.32, 0.12);
+      for (const n of TOOLS) if (SEED[n]) { const t = tools[n]; t.position.set(-0.13, -0.17, -0.44); t.rotation.set(-0.25, 0.32, 0.12); }
       tools.can.position.set(mix(0.24, 0.17, tip), mix(-0.34, -0.3, tip), mix(-0.62, -0.64, tip)); tools.can.rotation.set(-tip * 0.42, mix(0.32, 0.12, tip), 0, 'YXZ');
       tools.basket.position.set(-0.05, -0.335, -0.7); tools.basket.rotation.set(0.42, 0.1, 0);
-      piled.count = Math.max(0, s.tomatoes - Number(flyT < 0.98)); piled.visible = piled.count > 0;
+      piles.reduce((up, [c, m]) => { const n = s.basket[c] - Number(flyT < 0.98 && flying === flies[c]); return pileUp(m, c === 'lettuce' ? Math.ceil(n / HEADED) : n, up); }, 0);
       if (shown !== 'hands' || reach > 0.01) pose(shown); else L.root.visible = R.root.visible = false;
       flying.visible = flyT < 1;
       if (flyT < 1) {
@@ -251,6 +333,6 @@ export async function createHeld(fruit: BufferGeometry): Promise<Held> {
       }
       object.updateMatrixWorld();
     },
-    ready(on) { for (const t of Object.values(tools)) t.visible = on; L.root.visible = R.root.visible = flying.visible = piled.visible = on; if (on) piled.count = Math.max(1, piled.count); if (!on) tools[shown].visible = true; },
+    ready(on) { for (const t of Object.values(tools)) t.visible = on; L.root.visible = R.root.visible = on; for (const f of Object.values(flies)) f.visible = on; for (const [, m] of piles) { m.visible = on; if (on) m.count = Math.max(1, m.count); } if (!on) tools[shown].visible = true; },
   };
 }

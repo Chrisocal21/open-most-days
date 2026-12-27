@@ -7,7 +7,11 @@ import {
   MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Node,
 } from 'three/webgpu';
 import { attribute, cameraViewMatrix, clamp, cos, exp, float, max, mix, mx_noise_float, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { MOST_BEDS, SPOTS, middleOf, ripeness, sizeOf, type Bed, type Garden } from './garden';
+import { createCornView, type Loose } from './cornView';
+import { createGreensView } from './greensView';
+import { createRootView } from './rootView';
+import { SOIL, createPlanterView } from './planterView';
+import { MOST_BEDS, SPOTS, bedKey, middleOf, ripeness, sizeOf, type Bed, type Garden } from './garden';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 /** How high a bed stands over the ploughed soil (m). */
@@ -38,16 +42,18 @@ async function loadTomato() {
   return { stages: head.stages.map((s) => ({ ...s, shapes: s.lods.map(shape) })), fruit: head.fruit.map(shape) };
 }
 
-const stream = (g: InstancedBufferGeometry, name: string, count: number) => { const a = new InstancedBufferAttribute(new Float32Array(count * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a); return a; };
-const flush = (a: InstancedBufferAttribute, n: number) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; };
-const hash = (x: number, z: number, k = 0) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
+export const stream = (g: InstancedBufferGeometry, name: string, count: number) => { const a = new InstancedBufferAttribute(new Float32Array(count * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a); return a; };
+export const flush = (a: InstancedBufferAttribute, n: number) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; };
+export const hash = (x: number, z: number, k = 0) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
 
-/** One tomato in the world, for aiming at. */
+/** One tomato, ear, carrot or potato in the world, for aiming at. */
 export type Hanging = { bed: Bed; spot: number; x: number; y: number; z: number; r: number; ripe: number };
 export type GardenView = {
   object: Group;
   /** The shape of one tomato, 1 m across. */
   fruit: BufferGeometry;
+  /** One of every other crop, each 1 m across. */
+  loose: Loose;
   /** Tomatoes near the camera, as last drawn. */
   hanging: Hanging[];
   /** Something changed: redraw the beds and plants on the next frame. */
@@ -97,15 +103,17 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     const since = max(time.sub(hit), 0), rustle = exp(since.mul(-3.6)).mul(sin(since.mul(24))).mul(0.055);
     return vec2(sin(time.mul(1.6).add(x.mul(1.3)).add(z)).mul(0.02).add(sin(time.mul(4.1).add(x.mul(5))).mul(0.006)).add(rustle), sin(time.mul(1.25).add(z.mul(1.7))).mul(0.014).add(rustle.mul(0.6))).mul(y);
   };
-  const leafMat = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.86, side: DoubleSide }), pa = attribute('at', 'vec4') as V4, pb = attribute('how', 'vec4') as V4; // foot and turn; size, rustle
+  const leafMat = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.86, side: DoubleSide }), pa = attribute('at', 'vec4') as V4, pb = attribute('how', 'vec4') as V4; // foot and turn; size, rustle, lit up, ripe
   {
     const c = cos(pa.w), s = sin(pa.w), q = positionGeometry.mul(pb.x), n = attribute('normal', 'vec4').xyz as unknown as Node<'vec3'>, bend = lean(pa.x, pa.z, q.y, pb.y), k = attribute('color', 'vec4') as V4;
     leafMat.positionNode = vec3(q.x.mul(c).add(q.z.mul(s)).add(bend.x), q.y, q.z.mul(c).sub(q.x.mul(s)).add(bend.y)).add(pa.xyz);
     // leaves are lit from above on both sides, so the undersides do not go black
     const up = varying(vec3(n.x.mul(c).add(n.z.mul(s)), n.y.abs().add(0.35), n.z.mul(c).sub(n.x.mul(s))));
     leafMat.normalNode = cameraViewMatrix.mul(vec4(up, 0)).xyz.normalize();
-    leafMat.colorNode = vec4(varying(k.xyz.mul(k.xyz)).mul(varying(clamp(positionGeometry.y.mul(0.7).add(0.62), 0, 1.2))).mul(vec3(1.05, 1.1, 0.9)), 1);
+    leafMat.colorNode = vec4(varying(k.xyz.mul(k.xyz)).mul(varying(clamp(positionGeometry.y.mul(0.7).add(0.62), 0, 1.2))).mul(vec3(1.05, 1.1, 0.9)).mul(mix(vec3(0.42, 0.78, 0.35), vec3(1, 1, 1), varying(smoothstep(0.5, 1, pb.w)))), 1);
+    leafMat.emissiveNode = vec3(0.3, 0.26, 0.08).mul(varying(pb.z));
   }
+  const [corn, roots, greens] = await Promise.all([createCornView(`${BASE}garden/corn.glb`, leafMat), createRootView(`${BASE}garden/roots.glb`, leafMat), createGreensView(`${BASE}garden/greens.glb`, leafMat)]);
   const plants = baked.stages.flatMap((stage) => stage.shapes.map((g, far) => {
     const m = new Mesh(g, leafMat);
     m.castShadow = !far;
@@ -144,6 +152,8 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   for (const k of ['position', 'normal', 'color']) one.setAttribute(k, baked.fruit[0].getAttribute(k));
   one.setIndex(baked.fruit[0].getIndex());
 
+  const planters = await createPlanterView(`${BASE}garden/planter.glb`, one);
+
   // ---------- the outline on the ground ----------
   const ring = new BoxGeometry(1, 0.012, 1), ringMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), good = uniform(1), rp = positionGeometry;
   const side = varying(rp.xz);
@@ -159,28 +169,31 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   const launch = (kind: 0 | 1, p: Vector3, v: Vector3, life: number, size: number) => { const s = bits[kind], b = s.list[s.next++ % BITS]; b.p.copy(p); b.v.copy(v); b.life = life; b.size = size; };
   const m4 = new Matrix4(), spinQ = new Quaternion(), scale = new Vector3(), up = new Vector3(0, 1, 0), dir = new Vector3();
 
-  const all = [bedMesh, stakes, ...plants.map((p) => p.m), ...fruits.map((f) => f.m), outline, crumb, bead];
+  const all = [bedMesh, stakes, ...plants.map((p) => p.m), ...corn.meshes, ...roots.meshes, ...greens.meshes, ...fruits.map((f) => f.m), ...planters.meshes, outline, crumb, bead];
   for (const m of all) { m.frustumCulled = false; m.receiveShadow = m !== outline; object.add(m); }
   const shaken = new Map<Bed, number>(), hanging: Hanging[] = [], eye = new Vector3(Infinity, 0, 0);
-  let clock = 0, wait = 0, dirty = true, warming = false;
+  let clock = 0, wait = 0, dirty = true, warming = false, aimed: Hanging | null = null;
 
   const foot = (b: Bed) => { let h = heights.get(b); if (h === undefined) { const m = middleOf(b); h = heightAt(m.x, m.z); heights.set(b, h); } return h; };
   const redraw = () => {
     let n = 0, posts = 0;
     for (const p of plants) p.g.instanceCount = 0;
     for (const f of fruits) f.n = 0;
+    corn.begin(); roots.begin(); greens.begin();
     hanging.length = 0;
     for (const b of garden.beds.values()) {
-      const m = middleOf(b), y = foot(b), away = Math.hypot(m.x - eye.x, m.z - eye.z), p = b.plant;
+      const m = middleOf(b), y = foot(b) + (b.box ? SOIL : 0), away = Math.hypot(m.x - eye.x, m.z - eye.z), p = b.plant;
       bedAt.setXYZW(n++, m.x, y, m.z, b.wet);
       if (!p) continue;
       const root = y + MOUND - 0.015, size = sizeOf(p), turn = hash(b.x, b.z) * 6.283, hit = shaken.get(b) ?? -99, big = 0.88 + 0.2 * hash(b.x, b.z, 1);
+      if (p.crop === 'corn') { corn.add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }
+      if (p.crop !== 'tomato') { (p.crop === 'carrot' || p.crop === 'potato' ? roots : greens).add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }
       stakeAt.setXYZW(posts++, m.x + 0.05, root - 0.12, m.z - 0.05, (hash(b.x, b.z, 2) - 0.5) * 0.06);
       // the shape for this size, stretched so it grows without jumps
       const want = Math.max(0.03, size), step = steps.reduce((best, g) => (Math.abs(Math.log(g / want)) < Math.abs(Math.log(best / want)) ? g : best)), s = (big * want) / step;
       const choice = plants.filter((q) => q.stage.growth === step && q.far === Number(away > FULL)), draw = choice[Math.floor(hash(b.x, b.z, 3) * choice.length)], { stage } = draw;
       const i = draw.g.instanceCount++;
-      draw.a.setXYZW(i, m.x, root, m.z, turn); draw.b.setXYZW(i, s, hit, 0, 0);
+      draw.a.setXYZW(i, m.x, root, m.z, turn); draw.b.setXYZW(i, s, hit, 0, 1);
       if (!stage.spots.length || away > FRUIT_FAR) continue;
       const c = Math.cos(turn), k = Math.sin(turn);
       for (let j = 0; j < SPOTS && j < stage.spots.length; j++) {
@@ -194,6 +207,8 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
         if (near < 4) hanging.push({ bed: b, spot: j, x, y: yy, z, r, ripe });
       }
     }
+    corn.end(); roots.end(); greens.end();
+    planters.draw(garden, (s) => { const m = middleOf(s); return heightAt(m.x, m.z); });
     beds.instanceCount = n; stake.instanceCount = posts;
     flush(bedAt, n); flush(stakeAt, posts);
     for (const p of plants) { flush(p.a, p.g.instanceCount); flush(p.b, p.g.instanceCount); p.m.visible = p.g.instanceCount > 0; }
@@ -202,17 +217,20 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   };
 
   return {
-    object, hanging, fruit: one,
+    object, hanging, fruit: one, loose: { corn: corn.cob, carrot: roots.carrot, potato: roots.potato, ...greens.loose },
     touch() { dirty = true; },
     shake(bed) { shaken.set(bed, clock); dirty = true; },
     mark(a, ok) {
       outline.visible = !!a;
       if (!a) return;
       const m = middleOf(a);
-      outline.position.set(m.x, heightAt(m.x, m.z) + 0.035, m.z);
+      outline.position.set(m.x, heightAt(m.x, m.z) + (garden.beds.get(bedKey(a.x, a.z))?.box ? 0.39 : 0.035), m.z);
       good.value = ok ? 1 : 0;
     },
-    glow(h) { if (h) lit.value.set(h.x, h.y, h.z); else lit.value.set(0, -999, 0); },
+    glow(h) {
+      if (h?.bed !== aimed?.bed || h?.spot !== aimed?.spot) { aimed = h; dirty = true; }
+      if (h) lit.value.set(h.x, h.y, h.z); else lit.value.set(0, -999, 0);
+    },
     dirt(x, z, away) {
       const y = heightAt(x, z) + 0.05, r = Math.random;
       for (let i = 0; i < 26; i++) launch(0, scale.set(x + (r() - 0.5) * 0.45, y, z + (r() - 0.5) * 0.45), dir.set((r() - 0.5) * 1.5 - away.x * r() * 1.3, 1 + r() * 1.9, (r() - 0.5) * 1.5 - away.z * r() * 1.3), 0.5 + r() * 0.35, 0.008 + r() * r() * 0.026);

@@ -1,3 +1,4 @@
+import { placeBarrel, placeBox } from '../src/farm/planters';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { BASKET, DRY_HOURS, MOST_BEDS, POUR_SECONDS, SPOTS, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, ripeness, sizeOf, squareAt, water, type Garden } from '../src/farm/garden';
@@ -78,6 +79,69 @@ describe('the garden', () => {
     expect(pick(g, 3, -4, 1)).toBe(true);
     expect(pick(g, 3, -4, 2)).toBe(false);
     expect([carried(g), ripeCount(bed(g).plant!)]).toEqual([BASKET, SPOTS - 1]);
+  });
+});
+
+describe('corn', () => {
+  it('grows six ears in 14 to 16 damp hours, gives one harvest, and frees its bed', () => {
+    const g = newGarden(); dig(g, 3, -4); plant(g, 3, -4, 'corn');
+    const p = bed(g).plant!;
+    tend(g, 13);
+    expect([sizeOf(p), ripeCount(p)]).toEqual([1, 0]);
+    tend(g, 3);
+    expect(ripeCount(p)).toBe(6);
+    for (let i = 0; i < 6; i++) { expect(bed(g).plant).toBe(p); expect(pick(g, 3, -4, i)).toBe(true); expect(pick(g, 3, -4, i)).toBe(false); }
+    expect(g.basket).toMatchObject({ tomato: 0, corn: 6 });
+    expect(bed(g).plant).toBeNull();
+    expect(plant(g, 3, -4, 'corn')).toBe(true);
+  });
+  it('shares the basket with the tomatoes', () => {
+    const g = newGarden(); dig(g, 3, -4); plant(g, 3, -4, 'corn'); tend(g, 16);
+    g.basket.tomato = BASKET - 1;
+    expect([pick(g, 3, -4, 0), pick(g, 3, -4, 1), carried(g)]).toEqual([true, false, BASKET]);
+  });
+  it('is saved half picked, and comes back the same', () => {
+    const g = newGarden(); dig(g, 3, -4); plant(g, 3, -4, 'corn'); tend(g, 16); pick(g, 3, -4, 2);
+    const back = unpack(JSON.parse(JSON.stringify(pack(g, new Date()))));
+    expect([ripeCount(bed(back).plant!), back.basket.corn, bed(back).plant!.crop]).toEqual([5, 1, 'corn']);
+    tend(back, 50);
+    expect(ripeCount(bed(back).plant!)).toBe(5);
+  });
+});
+
+describe('carrots and potatoes', () => {
+  for (const [crop, hours, many] of [['carrot', 9.6, 6], ['potato', 13.1, 10]] as const) it(`${crop}: ${many} from a bed, once, in open ground only, and saved half pulled`, () => {
+    const g = newGarden(); dig(g, 3, -4); expect(plant(g, 3, -4, crop)).toBe(true);
+    const b = bed(g), p = b.plant!;
+    tend(g, hours - 3); expect(ripeCount(p)).toBe(0);
+    tend(g, 3); expect(ripeCount(p)).toBe(many);
+    expect(pick(g, 3, -4, 0)).toBe(true);
+    const back = unpack(JSON.parse(JSON.stringify(pack(g, new Date()))));
+    expect([back.basket[crop], ripeCount(bed(back).plant!)]).toEqual([1, many - 1]);
+    for (let i = 1; i < many; i++) expect(pick(g, 3, -4, i)).toBe(true);
+    expect([g.basket[crop], b.plant]).toEqual([many, null]);
+    const box = newGarden(); placeBox(box, 1, 1); expect(plant(box, 1, 1, crop)).toBe(false);
+  });
+});
+
+describe('onions, lettuce and strawberries', () => {
+  for (const [crop, hours, many] of [['onion', 11.1, 6], ['lettuce', 7.1, 4]] as const) it(`${crop}: ${many} from a bed, once`, () => {
+    const g = newGarden(); dig(g, 3, -4); expect(plant(g, 3, -4, crop)).toBe(true);
+    tend(g, hours); expect(ripeCount(bed(g).plant!)).toBe(many);
+    for (let i = 0; i < many; i++) expect(pick(g, 3, -4, i)).toBe(true);
+    expect([g.basket[crop], bed(g).plant]).toEqual([many, null]);
+  });
+  it('strawberries keep coming', () => {
+    const g = newGarden(); dig(g, 3, -4); plant(g, 3, -4, 'strawberry'); tend(g, 14.1);
+    expect(ripeCount(bed(g).plant!)).toBe(15);
+    pick(g, 3, -4, 0); expect(ripeCount(bed(g).plant!)).toBe(14); tend(g, 7.1); expect(ripeCount(bed(g).plant!)).toBe(15);
+  });
+  it('lettuce and strawberries grow in planters, onions do not, and a cut planter is free again', () => {
+    const g = newGarden(); for (const x of [1, 2, 3]) placeBox(g, x, 1); placeBarrel(g, 4, 1);
+    expect([plant(g, 1, 1, 'lettuce'), plant(g, 2, 1, 'strawberry'), plant(g, 3, 1, 'onion')]).toEqual([true, true, false]);
+    pass(g, 30);
+    const { crate } = g.barrels.get('4,1')!;
+    expect(crate.lettuce).toBe(4); expect(crate.strawberry).toBeGreaterThan(15); expect(g.beds.get('1,1')!.plant).toBeNull();
   });
 });
 

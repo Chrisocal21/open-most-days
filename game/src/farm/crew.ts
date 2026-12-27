@@ -4,13 +4,13 @@ import type { Valley } from '../land/valley/valley';
 import { pushOutOf } from '../world/farmyard';
 import { createCrewView, type CrewView } from './crewView';
 import { Farmhand } from './farmhand';
-import { carried } from './garden';
+import { CROP_IDS, CROP_NAME, total, type CropId } from './garden';
 import type { Gardening } from './gardening';
 import { JOBS, needs, report, type Job } from './needs';
-import { SHELF, STAND, collect, sellWhileAway, stock } from './stand';
+import { CASH, OUT, PLACE, STAND, STORE, collect, onCounter, sellWhileAway, stock, stored } from './stand';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', water: 'Water', pick: 'Pick what is ripe', stand: 'Run the stand' };
-/** Seconds between tomatoes while you hold the button at the stand. */
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', pick: 'Pick what is ripe', stand: 'Run the stand' };
+/** Seconds between each one while you hold the button at the stand. */
 const EACH = 0.08;
 
 export type Crew = {
@@ -23,7 +23,7 @@ export type Crew = {
 };
 
 export async function createCrew(gardening: Gardening, valley: Valley, ui: { menu: HTMLDialogElement; purse: HTMLElement; closed: () => void }): Promise<Crew> {
-  const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit), eye = new Vector3(), from = new Vector3(), to = new Vector3();
+  const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   const hand = new Farmhand(garden, (d) => {
     const loud = near(d.x, d.z);
@@ -34,23 +34,23 @@ export async function createCrew(gardening: Gardening, valley: Valley, ui: { men
   });
 
   // ---------- the stand, by hand ----------
-  const ground = valley.heightAt(STAND.x, STAND.z), shelfAt = new Vector3(STAND.x - 0.25, ground + 1, STAND.z), boxAt = new Vector3(STAND.x + 1.15, ground + 1.05, STAND.z + 0.1);
+  const ground = valley.heightAt(STAND.x, STAND.z), partAt = CROP_IDS.map((c) => ({ c, at: new Vector3(STAND.x + PLACE[c], ground + 1, STAND.z) })), boxAt = new Vector3(STAND.x + CASH, ground + 1.05, STAND.z + 0.1);
   let wait = 0;
   gardening.special = (e, ahead, dt) => {
     wait -= dt;
-    if (Math.hypot(e.x - STAND.x, e.z - STAND.z) > 3.4) return null;
+    if (Math.hypot(e.x - STAND.x, e.z - STAND.z) > 6) return null;
     /** How far the crosshair passes from a point. */
     const off = (p: Vector3) => { from.copy(p).sub(e); const along = from.dot(ahead); return along < 0 ? Infinity : from.addScaledVector(ahead, -along).length(); };
-    const s = garden.stand, b = off(boxAt), g = Math.max(0, off(shelfAt) - 0.8);
+    const s = garden.stand, b = off(boxAt), near = partAt.reduce((m, p) => (off(p.at) < off(m.at) ? p : m)), crop: CropId = near.c;
     if (b < 0.32) return s.box ? { hint: `Click to take $${s.box}`, ok: true, act: () => { collect(s); sounds.play('pick', 0.8, 1.5); gardening.changed(); } } : { hint: 'The cash box is empty', ok: false };
-    if (g > 0.35) return null;
-    const mine = carried(garden), count = `${s.shelf} of ${SHELF} on the shelf`;
-    if (s.shelf >= SHELF) return { hint: 'The shelf is full', ok: false };
-    if (!mine) return { hint: `${count}. Your basket is empty`, ok: false };
-    return { hint: `Hold to put tomatoes out. ${count}`, ok: true, hold: true, act: () => {
+    if (off(near.at) > 0.7) return null;
+    const what = CROP_NAME[crop][1], count = `${onCounter(s, crop)} of ${OUT} on the counter, ${stored(s, crop).toLocaleString('en-US')} in storage`;
+    if (s.shelf[crop] >= STORE) return { hint: 'The storage is full', ok: false };
+    if (!garden.basket[crop]) return { hint: `${count}. You have no ${what} with you`, ok: false };
+    return { hint: `Hold to put ${what} out. ${count}`, ok: true, hold: true, act: () => {
       if (wait > 0) return;
       wait = EACH;
-      garden.basket.tomato -= stock(s, 1);
+      garden.basket[crop] -= stock(s, crop, 1);
       sounds.play('pick', 0.5, 1.2); gardening.changed();
     } };
   };
@@ -72,7 +72,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, ui: { men
   function fill() {
     const n = needs(garden), r = report(garden, n), { jobs } = garden.hand;
     const set = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; };
-    [`$${garden.stand.cash}`, `$${garden.stand.box}`, `${n.planted}`, `${n.tomatoes}`, `${n.dry.length}`].forEach((t, i) => set(cards[i], t));
+    [`$${garden.stand.cash}`, `$${garden.stand.box}`, `${n.planted}`, `${total(n.count)}`, `${n.dry.length}`].forEach((t, i) => set(cards[i], t));
     for (const { job, row, need, tick } of rows) {
       set(need, r[job].text);
       tick.checked = jobs[job];

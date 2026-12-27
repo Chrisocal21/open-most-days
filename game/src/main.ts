@@ -8,8 +8,9 @@ import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
+import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
-import { createGardening } from './farm/gardening';
+import { createGardening, type Gardening } from './farm/gardening';
 import { hardRefreshed } from './farm/fresh';
 import { clearFarm, pack, rawFarm } from './farm/save';
 import { Watch, firstPick, readChoice, readPick, type Pick } from './graphics/auto';
@@ -110,8 +111,8 @@ async function main() {
     fail(new Error('The graphics chip stopped responding. Reload the page.'));
   };
 
-  let crew: Crew | null = null;
-  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? null, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
+  let crew: Crew | null = null, planters: Gardening['push'] | null = null;
+  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
   const player = new Walker({
     ...valley, wallPush,
     heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
@@ -122,13 +123,14 @@ async function main() {
   doing('Fetching the hoe');
   if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
   const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
+  planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
   const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
   land.scene.add(help.view.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
-    return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${gardening.garden.basket.tomato} tomatoes in the basket`, save: pack(gardening.garden, new Date()) };
+    return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${list(gardening.garden.basket) || 'nothing'} in the basket`, save: pack(gardening.garden, new Date()) };
   };
   known.save = gardening.save;
   let fly: FreeFly | null = null;

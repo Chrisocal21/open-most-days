@@ -52,7 +52,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; col
 #dot.show { opacity: 0.55; }
 #dot.show.ok { opacity: 1; transform: scale(1.5); }
 #hint { left: 0; right: 0; top: calc(50% + 26px); text-align: center; opacity: 1; font: 16px/1.4 system-ui, sans-serif; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
-#tools { left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 6px; font: 14px/1.4 system-ui, sans-serif; }
+#tools { left: 0; right: 0; bottom: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font: 14px/1.4 system-ui, sans-serif; }
 #tools.show { opacity: 1; }
 #tools span { padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; color: #e5ddd0b3; }
 #tools span.on { background: #7a2e2a; color: #fff; }
@@ -114,12 +114,14 @@ body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .f
 #purse { position: fixed; right: 18px; top: 14px; display: flex; align-items: center; gap: 12px; padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; font: 14px/1.4 system-ui, sans-serif; pointer-events: none; }
 #purse b { font-size: 17px; color: #fff; }
 #purse kbd { padding: 0 6px; border: 1px solid #e5ddd080; border-radius: 3px; font: inherit; }
-#jobs { width: min(520px, 94vw); }
+#jobs { width: min(600px, 94vw); }
+#jobs .row form { display: contents; }
+#jobs .row button { margin: 0; }
 #jobs .sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 0.9rem; }
 #jobs .sum div { padding: 0.45rem 0.2rem; border-radius: 4px; background: #1b1813; text-align: center; font: 12px/1.4 system-ui, sans-serif; color: #e5ddd0b3; }
 #jobs .sum b { display: block; font-size: 19px; color: #fff; }
 #jobs .jobs { margin-top: 0.6rem; font: 15px/1.35 system-ui, sans-serif; }
-#jobs label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.45rem 0.6rem; border-bottom: 1px solid #e5ddd01f; border-left: 3px solid transparent; cursor: pointer; }
+#jobs label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.3rem 0.6rem; border-bottom: 1px solid #e5ddd01f; border-left: 3px solid transparent; cursor: pointer; }
 #jobs label:hover { background: #e5ddd00d; }
 #jobs label b { display: block; color: #fff; }
 #jobs label small { font-size: 13px; color: #e5ddd0b3; }

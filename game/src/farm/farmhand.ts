@@ -4,9 +4,10 @@
  */
 import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
-import { BASKET, POUR_SECONDS, bedKey, dig, middleOf, pick, plant, ripeCount, ripeness, water, type Bed, type Garden } from './garden';
-import { STRIPS, WEST, EAST, needs, stripBeds, type Job } from './needs';
-import { SHELF, STAND, collect, stock } from './stand';
+import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden } from './garden';
+import { FIELD, GARDEN, STRIPS, WEST, EAST, needs, sowing, stripBeds, type Job } from './needs';
+import { unload, type Barrel } from './planters';
+import { STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
@@ -14,10 +15,12 @@ export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' |
 
 /** Walking with a full basket, and jogging back with it empty (m/s). The tractor, plowing. */
 export const WALK = 2, RUN = 3.6, DRIVE = 3;
-/** He heads for the stand once he has this many, or when nothing else is ripe. */
-const HAUL = 20;
-/** Most tomatoes he takes each time he bends down. */
-const HANDFUL = 5;
+/** He heads for the stand once he has this many, or when nothing else is ripe, and only if this many of them fit. */
+const HAUL = 20, ROOM = 10;
+/** He empties a planter crate once it has this many. */
+const CRATEFUL = 10;
+/** The most he takes each time he bends down: some of a plant's tomatoes, or all of a bed's corn. */
+const HANDFUL = 6;
 /** Where he waits, and the way from the garden down the drive to the stand. */
 export const HOME: Pt = { x: -217.5, z: -90 };
 const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - 3.4, z: STAND.z + 2.2 }];
@@ -57,6 +60,20 @@ export function drivePath(strips: number[]): Pt[] {
   for (let i = 0; i < at.length - 1; i++) { const n = Math.max(1, Math.ceil(far(at[i], at[i + 1]) / 0.25)); for (let k = 0; k < n; k++) out.push(catmullRomAt(at, i + k / n)); }
   return [...out, { x: PARK.x, z: PARK.z }];
 }
+
+let track: Set<string> | null = null;
+/** Is this square where the tractor drives or plows? Nothing solid may stand there. */
+export function onTrack(x: number, z: number): boolean {
+  if (!track) {
+    track = new Set();
+    for (let k = 1; k < 1 << STRIPS.length; k++) for (const p of drivePath(STRIPS.filter((_, i) => k & (1 << i)))) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) track.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j));
+    for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
+  }
+  return track.has(bedKey(x, z));
+}
+
+/** Damp hours the first ripe thing in a bed has hung there. */
+const waited = (b: Bed) => b.plant!.grown - Math.min(...b.plant!.set) - CROPS[b.plant!.crop].ripening;
 
 type Task = { job: Job | 'home'; text: string; path: Pt[]; face: Pt | null; move: Move; seconds: number; /** When in the act it happens, 0 to 1. */ hit: number; act: () => void; /** Still worth doing? */ still: () => boolean };
 
@@ -108,7 +125,7 @@ export class Farmhand {
   }
   /** One step along the path. True once he is there. */
   private walk(dt: number, path: Pt[]): boolean {
-    let left = (this.speed = this.g.hand.load || path.length < 2 && far(this, path[0]) < 6 ? WALK : RUN) * dt;
+    let left = (this.speed = total(this.g.hand.load) || path.length < 2 && far(this, path[0]) < 6 ? WALK : RUN) * dt;
     this.move = this.speed === WALK ? 'walk' : 'run';
     while (path.length) {
       const to = path[0], d = far(this, to);
@@ -124,35 +141,41 @@ export class Farmhand {
   }
   /** Beside a bed, on the side with no bed if there is one. */
   private beside(b: Pt): Pt {
-    const m = middleOf(b), sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, z]) => !this.g.beds.has(bedKey(b.x + x, b.z + z)));
+    const m = middleOf(b), sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].filter(([x, z]) => !this.g.beds.has(bedKey(b.x + x, b.z + z)) && !this.g.barrels.has(bedKey(b.x + x, b.z + z)));
     return nearest((sides.length ? sides : [[0, 1]]).map(([x, z]) => ({ x: m.x + x * 0.8, z: m.z + z * 0.8 })), this, (p) => p)!;
   }
 
   /** The next thing that needs doing. */
   private next(): Task | null {
-    const { g } = this, { jobs, load } = g.hand, n = needs(g), full = load >= BASKET;
+    const { g } = this, { jobs } = g.hand, load = total(g.hand.load), n = needs(g), full = load >= BASKET;
     const at = <T extends Pt>(list: T[]) => nearest(list, this, middleOf);
     const work = (job: Job, text: string, b: Pt, move: Move, seconds: number, hit: number, act: () => void, still: () => boolean): Task => ({ job, text, path: walkTo(this, this.beside(b)), face: middleOf(b), move, seconds, hit, act, still: () => g.hand.jobs[job] && still() });
     const set = (t: Task) => { this.doing = t.text; return t; };
     const visit = (text: string): Task => ({ job: 'stand', text, path: walkTo(this, COUNTER), face: STAND, move: 'plant', seconds: 2, hit: 0.5, still: () => g.hand.jobs.stand, act: () => {
-      const put = stock(g.stand, g.hand.load), got = collect(g.stand);
-      g.hand.load -= put;
+      let put = 0;
+      for (const c of CROP_IDS) { const k = stock(g.stand, c, g.hand.load[c]); g.hand.load[c] -= k; put += k; }
+      const got = collect(g.stand);
       if (put) this.did({ what: 'stocked', ...COUNTER, n: put });
       if (got) this.did({ what: 'collected', ...COUNTER, n: got });
     } });
-    const pickable = jobs.pick && !full ? n.ripe : [];
-    if (jobs.stand && load && g.stand.shelf < SHELF && (load >= HAUL || !pickable.length)) return set(visit('Taking tomatoes to the stand'));
-    let b: Bed | undefined, s: Pt | undefined;
+    const pickable = jobs.pick && !full ? n.ripe : [], crates = jobs.pick && !full ? n.crates.filter((c) => total(c.crate) >= CRATEFUL) : [];
+    const fits = CROP_IDS.reduce((s, c) => s + Math.min(g.hand.load[c], STORE - g.stand.shelf[c]), 0);
+    if (jobs.stand && load && fits >= Math.min(load, ROOM) && (load >= HAUL || !(pickable.length || crates.length))) return set(visit('Taking the harvest to the stand'));
+    let b: Bed | undefined, c: Barrel | undefined, s: Pt | undefined;
     if (jobs.water && (b = at(n.dry))) { const d = b; return set(work('water', 'Watering', d, 'water', POUR_SECONDS + 0.7, 0.6, () => { water(g, d.x, d.z, POUR_SECONDS * 1.2); this.did({ what: 'watered', ...middleOf(d), bed: d }); }, () => d.wet < 0.9)); }
-    if ((b = at(pickable))) {
+    const sow = (crop: CropId) => { const job = sowing(crop), d = jobs[job] && at(n.empty[crop]); return d ? work(job, `Planting ${CROP_NAME[crop][1]}`, d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, crop)) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant) : null; };
+    const seed = [...GARDEN, ...FIELD].reduce((t: Task | null, c) => t ?? sow(c), null);
+    if (seed) return set(seed);
+    if ((c = at(crates))) { const d = c; return set(work('pick', 'Emptying a planter crate', d, 'pick', 2.2, 0.55, () => { const got = unload(d, g.hand.load); if (got) this.did({ what: 'picked', ...middleOf(d), n: got }); }, () => total(d.crate) > 0 && g.barrels.has(bedKey(d.x, d.z)))); }
+    // each trip starts at whatever has been ripe the longest, wherever it is, and goes on to what is near
+    if ((b = load ? at(pickable) : pickable.reduce((m: Bed | undefined, d) => (!m || waited(d) > waited(m) ? d : m), undefined))) {
       const d = b, p = d.plant!;
-      return set(work('pick', 'Picking tomatoes', d, 'pick', 2.2, 0.55, () => {
+      return set(work('pick', `Picking ${CROP_NAME[p.crop][1]}`, d, 'pick', 2.2, 0.55, () => {
         let got = 0;
         for (let i = 0; i < p.set.length && got < HANDFUL; i++) if (ripeness(p, i) >= 1 && pick(g, d.x, d.z, i, g.hand)) got++;
         if (got) this.did({ what: 'picked', ...middleOf(d), bed: d, n: got });
       }, () => ripeCount(p) > 0));
     }
-    if (jobs.plant && (b = at(n.empty))) { const d = b; return set(work('plant', 'Planting tomatoes', d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, 'tomato')) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant)); }
     if (jobs.plow && n.strips.length) {
       return set({ job: 'plow', text: 'Walking to the tractor', path: walkTo(this, { x: PARK.x + 0.4, z: PARK.z + 1.9 }), face: PARK, move: 'idle', seconds: 0.5, hit: 1, still: () => g.hand.jobs.plow, act: () => {
         const strips = needs(g).strips;

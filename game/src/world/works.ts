@@ -4,7 +4,8 @@
  */
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
-import { STAND } from '../farm/stand';
+import { CROP_IDS, CROP_NAME } from '../farm/garden';
+import { CASH, HALF, PART, PLACE, PRICE, STAND } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -231,15 +232,22 @@ export function createWorks(valley: Valley): Works {
 
   // ---------- Home's roadside stand ----------
   {
-    const { x, z, yaw } = STAND, k = at(x, z, yaw), green = paint(0.1, 0.17, 0.12);
-    for (const i of [-1.45, 1.45]) k.post(i, -0.3, 0.42, 0.1, 2.55, gray).post(i, -0.3, -0.42, 0.1, 2.85, gray).beam([i, 0.45, -0.42], [i, 0.45, 0.42], 0.05, 0.12, gray);
-    k.beam([-1.75, 2.42, 0], [1.75, 2.42, 0], 1.5, 0.05, tin, [0, 1, 0.24]);
-    k.box(0, 0.12, 0.38, 2.8, 0.72, 0.04, plank).box(0, 0.3, 0, 2.8, 0.04, 0.7, gray);
-    for (let i = 0; i < 4; i++) k.box(-0.25, 0.82 + i * 0.06, 0.28 - i * 0.16, 2.3, 0.05, 0.15, gray);
-    k.box(-0.25, 0.87, 0.37, 2.3, 0.07, 0.03, gray).box(1.15, 0.82, 0.02, 0.5, 0.05, 0.72, gray);
-    k.box(1.15, 0.87, 0.1, 0.3, 0.16, 0.2, green).box(1.15, 1.03, 0.1, 0.32, 0.03, 0.22, green).box(1.15, 1.061, 0.1, 0.12, 0.004, 0.02, black);
-    wall(x, z, yaw, 3.1, 1);
-    sign('TOMATOES $1', x - 0.1, ground(x, z) + 2.02, z + 0.47, yaw, 2.3, 0.4);
+    // one counter: every crop has its own part and its own price, with the cash box at the end
+    const { x, z, yaw } = STAND, k = at(x, z, yaw), green = paint(0.1, 0.17, 0.12), parts = CROP_IDS.map((c) => [CROP_NAME[c][1].toUpperCase(), PLACE[c], PRICE[c]] as const), y = ground(x, z);
+    for (const i of [-HALF - 0.08, HALF + 0.08]) k.post(i, -0.3, 0.42, 0.1, 2.55, gray).post(i, -0.3, -0.42, 0.1, 2.85, gray).beam([i, 0.45, -0.42], [i, 0.45, 0.42], 0.05, 0.12, gray);
+    k.beam([-HALF - 0.38, 2.42, 0], [HALF + 0.38, 2.42, 0], 1.5, 0.05, tin, [0, 1, 0.24]);
+    k.post(0, -0.3, -0.42, 0.1, 2.85, gray).box(0, 0.12, 0.38, HALF * 2, 0.72, 0.04, plank).box(0, 0.12, -0.38, HALF * 2, 0.72, 0.04, plank);
+    for (const i of [-HALF + 0.02, HALF - 0.02]) k.box(i, 0.12, 0, 0.04, 0.72, 0.72, plank);
+    k.box(CASH, 0.82, 0.02, 0.6, 0.05, 0.72, gray).box(0, 0.8, 0, HALF * 2, 0.02, 0.74, gray);
+    for (const [name, i, price] of parts) {
+      for (let s = 0; s < 4; s++) k.box(i, 0.82 + s * 0.06, 0.28 - s * 0.16, PART - 0.05, 0.05, 0.15, gray);
+      k.box(i, 0.87, 0.37, PART, 0.07, 0.03, gray);
+      for (const e of [-1, 1]) k.box(i + (e * PART) / 2, 0.82, 0, 0.03, 0.3, 0.72, gray);
+      sign(`${name} $${price}`, x + i, y + 0.52, z + 0.39, yaw, 0.94, 0.24);
+    }
+    k.box(CASH, 0.87, 0.1, 0.3, 0.16, 0.2, green).box(CASH, 1.03, 0.1, 0.32, 0.03, 0.22, green).box(CASH, 1.061, 0.1, 0.12, 0.004, 0.02, black);
+    wall(x, z, yaw, HALF * 2 + 0.26, 1);
+    sign('FARM STAND', x, y + 2.05, z + 0.47, yaw, 2.3, 0.4);
   }
 
   // ---------- hunting ----------

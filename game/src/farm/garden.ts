@@ -4,11 +4,25 @@
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
 import { newHand, type Hand } from './needs';
+import { hookups, selfPick, type Barrel } from './planters';
 import { newStand, sell, type Stand } from './stand';
 
-export type CropId = 'tomato';
-export type Tool = 'hands' | 'hoe' | 'seeds' | 'can' | 'basket';
-export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'can', 'basket'];
+export type CropId = 'tomato' | 'corn' | 'carrot' | 'potato' | 'onion' | 'lettuce' | 'strawberry';
+export const CROP_IDS: CropId[] = ['tomato', 'corn', 'carrot', 'potato', 'onion', 'lettuce', 'strawberry'];
+/** What to call one of them, and several. */
+export const CROP_NAME: Record<CropId, [string, string]> = { tomato: ['tomato', 'tomatoes'], corn: ['corn', 'corn'], carrot: ['carrot', 'carrots'], potato: ['potato', 'potatoes'], onion: ['onion', 'onions'], lettuce: ['lettuce', 'lettuce'], strawberry: ['strawberry', 'strawberries'] };
+/** What grows in a planter box as well as in the ground. The rest need real ground. */
+export const BOXED: CropId[] = ['tomato', 'lettuce', 'strawberry'];
+/** What is pulled up whole. */
+export const PULLED: CropId[] = ['carrot', 'potato', 'onion'];
+/** So many of each crop: in a basket, on the shelf. */
+export type Goods = Record<CropId, number>;
+export const none = (): Goods => ({ tomato: 0, corn: 0, carrot: 0, potato: 0, onion: 0, lettuce: 0, strawberry: 0 });
+export const total = (g: Goods) => CROP_IDS.reduce((n, c) => n + g[c], 0);
+export type Tool = 'hands' | 'hoe' | 'seeds' | 'corn' | 'carrot' | 'potato' | 'onion' | 'lettuce' | 'strawberry' | 'can' | 'basket' | 'box' | 'barrel';
+export const TOOLS: Tool[] = ['hands', 'hoe', 'seeds', 'corn', 'carrot', 'potato', 'onion', 'lettuce', 'strawberry', 'can', 'basket', 'box', 'barrel'];
+/** The seed packets, and what grows from each. */
+export const SEED: Partial<Record<Tool, CropId>> = { seeds: 'tomato', corn: 'corn', carrot: 'carrot', potato: 'potato', onion: 'onion', lettuce: 'lettuce', strawberry: 'strawberry' };
 
 /** Hours a soaked bed stays damp, and seconds of pouring that soak a dry one. */
 export const DRY_HOURS = 11, POUR_SECONDS = 1.1;
@@ -18,6 +32,24 @@ export const FULL_GROWN = 7.5, FIRST_SET = 7, LAST_SET = 11.5, RIPENING = 5.5;
 export const REST = 1.5;
 /** Tomatoes on one plant, how many the basket holds, and how many beds a garden can have. */
 export const SPOTS = 15, BASKET = 40, MOST_BEDS = 240;
+/** Corn stalks in a bed, and ears on a stalk. */
+export const STALKS = 3, EARS = 2;
+/** Carrots in a bed. Potato plants in a bed, and potatoes under each. */
+export const CARROTS = 6, POTATO_PLANTS = 2, TUBERS = 5;
+/** Onions in a bed, heads of lettuce in a bed, strawberry plants in a bed, and berries on each. */
+export const ONIONS = 6, HEADS = 4, STRAWS = 3, BERRIES = 5;
+/** Damp hours: to full size, first and last fruit set, set to ripe, and from a pick to the next one setting (null: it gives one harvest and the bed is free again). */
+export const CROPS: Record<CropId, { spots: number; full: number; first: number; last: number; ripening: number; rest: number | null }> = {
+  tomato: { spots: SPOTS, full: FULL_GROWN, first: FIRST_SET, last: LAST_SET, ripening: RIPENING, rest: REST },
+  corn: { spots: STALKS * EARS, full: 9, first: 8.5, last: 10.5, ripening: 5, rest: null },
+  carrot: { spots: CARROTS, full: 7, first: 6.5, last: 7.5, ripening: 2, rest: null },
+  potato: { spots: POTATO_PLANTS * TUBERS, full: 8, first: 8.5, last: 10, ripening: 3, rest: null },
+  onion: { spots: ONIONS, full: 8, first: 7.5, last: 8.5, ripening: 2.5, rest: null },
+  lettuce: { spots: HEADS, full: 5, first: 4.5, last: 5.5, ripening: 1.5, rest: null },
+  strawberry: { spots: STRAWS * BERRIES, full: 6.5, first: 6, last: 10, ripening: 4, rest: 3 },
+};
+/** Where a picked spot is moved to when its plant gives one harvest: never. */
+export const GONE = 1e9;
 
 export type Plant = {
   crop: CropId;
@@ -25,14 +57,14 @@ export type Plant = {
   planted: number;
   /** Damp hours it has had. */
   grown: number;
-  /** For each spot on the vine, the damp hour its tomato sets. Picking one moves its spot to later. */
+  /** For each spot on the plant, the damp hour its tomato or ear sets. Picking one moves its spot to later. */
   set: number[];
 };
 /** One square metre, by the whole metres of its corner. */
-export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; basket: Record<CropId, number>; stand: Stand; hand: Hand };
+export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
+export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), basket: { tomato: 0 }, stand: newStand(), hand: newHand() });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand() });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -41,18 +73,18 @@ export const middleOf = (b: { x: number; z: number }) => ({ x: b.x + 0.5, z: b.z
 
 export function dig(g: Garden, x: number, z: number): boolean {
   const k = bedKey(x, z);
-  if (g.beds.has(k) || g.beds.size >= MOST_BEDS) return false;
+  if (g.beds.has(k) || g.barrels.has(k) || g.beds.size >= MOST_BEDS) return false;
   g.beds.set(k, { x, z, wet: 0, plant: null });
   return true;
 }
 
 export function plant(g: Garden, x: number, z: number, crop: CropId): boolean {
   const b = g.beds.get(bedKey(x, z));
-  if (!b || b.plant) return false;
-  // low trusses set first, the top ones last, each a little off so they do not all turn at once
-  const set = Array.from({ length: SPOTS }, (_, i) => {
+  if (!b || b.plant || (b.box && !BOXED.includes(crop))) return false;
+  // the low ones set first, the top ones last, each a little off so they do not all turn at once
+  const { spots, first, last } = CROPS[crop], set = Array.from({ length: spots }, (_, i) => {
     const off = Math.abs(Math.sin((x * 12.9898 + z * 78.233 + i * 37.719) * 0.731) * 43758.5453) % 1;
-    return Math.round((FIRST_SET + (LAST_SET - FIRST_SET) * (0.7 * (i / (SPOTS - 1)) + 0.3 * off)) * 100) / 100;
+    return Math.round((first + (last - first) * (0.7 * (i / (spots - 1)) + 0.3 * off)) * 100) / 100;
   });
   b.plant = { crop, planted: g.hours, grown: 0, set };
   return true;
@@ -71,25 +103,28 @@ export function pass(g: Garden, hours: number): void {
   if (!(hours > 0)) return;
   g.hours += hours;
   sell(g.stand, hours);
+  const hooked = hookups(g);
   for (const b of g.beds.values()) {
-    const damp = Math.min(hours, b.wet * DRY_HOURS);
-    b.wet = Math.max(0, b.wet - hours / DRY_HOURS);
-    if (b.plant) b.plant.grown += damp;
+    const barrel = hooked.get(b), damp = barrel ? hours : Math.min(hours, b.wet * DRY_HOURS);
+    b.wet = barrel ? 1 : Math.max(0, b.wet - hours / DRY_HOURS);
+    if (b.plant) { b.plant.grown += damp; if (barrel) { selfPick(b.plant, barrel.crate, hours); if (b.plant.set.every((s) => s >= GONE)) b.plant = null; } }
   }
 }
 
 /** How big the plant is, 0 seed to 1 full size. */
-export const sizeOf = (p: Plant) => Math.min(1, p.grown / FULL_GROWN);
-/** How far along one tomato is: 0 not there, 1 ripe. */
-export const ripeness = (p: Plant, spot: number) => Math.max(0, Math.min(1, (p.grown - p.set[spot]) / RIPENING));
+export const sizeOf = (p: Plant) => Math.min(1, p.grown / CROPS[p.crop].full);
+/** How far along one tomato or ear is: 0 not there, 1 ripe. */
+export const ripeness = (p: Plant, spot: number) => Math.max(0, Math.min(1, (p.grown - p.set[spot]) / CROPS[p.crop].ripening));
 export const ripeCount = (p: Plant) => p.set.reduce((n, _, i) => n + Number(ripeness(p, i) >= 1), 0);
-export const carried = (g: Garden) => g.basket.tomato;
+export const carried = (g: Garden) => total(g.basket);
 
-/** Take one ripe tomato into your basket, or into the farmhand's. */
+/** Take one ripe tomato or ear into your basket, or into the farmhand's. A crop with one harvest is cleared away after its last, and its bed is free. */
 export function pick(g: Garden, x: number, z: number, spot: number, hand?: Hand): boolean {
-  const p = g.beds.get(bedKey(x, z))?.plant;
-  if (!p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || (hand ? hand.load : carried(g)) >= BASKET) return false;
-  p.set[spot] = p.grown + REST;
-  if (hand) hand.load++; else g.basket[p.crop]++;
+  const b = g.beds.get(bedKey(x, z)), p = b?.plant, into = hand ? hand.load : g.basket;
+  if (!b || !p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || total(into) >= BASKET) return false;
+  const { rest } = CROPS[p.crop];
+  p.set[spot] = rest === null ? GONE : p.grown + rest;
+  into[p.crop]++;
+  if (p.set.every((s) => s >= GONE)) b.plant = null;
   return true;
 }

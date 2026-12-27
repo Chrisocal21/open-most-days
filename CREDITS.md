@@ -18,7 +18,7 @@
 | How the deer see and hear, from Least Concern, on top of an idea in Popelyshche | Chris O'Connell, maksimsonik07-max | MIT, `licenses/popelyshche-LICENSE.txt` |
 | Walking, from Least Concern, on top of Island Survival | Chris O'Connell, Alexander Angelov | MIT, `licenses/island-survival-LICENSE.txt` |
 | Footstep sound recipes, from Ocean Drive | Prasenjit (StarKnightt) | MIT, `licenses/ocean-drive-LICENSE.txt` |
-| The tomato plant, grown with WeedsJS (commit 0fb4aa2) and baked by us with `tools/garden` | maxliebscher | MIT, `licenses/weedsjs-LICENSE.txt` |
+| The tomato, onion, lettuce and strawberry plants, grown with WeedsJS (commit 0fb4aa2) and baked by us with `tools/garden` | maxliebscher | MIT, `licenses/weedsjs-LICENSE.txt` |
 | Planting, picking and watering sounds, from Project Flowerbed (commit 5d6e917), unchanged | Meta Platforms, Inc. | CC BY 4.0, `licenses/project-flowerbed-sounds-LICENSE.txt` |
 | Hands, `generic-hand` from WebXR Input Profiles, by way of Zombie Siege. The gloves and sleeves are ours. | Amazon | MIT, `licenses/hands-LICENSE.txt` |
 | Watering can and basket, slimmed by us with `tools/garden`. Artists are in `game/public/assets/garden/CREDITS.md`. | Poly Haven | CC0 |

@@ -2,13 +2,16 @@
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
-import { BASKET, TOOLS, bedKey, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, sizeOf, squareAt, water, type Bed, type Garden, type Tool } from './garden';
+import { BASKET, BOXED, CROP_NAME, MOST_BEDS, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, pass, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
+import { onTrack } from './farmhand';
+import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
+import { BARREL, SOIL as FILL } from './planterView';
 import { createHeld, type Held } from './held';
 import { loadFarm, saveFarm } from './save';
 import { GardenSounds } from './sounds';
 
-const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', can: 'Watering can', basket: 'Basket' };
+const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', corn: 'Corn seeds', carrot: 'Carrot seeds', potato: 'Seed potatoes', onion: 'Onion seeds', lettuce: 'Lettuce seeds', strawberry: 'Strawberry seeds', can: 'Watering can', basket: 'Basket', box: 'Planter box', barrel: 'Water barrel' };
 /** How far you can work the ground, and reach a tomato (m). */
 const REACH = 3.1, ARM = 2.5;
 const SOIL = FIELDS.filter((f) => f.crop === 'garden');
@@ -26,6 +29,8 @@ export type Gardening = {
   press(down: boolean): void;
   /** `walking` is null while you are flying: hands away. `hours` is the game's running clock. */
   update(dt: number, camera: PerspectiveCamera, hours: number, walking: { speed: number } | null): void;
+  /** If you are in a planter or a barrel, the nearest place outside it. */
+  push(x: number, z: number, r: number): { x: number; z: number } | null;
   save(): Promise<void>;
   ready(on: boolean): void;
   /** Something about the garden was changed from outside: draw it and save it. */
@@ -40,7 +45,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
     canSave = false; // never write over a save we could not read
     console.warn('save: the saved garden could not be read; playing without saving', e);
   }
-  const garden = saved ?? newGarden(), view = await createGardenView(garden, valley.heightAt), held = await createHeld(view.fruit), sounds = new GardenSounds();
+  const garden = saved ?? newGarden(), view = await createGardenView(garden, valley.heightAt), held = await createHeld(view.fruit, view.loose), sounds = new GardenSounds();
   const slots = TOOLS.map((t) => { const s = document.createElement('span'); s.textContent = NAMES[t]; ui.bar.append(s); return s; });
   const eye = new Vector3(), ahead = new Vector3(), spout = new Vector3(), ground = new Vector3();
   let tool: Tool = 'hands', pressed = false, fresh = false, last = hours, dirty = false, unsaved = 0, saving: Promise<void> | null = null, drops = 0, said = '';
@@ -50,12 +55,13 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   const groundAhead = (): Vector3 | null => {
     for (let t = 0.4, y = 0; t < REACH; t += 0.05) {
       ground.copy(eye).addScaledVector(ahead, t);
-      y = valley.heightAt(ground.x, ground.z) + (garden.beds.has(bedKey(squareAt(ground.x, ground.z).x, squareAt(ground.x, ground.z).z)) ? MOUND * 0.7 : 0);
+      const s = squareAt(ground.x, ground.z), k = bedKey(s.x, s.z), b = garden.beds.get(k);
+      y = valley.heightAt(ground.x, ground.z) + (b ? MOUND * 0.7 + (b.box ? FILL : 0) : garden.barrels.has(k) ? BARREL : 0);
       if (ground.y <= y) return ground;
     }
     return null;
   };
-  /** The tomato nearest the crosshair: ripe ones win. */
+  /** The tomato or ear nearest the crosshair: ripe ones win. */
   const tomatoAhead = (): Hanging | null => {
     let best: Hanging | null = null, least = Infinity;
     for (const h of view.hanging) {
@@ -81,21 +87,43 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) void save(); });
 
+  const title = (t: string) => t[0].toUpperCase() + t.slice(1);
   /** What a click would do here, and whether it can. */
   const look = (bed: Bed | undefined, at: Vector3 | null, square: { x: number; z: number } | null, t: Hanging | null): { hint: string; ok: boolean; act?: () => void } => {
-    const full = carried(garden) >= BASKET, p = bed?.plant;
+    const full = carried(garden) >= BASKET, barrel = square && garden.barrels.get(bedKey(square.x, square.z));
+    if (barrel && !(t && t.ripe >= 1)) {
+      const n = total(barrel.crate), row = [...hookups(garden).values()].filter((b) => b === barrel).length;
+      if (tool === 'barrel') return n ? { hint: 'Empty the crate first', ok: false } : { hint: 'Click to take the barrel away', ok: true, act: () => { if (takeBarrel(garden, barrel.x, barrel.z)) { sounds.play('hoe', 1.6, 0.55); changed(); } } };
+      if (tool !== 'hands' && tool !== 'basket') return { hint: '', ok: false };
+      if (!n) return { hint: row ? `Looking after ${row} planter${row === 1 ? '' : 's'}. The crate is empty` : 'Nothing is hooked up. Put a planter beside it', ok: false };
+      return full ? { hint: `${n} in the crate. Your basket is full`, ok: false } : { hint: `Click to take the ${n} in the crate`, ok: true, act: () => { if (unload(barrel, garden.basket)) { sounds.play('pick', 0.9); changed(); } } };
+    }
     if (tool === 'hands' || tool === 'basket') {
-      if (t && t.ripe >= 1) return full ? { hint: 'The basket is full', ok: false } : { hint: 'Click to pick', ok: true, act: () => {
+      const p = (t?.bed ?? bed)?.plant;
+      if (t && t.ripe >= 1) return full ? { hint: 'The basket is full', ok: false } : { hint: PULLED.includes(p!.crop) ? 'Click to pull it up' : p!.crop === 'lettuce' ? 'Click to cut it' : 'Click to pick', ok: true, act: () => {
+        const { crop } = p!;
         if (!pick(garden, t.bed.x, t.bed.z, t.spot)) return;
-        view.shake(t.bed); held.take(ground.set(t.x, t.y, t.z)); sounds.play('pick', 0.9); changed();
+        view.shake(t.bed); held.take(ground.set(t.x, t.y, t.z), crop); sounds.play('pick', 0.9); changed();
       } };
-      if (t) return { hint: 'Still green', ok: false };
+      if (t) return { hint: p && (PULLED.includes(p.crop) || p.crop === 'lettuce') ? 'Still small' : 'Still green', ok: false };
       if (!bed) return { hint: '', ok: false };
       if (!p) return { hint: 'Ready for a seed', ok: false };
-      const ripe = ripeCount(p), state = ripe ? `${ripe} ripe` : sizeOf(p) < 1 ? `Growing, ${Math.max(1, Math.round(sizeOf(p) * 100))}% grown` : 'Tomatoes on the way';
+      const ripe = ripeCount(p), state = ripe ? `${ripe} ripe` : sizeOf(p) < 1 ? `Growing, ${Math.max(1, Math.round(sizeOf(p) * 100))}% grown` : `${title(CROP_NAME[p.crop][1])} on the way`;
       return { hint: bed.wet > 0 ? state : `${state}. The soil is dry, so it is waiting for water`, ok: false };
     }
     if (!square || !at) return { hint: '', ok: false };
+    const p = bed?.plant;
+    if (tool === 'box' || tool === 'barrel') {
+      const { x, z } = square, isBox = tool === 'box', full = isBox ? boxes(garden) >= MOST_BOXES || (!bed && garden.beds.size >= MOST_BEDS) : garden.barrels.size >= MOST_BARRELS;
+      const act = (what: (g: Garden, x: number, z: number) => boolean) => () => { if (what(garden, x, z)) { sounds.play('hoe', 1.6, 0.55); changed(); } };
+      if (isBox && bed?.box) return p ? { hint: 'Something is growing in it', ok: false } : { hint: 'Click to take the empty planter away', ok: true, act: act(takeBox) };
+      if (bed && (p || !isBox)) return { hint: 'This bed is in use', ok: false };
+      if (!mine(square)) return { hint: 'Planters go on the dark soil by the barn', ok: false };
+      if (onTrack(x, z)) return { hint: 'The tractor drives here. Try closer to the barn', ok: false };
+      if (full) return { hint: `That is the most ${isBox ? 'planters' : 'barrels'} there can be`, ok: false };
+      const next = beside(square).some((s) => garden.beds.get(bedKey(s.x, s.z))?.box || (isBox && garden.barrels.has(bedKey(s.x, s.z))));
+      return { hint: isBox ? (next ? 'Click to hook a planter on here' : 'Click to set down a planter') : next ? 'Click to hook up a water barrel' : 'Click to set down a barrel. It waters planters that touch it', ok: true, act: act(isBox ? placeBox : placeBarrel) };
+    }
     if (tool === 'hoe') {
       if (bed) return { hint: p ? '' : 'Dug. Ready for a seed', ok: false };
       if (!mine(square)) return { hint: 'The garden is the dark soil by the barn', ok: false };
@@ -105,7 +133,10 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       } };
     }
     if (!bed) return { hint: mine(square) ? 'Dig here first, with the hoe' : '', ok: false };
-    if (tool === 'seeds') return p ? { hint: 'Already planted', ok: false } : { hint: 'Click to plant', ok: true, act: () => { if (plant(garden, bed.x, bed.z, 'tomato')) { held.dip(); sounds.play('plant', 1); changed(); } } };
+    const crop = SEED[tool];
+    if (crop && !BOXED.includes(crop) && bed.box) return { hint: `${title(CROP_NAME[crop][1])} ${crop === 'corn' ? 'needs' : 'need'} real ground, not a planter`, ok: false };
+    if (crop) return p ? { hint: 'Already planted', ok: false } : { hint: 'Click to plant', ok: true, act: () => { if (plant(garden, bed.x, bed.z, crop)) { held.dip(); sounds.play('plant', 1); changed(); } } };
+    if (bed.box && hookups(garden).has(bed)) return { hint: 'The barrel waters this one', ok: false };
     return { hint: bed.wet > 0.97 ? 'Soaked' : 'Hold to water', ok: bed.wet <= 0.97 };
   };
 
@@ -131,7 +162,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       fresh = false;
       const pour = !!walking && !other && tool === 'can' && pressed;
       held.object.visible = !!walking;
-      held.update(dt, camera, { tool, pour, moving: walking?.speed ?? 0, tomatoes: carried(garden) });
+      held.update(dt, camera, { tool, pour, moving: walking?.speed ?? 0, basket: garden.basket });
       const flow = pour ? held.tipped : 0;
       sounds.water(flow > 0.5 ? 0.8 : 0);
       if (flow > 0.6) {
@@ -143,6 +174,21 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       view.update(dt, camera);
       unsaved += dt;
       if ((dirty && unsaved > 2) || (garden.beds.size && unsaved > 30)) void save();
+    },
+    push(x, z, r) {
+      const solid = (i: number, j: number) => { const k = bedKey(i, j); return !!garden.beds.get(k)?.box || garden.barrels.has(k); };
+      let best: { x: number; z: number } | null = null, least = Infinity;
+      const s = squareAt(x, z);
+      for (let i = s.x - 1; i <= s.x + 1; i++) for (let j = s.z - 1; j <= s.z + 1; j++) {
+        if (!solid(i, j)) continue;
+        const m = middleOf({ x: i, z: j }), dx = x - m.x, dz = z - m.z, need = 0.5 + r;
+        if (Math.abs(dx) >= need || Math.abs(dz) >= need) continue;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // out by the nearest side that has nothing against it
+          const d = need - (a ? dx * a : dz * b);
+          if (d < least && !solid(i + a, j + b)) { least = d; best = a ? { x: m.x + a * need, z } : { x, z: m.z + b * need }; }
+        }
+      }
+      return best;
     },
     save,
     ready(on) { view.ready(on); held.ready(on); },

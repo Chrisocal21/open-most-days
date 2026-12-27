@@ -151,7 +151,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/121). Another 24 are built or partly built and waiting for Chris to look.
+**Game build:** 1% (1/121). Another 26 are built or partly built and waiting for Chris to look.
 **Now:** Farming comes first. The world building is on hold.
 
 **The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. All of it can run itself. You step in and do it by hand when you feel like it.
@@ -160,8 +160,8 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 
 1. The first tomatoes: dig, plant, water, grow, pick (1.1 to 1.6). Built, waiting for his look.
 2. Sell them at the stand (1.7 and 1.8). Built, waiting for his look.
-3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, waiting for his look. Corn and other crops come next.
-4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7)
+3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, with corn, carrots, potatoes and onions in the field and tomatoes, lettuce and strawberries in the garden, waiting for his look.
+4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7). Basic planters built, waiting for his look.
 5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
@@ -347,7 +347,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 
 ## Phase 3: A real garden
 
-- [ ] 3.1 Sweet corn, beans, strawberries and potatoes
+- [ ] 3.1 Sweet corn, beans, strawberries and potatoes. [claude] Corn built: six ears a bed, one harvest, $2 each. Carrots (six a bed) and potatoes (ten a bed) built, $1 each, open ground only. Onions (six a bed, $1, open ground), lettuce (four heads, $2) and strawberries (fifteen, $1, they keep coming) built. Beans still to do.
 - [ ] 3.2 Seeds and prices
 - [ ] 3.3 Rabbits nibble, fences stop them
 - [ ] 3.4 Rain waters the beds
@@ -397,7 +397,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 7.4 Simple power: solar, and the Old Mill
 - [ ] 7.5 Hydroponic channels and mixing plant food
 - [ ] 7.6 Towers and grow lights
-- [ ] 7.7 Planters hook together, so a row shares water, plant food and power, picks itself and looks after itself
+- [ ] 7.7 Planters hook together, so a row shares water, plant food and power, picks itself and looks after itself. [claude] Basic version built: planters that touch share one water barrel and pick themselves into its crate. Tomatoes, lettuce and strawberries. No plant food or power yet, the barrel never runs dry, and planters cost nothing.
 - [ ] 7.8 Plant houses: hook up the water, and the house does the growing and picking
 - [ ] 7.9 Supply drops: call one in, and a crate lands with seeds, plant food and parts
 
@@ -522,6 +522,9 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Tractor and plow | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
 | The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
+| Corn, carrots, potatoes | Chris's own, made with Meshy | 3 | In the game, waiting for a look |
+| Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |
+| Stew in a bowl | Chris's own, made with Meshy (`lc-stew.glb` in `assets-library`) | Later | Ready. For when there is cooking: carrots, potatoes and meat |
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
@@ -739,6 +742,27 @@ The base already snaps foundations, walls, doors, windows, floors, roofs and sta
 - It keeps selling while the game is closed, until the shelves are empty
 - Crops do not grow while the game is closed
 - Upgrades: more shelves, more ice, a "scan to pay" sign, a better sign, shade, a radio
+
+## Food map
+
+Chris, Dec 26: do everything free first. No Meshy until the free parts run out. Any food can sell raw at the stand. A meal should earn about twice what its parts sell for.
+
+**Starting set.** Nothing here needs Meshy.
+
+| Meal | Made from | Made at | Model |
+|---|---|---|---|
+| Roast corn and potatoes | Corn, potatoes | Grill | Built from the crops we have |
+| Garden salad | Lettuce, tomatoes, carrots, onions | Cutting board | Poly Haven bowl and board |
+| Grilled meat | Deer or rabbit | Grill | Chris's own |
+| Jerky | Deer or rabbit | Drying rack | Chris's own |
+| Stew | Meat, carrots, potatoes, onions | Cook pot | Chris's own |
+| Grilled fish | Bluegill, pike | Grill | Built from the raw fish |
+
+- **Crops added:** onions, lettuce and strawberries, all from WeedsJS (G1). Strawberries sell fresh. Built, waiting for his look.
+- **Later:** wheat and bread, pumpkin and apple pie, strawberry jam, fish chowder, eggs, milk
+- **Meshy, only when we get there:** trout, bass and catfish; a loaf of bread; a pie. No free realistic ones found.
+- **Maybe:** KIRI's 141 scanned fruits and vegetables. Reported as CC0, needs a free account, license not confirmed on KIRI's own page.
+- **Skip:** Kenney and KayKit food kits. CC0, but cartoon-looking.
 
 ## Your phone is the menu
 
@@ -1348,6 +1372,9 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris asked for the F9 film back, with a full report people can send him, and for the game to pick its own graphics quality. The laptop gets low: medium ran at 26 to 46 fps there and high at 18 to 24. The film found a quarter-second freeze the first time you see corn up close. Fixed. |
 | Dec 26, 2026 | New title screen with its own photo. A hard refresh starts a new farm, a normal one keeps it. Chris asked for a 3D map on M, then the stand, then a farmhand who farms and sells for you. He is having ChatGPT draw the pins and the farmhand. |
 | Dec 26, 2026 | Chris made a farmhand, a tractor and a plow with ChatGPT and Meshy and asked for a basic working version, with a menu showing what the farm needs. Built: the stand, the farmhand, plowing and the J menu. The save is now version 2; old saves still load. |
+| Dec 26, 2026 | Corn: the farmhand plants it in the 60 beds the tractor plows, and the stand has a corn bin. The save is now version 3; old saves still load. All of Least Concern's asset library was copied to `assets-library`, which git skips because some of it cannot be public. Check there before making anything new, and check a file's source before it goes in the game. |
+| Dec 26, 2026 | Chris asked for one stand, not one per crop: each crop gets 40 places on the counter and the rest waits in storage, up to a million of each, because it is the only place to store things for now. Planter boxes that hook together went in too. The save is now version 4; old saves still load. |
+| Dec 26, 2026 | Carrots and potatoes, from Chris's Least Concern models. The field crops that are turned on in the J menu share the plowed field, a strip each. The stand has a part for each of the four crops. The save is now version 5; old saves still load. Stew is ready for when there is cooking. |
 
 ## Inbox
 
