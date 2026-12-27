@@ -491,7 +491,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
 | Hydroponics | We build it | 7 | To do |
 | Snap-together building pieces | Chris's own (C3) and ours | 4 | To do |
-| Logo, title picture, signs | Codex draws, Chris picks | 15 | Drafts made |
+| Logo, title picture, signs | Codex draws, Chris picks | 15 | Map logo is on the start screen, waiting for a look. Drafts are in the main folder. |
 | Radio music | Chris's own (C11), more free (N2) | 3 | To do |
 | Animal, town and ski sounds | Free (N1) | 15 | To do |
 

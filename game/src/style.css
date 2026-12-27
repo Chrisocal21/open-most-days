@@ -1,9 +1,10 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; color: #e5ddd0; font: 16px/1.5 Georgia, serif; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#cover { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #2b2720; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4vh 16px; box-sizing: border-box; overflow-y: auto; background: #2b2720; }
 #cover.ready { background: #1b1813a6; cursor: pointer; }
 #cover.gone { display: none; }
-#cover h1 { margin: 0; font-size: 3rem; font-weight: 600; }
+#cover h1 { margin: 0 0 auto; }
+#cover h1 img { display: block; width: min(600px, 88vw, 88vh); height: auto; }
 #cover p { margin: 0.5rem 0 0; }
 #cover .keys { margin-top: 1.5rem; font: 14px/1.7 system-ui, sans-serif; opacity: 0.8; }
 #place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
