@@ -1,23 +1,23 @@
 /**
  * The hunter's day, with nothing about how he looks: he finds the nearest animal he has been told to hunt, creeps up on it, shoots,
- * skins it, and carries the meat down to the stand. He uses the same animals and the same stand as you.
+ * dresses it, and carries it down to the butcher shop. He uses the same animals and the same shop as you.
  */
 import type { Animal, Herds } from '../animals/herds';
-import { KINDS, NATURE } from '../animals/kinds';
+import { KINDS } from '../animals/kinds';
 import type { Pt } from '../land/valley/types';
 import { WAY } from './farmhand';
 import type { Garden } from './garden';
-import { deliver } from './hunt';
-import { AISLE, STAND } from './stand';
+import { deliver, heft } from './hunt';
+import { RAIL, SHOP } from './stand';
 import type { Area, Routes } from './route';
 
 
-/** His camp at the edge of the woods, the ground he hunts, and the way from the camp to the stand. */
+/** His camp at the edge of the woods, the ground he hunts, and the way from the camp to the butcher shop. */
 export const CAMP: Pt = { x: -228, z: -157 };
 export const GROUND: Area = { x0: -345, z0: -372, x1: 4, z1: -152 };
-/** In front of the meat fridge, by the way in between the bins. */
-const COUNTER: Pt = { x: STAND.x + AISLE - 0.4, z: STAND.z - 2.2 };
-export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: STAND.x + AISLE, z: STAND.z + 1.4 }, { x: STAND.x + AISLE, z: STAND.z - 1.2 }, COUNTER];
+/** Under the rail, past the end of the table. */
+const COUNTER: Pt = { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + RAIL.z + 0.75 };
+export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + 2.2 }, COUNTER];
 export type HunterMove = 'idle' | 'walk' | 'run' | 'sneak' | 'draw' | 'skin' | 'brow';
 export type HunterDid = { what: 'shot' | 'skinned' | 'delivered'; x: number; z: number; at?: Animal };
 
@@ -26,7 +26,7 @@ const WALK = 2, RUN = 3.6, SNEAK = 1.3;
 const CREEP = 55, SHOT = 24, SHOT_SMALL = 13;
 /** Seconds to draw, to watch the arrow go, and to skin. */
 export const DRAW = 1.5, FLIGHT = 0.55, SKIN = 4.5;
-/** He heads for the stand with this much meat, or when there is nothing left to hunt. */
+/** He heads for the shop with this much on his back, or when there is nothing left to hunt. */
 const LOAD = 8;
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -93,17 +93,17 @@ export class Hunter {
         return;
       case 'skin':
         if (!prey || prey.taken) return this.rest();
-        this.move = 'skin'; this.turnTo(prey, dt * 6); this.doing = `Skinning the ${prey.kind}`;
+        this.move = 'skin'; this.turnTo(prey, dt * 6); this.doing = `Dressing the ${prey.kind}`;
         if (this.t < SKIN) return;
         prey.taken = true;
-        load.meat += NATURE[prey.kind].meat; load.furs[prey.kind]++;
+        load.game[prey.kind]++;
         this.did({ what: 'skinned', x: prey.x, z: prey.z });
         return this.rest();
       case 'haul':
-        this.doing = 'Carrying the meat to the stand';
+        this.doing = 'Carrying what he shot to the butcher shop';
         if (!this.walk(dt, WALK)) return;
         this.yaw = Math.PI;
-        this.move = 'skin'; // bends to put it in the fridge
+        this.move = 'skin'; // sets it down
         if (this.t < 1e6) { this.t = 1e6; return; }
         if (this.t < 1e6 + 2) return;
         deliver(this.g); this.did({ what: 'delivered', ...COUNTER });
@@ -120,11 +120,11 @@ export class Hunter {
   private rest() { this.prey = null; this.path = []; if (!this.next()) { this.path = this.routes.route(this, CAMP) ?? [CAMP]; this.to('back'); } }
   private next(): boolean {
     const load = this.g.hunt.hunter;
-    if (load.meat < LOAD) {
+    if (heft(load.game) < LOAD) {
       const list = this.herds.animals.filter((a) => a.state !== 'dead' && a.state !== 'flee' && !this.skip.has(a) && this.wants(a) && this.routes.inside(a)).sort((a, b) => far(this, a) - far(this, b));
       for (const a of list.slice(0, 3)) { if (this.go(a)) { this.prey = a; this.doing = `Tracking a ${a.kind}`; this.to('stalk'); return true; } this.skip.set(a, 60); }
     }
-    if (!load.meat && !KINDS.some((k) => load.furs[k])) return false;
+    if (!heft(load.game)) return false;
     this.prey = null;
     this.path = [...(this.routes.route(this, CAMP) ?? [CAMP]), ...HAUL_WAY];
     this.to('haul');

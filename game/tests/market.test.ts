@@ -11,16 +11,16 @@ describe('the market', () => {
     for (const s of SECTIONS) { const shown = new Set(trays(s).map((t) => t.id)); for (const p of s.products) { expect(shown.has(p)).toBe(true); expect(priceOf(p)).toBeGreaterThan(0); } }
   });
   it('fits inside its walls, with nothing in the way in and nothing overlapping', () => {
-    for (const row of [SECTIONS.filter((s) => s.kind === 'fridge'), SECTIONS.filter((s) => s.kind !== 'fridge')]) {
+    for (const row of [SECTIONS.filter((s) => s.kind === 'fridge' || s.kind === 'shelf'), SECTIONS.filter((s) => s.kind === 'bins' || s.kind === 'counter')]) {
       const at = row.map((s) => [s.x - s.wide / 2, s.x + s.wide / 2]).sort((a, b) => a[0] - b[0]);
       expect(at[0][0]).toBeGreaterThanOrEqual(-HALF); expect(at[at.length - 1][1]).toBeLessThanOrEqual(HALF);
       for (let i = 1; i < at.length; i++) expect(at[i][0]).toBeGreaterThanOrEqual(at[i - 1][1] - 1e-9);
     }
-    for (const s of SECTIONS) if (s.kind !== 'fridge') { expect(Math.abs(s.x - AISLE) - s.wide / 2).toBeGreaterThan(0.95); expect(s.x + s.wide / 2).toBeLessThanOrEqual(CASH - 0.34); }
+    for (const s of SECTIONS) if (s.kind === 'bins' || s.kind === 'counter') { expect(Math.abs(s.x - AISLE) - s.wide / 2).toBeGreaterThan(0.95); expect(s.x + s.wide / 2).toBeLessThanOrEqual(CASH - 0.34); }
   });
   it('moves goods between you and the shelf without losing or making any', () => {
     const g = newGarden();
-    g.basket.corn = 30; g.kitchen.fish.pike = 4; g.hunt.meat = 7; g.kitchen.out.salad = 3;
+    g.basket.corn = 30; g.kitchen.fish.pike = 4; g.hunt.cuts.meat = 7; g.hunt.furs.deer = 2; g.hunt.dry.boar = 5; g.kitchen.out.salad = 3;
     for (const id of PRODUCT_IDS) {
       const all = inStock(g, id) + onYou(g, id);
       putOut(g, id); expect(onYou(g, id)).toBe(0); expect(inStock(g, id)).toBe(all);
@@ -52,7 +52,7 @@ describe('the market', () => {
   it('knows which section you are looking at', () => {
     const eye = { x: AISLE, y: 1.55, z: 2 }, to = (x: number, y: number, z: number) => { const d = [x - eye.x, y - eye.y, z - eye.z], l = Math.hypot(...d); return { x: d[0] / l, y: d[1] / l, z: d[2] / l }; };
     expect(sectionAt(eye, to(-3, 0.9, 0.3))?.id).toBe('veggies'); expect(sectionAt(eye, to(1.4, 0.9, 0.3))?.id).toBe('fruit'); expect(sectionAt(eye, to(3.3, 1, 0.3))?.id).toBe('hot');
-    const inside = { ...eye, z: -0.6 }; expect(sectionAt(inside, { x: -0.35, y: -0.1, z: -0.93 })?.id).toBe('meat'); expect(sectionAt(inside, { x: 0.35, y: -0.1, z: -0.93 })?.id).toBe('fish');
+    const inside = { ...eye, z: -0.6 }; expect(sectionAt(inside, { x: -0.35, y: -0.1, z: -0.93 })?.id).toBe('meat'); expect(sectionAt(inside, { x: 0.35, y: -0.1, z: -0.93 })?.id).toBe('fish'); expect(sectionAt({ ...eye, x: -3.9, z: -0.9 }, { x: 0, y: -0.2, z: -0.98 })?.id).toBe('hides');
     expect(sectionAt(eye, { x: 0, y: 0, z: 1 })).toBeNull(); expect(sectionAt({ ...eye, z: 9 }, { x: 0, y: 0, z: -1 })).toBeNull();
   });
 });

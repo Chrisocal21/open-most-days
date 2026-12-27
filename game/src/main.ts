@@ -130,7 +130,7 @@ async function main() {
   planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
-  const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
+  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { menu: $<HTMLDialogElement>('jobs'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);

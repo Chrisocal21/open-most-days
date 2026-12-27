@@ -24,16 +24,18 @@
     <dialog id="jobs" class="panel" aria-labelledby="jobs-title">
       <h2 id="jobs-title">The farm</h2>
       <div class="sum"></div>
-      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Farmhand</button><button type="button" role="tab" aria-selected="false">Hunter</button><button type="button" role="tab" aria-selected="false">Furs and clothes</button></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Farmhand</button><button type="button" role="tab" aria-selected="false">Supply line</button><button type="button" role="tab" aria-selected="false">Hunter</button><button type="button" role="tab" aria-selected="false">Furs and clothes</button></div>
       <div class="page">
+        <div class="jobs clerk"></div>
         <p class="small saying"></p>
         <div class="jobs"></div>
         <div class="row"><button class="all" type="button">Do everything</button><button class="none" type="button">Stop all</button></div>
       </div>
+      <div class="page" hidden><div class="supply-line"></div></div>
       <div class="page" hidden>
         <p class="small hunter-says"></p>
         <div class="jobs hunts"></div>
-        <p class="small">He camps at the edge of the woods behind the garden. He brings the meat to the stand and leaves the furs for you.</p>
+        <p class="small">He camps at the edge of the woods behind the garden. He carries what he shoots to the butcher shop, past the grill.</p>
       </div>
       <div class="page" hidden>
         <h3>Clothes</h3>
@@ -73,8 +75,8 @@
         <li><b>C</b>crouch</li>
         <li><b>Q or mouse wheel</b>change tool</li>
         <li><b>Left click</b>use it, pick what is ripe, or open a market section</li>
-        <li><b>Hold left click</b>draw the bow, skin an animal, reel in a fish</li>
-        <li><b>J</b>farmhand and hunter jobs, furs and clothes</li>
+        <li><b>Hold left click</b>draw the bow, dress an animal, cut meat, reel in a fish</li>
+        <li><b>J</b>farmhand and hunter jobs, the supply line, furs and clothes</li>
         <li><b>M</b>map</li>
         <li><b>1 to 0</b>visit places</li>
         <li><b>T</b>later in the day</li>

@@ -163,11 +163,16 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, with corn, carrots, potatoes and onions in the field and tomatoes, lettuce and strawberries in the garden, waiting for his look.
 4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7). Basic planters built, waiting for his look.
 5. Cooking beside the stand, and fishing off the docks (Food map, 8.1 and 8.3). Basic versions built, waiting for his look.
-6. Hunting, skinning and clothes made from furs, with a hunter who does it for you (Phase 9). Basic version built, waiting for his look. Next: the bear, then jerky and stew.
+6. Hunting, skinning and clothes made from furs, with a hunter who does it for you (Phase 9). Basic version built, waiting for his look.
+7. A store worker at the market (13.4). Built, waiting for his look: Hal, by the cash box. Other people from Project Baja are ready too: they stand and talk well, but their walk has bad bone weights.
+8. A butcher shop past the kitchen and a Supply line page on J (9.13). Asked for by Chris, Dec 26. Built, waiting for his look. Other businesses that use up the bones, fat and hides come after: smokehouse, tannery, fertilizer. Chris is also thinking about a phone or a computer in the game to follow production. That needs a plan and a yes.
+9. On hold, Chris said skip it for now: a working chicken coop: hens, feeding and eggs to sell (14.2 and 14.6). Asked for by Chris, Dec 26. The coop stands at Home. The chicken model is 41 MB with no bones, so it needs a lighter copy and movement made in code. Chris must say where it came from first.
+10. The bear and bear suit (9.12). Chris said yes on Dec 26. The model is downloaded and its movements checked.
+11. Jerky, then the farmhand fishing, then plant houses.
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
 
-**On hold until the farm is fun:** ski hill (Phase 12), strip malls (Phase 13), farm animals (Phase 14).
+**On hold until the farm is fun:** ski hill (Phase 12), strip malls (Phase 13), the rest of the farm animals (Phase 14).
 
 | Phase | Done | Built, waiting for a look | Percent |
 |---|---|---|---|
@@ -416,14 +421,15 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 9.2 Check the drawn bow, and tune it for longer open-field shots. [claude] Built: hold to draw, let go to shoot. Less than half drawn bounces off.
 - [ ] 9.3 A pheasant that bursts out of the tall grass
 - [ ] 9.4 Deer raid the crops
-- [ ] 9.5 Meat and hides at the stand, and animals always come back. [claude] Built: meat $5, steak $10, hides sold from the J menu. A new animal comes in after 8 game hours.
+- [ ] 9.5 Meat and hides at the stand, and animals always come back. [claude] Built: eight cuts from $4 to $12, and hides, raw or dried, in their own sections at the market. A new animal comes in after 8 game hours.
 - [ ] 9.6 Hunting areas with trails, signs and a gate
 - [ ] 9.7 Hunting blinds and tree stands you can climb into
 - [ ] 9.8 Gravel spots to park by each hunting area, with trucks in them
-- [ ] 9.9 Skin and butcher what you hunt, for meat and hides to sell. [claude] Built: walk up and hold.
-- [ ] 9.10 A hunter who does it for you. [claude] Built: he camps behind the garden, takes his jobs from the J menu, brings meat to the stand and leaves the furs for you.
+- [ ] 9.9 Skin and butcher what you hunt, for meat and hides to sell. [claude] Built: hold to dress it, carry it to the butcher shop, hold at the table to skin and cut it.
+- [ ] 9.10 A hunter who does it for you. [claude] Built: he camps behind the garden, takes his jobs from the J menu, brings whole animals to the butcher shop.
 - [ ] 9.11 Clothes from furs and hides. [claude] Built: buckskin coat, boar-hide gloves, rabbit-fur hat. Each one helps you hunt.
-- [ ] 9.12 Bears, and a bear suit. [claude] Waiting on Chris: the model is free (H3 below) but Sketchfab needs him to sign in and download it.
+- [ ] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
+- [ ] 9.12 Bears, and a bear suit. [claude] Model downloaded (H3 below). Movements work. Its colors use an old format (specular-glossiness) and need converting. Its page gives a clear license, but a clip called CanonBall and gore textures hint it may come from another game, so keep it easy to swap.
 
 ## Phase 10: The second square mile
 
@@ -459,7 +465,7 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 13.1 Two small strip malls in town, with empty stores you can walk into
 - [ ] 13.2 Chris picks what each store sells
 - [ ] 13.3 Shelves, counters and buying things
-- [ ] 13.4 Shopkeepers
+- [ ] 13.4 Shopkeepers. [claude] The first one is built, at Home's market. The town shops still need theirs.
 - [ ] 13.5 Opening hours, lit signs and parked cars
 
 ## Phase 14: Animals
@@ -532,7 +538,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow, rabbit, boar, meat, hides, drying rack | Chris's own, made with Meshy | 9 | In the game, waiting for a look |
 | The hunter | Chris's farmhand in a coat and hat made in code | 9 | In the game, waiting for a look |
-| Bear | Free (H3) | 9 | Waiting on Chris to download it |
+| Bear | Free (H3) | 9 | Downloaded, not in the game yet |
 | Elk | Free (H4) | 9 | Waiting on Chris to download it |
 | Pheasant | Free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
@@ -551,6 +557,8 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `animalView.ts` draws them, `kinds.ts` holds what each kind is like.
+- [claude to codex] Butcher shop: `game/src/farm/supply.ts` holds the rules any business runs on (goods in, steps, goods out, a worker to hire), and `butcher.ts` is the first one. Start a new business as another `Trade`. `supplyLine.ts` decides what the page says and `supplyPage.ts` draws it into any box, so it can move to a phone later. Views: `butcherView.ts`, `meatView.ts`. Clicks: `butchering.ts`. All rules are tested in `butcher.test.ts`. Save version 11: old meat becomes stew meat.
+- [claude to codex] Store worker: `game/src/farm/clerk.ts` is where he stands, what he does and every line he says (no graphics, tested), `clerkView.ts` draws him. How much faster he sells is `HELP` in `stand.ts`. Save version 10 keeps whether he works; older saves get him turned on. Chris may pick another name: change `CLERK_NAME`. The road view of the market runs at 55 to 69 fps on low with or without him, so it is under 60 at times.
 - [claude to codex] Hunting: `game/src/farm/hunt.ts` is the rules and `hunter.ts` the hunter's day (no graphics, both tested), `route.ts` finds his way, `hunterView.ts` draws him and his camp, `hunting.ts` is your bow and skinning, `clothes.ts` the clothes. He starts about 3 seconds after loading, once the paths are checked. Anything that only casts a shadow up close must cast one in `ready`, or it freezes the picture when you first walk up.
 - [claude to codex] Garden: `game/src/farm/garden.ts` is the rules (no graphics, tested), `save.ts` the save file (version 1, tested), `gardenView.ts` draws beds and plants, `held.ts` the hands and tools, `gardening.ts` ties aim and clicks together. `tools/garden` bakes the tomato plant and slims the tools. Never edit the old save in `garden.test.ts`.
 - [claude to codex] F9 film: `game/src/report/film.ts` is the path (tested, change it and old reports no longer compare), `recorder.ts` times frames and says what held them back, `report.ts` writes the file, `log.ts` keeps errors. Automatic graphics: `game/src/graphics/auto.ts` decides (tested), `probe.ts` tests the chip. Anything new that is hidden at first must be shown once while loading (`ready` in `crops.ts`), or it freezes the picture when it appears.

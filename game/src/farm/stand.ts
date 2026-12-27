@@ -13,11 +13,25 @@ export const HALF = 5.05, BACK = -3.72, FLOOR = 0.15, AISLE = -0.44, CASH = 4.7;
 /** The kitchen, just past the end of the stand: its middle, and how far along from it the grill and the board are (m). */
 export const KITCHEN = { x: STAND.x + HALF + 2.1, z: STAND.z }, GRILL = -0.75, BOARD = 0.8;
 
-/** Trodden ground round the market and the kitchen, with no grass on it. */
-export const MARKET_YARD = { x0: STAND.x - HALF - 1, z0: STAND.z + BACK - 1, x1: KITCHEN.x + 2.4, z1: STAND.z + 3 };
+/** The stew pot over its fire, past the end of the kitchen table (m along). */
+export const POT = 2.35;
+/** The butcher shop, past the kitchen: the middle of its front, half its width, and how far back its wall is (m). */
+export const SHOP = { x: -152.4, z: STAND.z }, SHOP_HALF = 3, SHOP_BACK = -3.6;
+/** In the shop, from the middle of its front: the cutting table, the rail animals hang from, the cooler of finished cuts, and the two hide racks outside. */
+export const TABLE = { x: 0.35, z: -1.5, wide: 1.9, deep: 0.85, tall: 0.92 }, RAIL = { x: -1.95, z: -2.75, wide: 1.7, tall: 2.15 }, COOLER = { x: 2.25, z: -2.6, wide: 1.2, deep: 0.8, tall: 0.95 }, RACKS = [{ x: 4.7, z: -1.6 }, { x: 7.05, z: -1.6 }];
+
+/** Trodden ground round the market, the kitchen and the butcher shop, with no grass on it. */
+export const MARKET_YARD = { x0: STAND.x - HALF - 1, z0: STAND.z + BACK - 1, x1: SHOP.x + RACKS[1].x + 1.7, z1: STAND.z + 3 };
 
 export type Stand = { /** Everything the stand holds of each crop, on the counter and in storage. */ shelf: Goods; box: number; /** Cash in your pocket. */ cash: number; /** Hours since the last sale of each. */ since: Goods; /** What you are not selling just now. */ held: ProductId[] };
 export const newStand = (): Stand => ({ shelf: none(), box: 0, cash: 0, since: none(), held: [] });
+
+// ---------- the store worker (what he does and says is in clerk.ts) ----------
+export type Clerk = { /** Whether he is at the market. You turn him on and off in the J menu. */ works: boolean };
+export const newClerk = (): Clerk => ({ works: true });
+/** How much faster everything sells while he is there. */
+export const HELP = 1.25;
+export const pace = (g: { clerk: Clerk }) => (g.clerk.works ? HELP : 1);
 
 /** How many are on the counter, and how many wait in storage. The counter is always filled up first. */
 export const onCounter = (s: Stand, crop: CropId) => Math.min(OUT, s.shelf[crop]);

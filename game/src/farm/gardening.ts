@@ -17,7 +17,7 @@ const REACH = 3.1, ARM = 2.5;
 const SOIL = FIELDS.filter((f) => f.crop === 'garden');
 
 /** What a click does to something that is not the garden. With `hold`, it goes on while the button is down. */
-export type Special = { hint: string; ok: boolean; hold?: boolean; act?: () => void };
+export type Special = { hint: string; ok: boolean; hold?: boolean; /** Somebody is saying it. */ speech?: boolean; act?: () => void };
 export type Gardening = {
   garden: Garden;
   view: GardenView;
@@ -79,6 +79,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
   const changed = () => { dirty = true; view.touch(); };
   const say = (t: string) => { if (t !== said) ui.hint.textContent = said = t; };
+  const speech = (on: boolean) => { if (on !== ui.hint.classList.contains('speech')) ui.hint.classList.toggle('speech', on); };
   /** The garden's tools in the garden, the rod by the water, the bow everywhere else. */
   const within = (t: Tool) => t === 'hands' || t === tool || (t === 'bow' ? !home : t === 'rod' ? self.shore : home);
   let wasShore = false, home = false;
@@ -159,7 +160,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       const at = walking && groundAhead(), square = at ? squareAt(at.x, at.z) : null, bed = square ? garden.beds.get(bedKey(square.x, square.z)) : undefined;
       const picking = tool === 'hands' || tool === 'basket', t = walking && picking ? tomatoAhead() : null, other = walking ? self.special?.(eye, ahead, dt) ?? null : null, can: Special = other ?? look(bed, at, square, t);
       const near = !!walking && SOIL.some((f) => eye.x > f.x0 - 3 && eye.x < f.x1 + 3 && eye.z > f.z0 - 3 && eye.z < f.z1 + 3);
-      say(walking ? can.hint : '');
+      say(walking ? can.hint : ''); speech(walking !== null && 'speech' in can && can.speech === true);
       if (self.shore !== wasShore || (walking && near !== home)) { wasShore = self.shore; if (walking) home = near; show(); }
       ui.bar.classList.toggle('show', !!walking);
       ui.dot.classList.toggle('show', !!walking && (near || !!other || tool !== 'hands'));

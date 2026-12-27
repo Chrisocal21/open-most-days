@@ -3,7 +3,7 @@ import { AnimationMixer, BoxGeometry, Color, CylinderGeometry, Group, InstancedM
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KINDS } from '../animals/kinds';
 import { COAT, HAT, clothSkin, cut } from './clothes';
-import type { Hunt } from './hunt';
+import { heft, type Hunt } from './hunt';
 import { CAMP, type Hunter, type HunterMove } from './hunter';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -116,7 +116,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       else { bow.position.set(0.05, 1.1, -0.2); bow.rotation.set(0.1, Math.PI / 2, 0.5); }
       arrow.visible = raised > 0.6 && hunter.drawn > 0; nock.set(0, 0.02, 0.1 + 0.4 * hunter.drawn); arrow.position.copy(nock);
       string.forEach((s, i) => { a.set(0, (i ? -1 : 1) * 0.24 * BOW, 0.1); s.position.copy(nock); b.copy(a).sub(nock); s.scale.set(1, b.length(), 1); s.quaternion.setFromUnitVectors(up, b.normalize()); });
-      const load = Math.min(3, Math.ceil(hunt.hunter.meat / 3)); pack.visible = load > 0; pack.children.forEach((m, i) => { m.visible = i < load; });
+      const load = Math.min(3, Math.ceil(heft(hunt.hunter.game) / 3)); pack.visible = load > 0; pack.children.forEach((m, i) => { m.visible = i < load; });
       pack.rotation.x = low * 0.3;
     },
     // his shadow too: he starts out too far off to have one, and making it when you first walk up froze the picture for most of a second

@@ -1,13 +1,14 @@
 /**
- * Draws the grill and the cutting board, and what is on them. No rules in here. What is for sale is drawn in marketView.ts.
+ * Draws the grill, the stew pot and the cutting board, and what is on them. No rules in here. What is for sale is drawn in marketView.ts.
  * The fish are Chris's own models, made with Meshy for Least Concern. The grill, the board and the bowls are made here.
  */
 import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Vector2, Vector3, type BufferGeometry, type Camera, type Material, type MeshStandardMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Loose } from './cornView';
 import { CARROT, COB, HEAD, SPUD } from './held';
+import type { Meats } from './meatView';
 import { COLUMNS, COOK, CUTS, DEEP, FISH, type FishId, type Kitchen } from './kitchen';
-import { BOARD, GRILL, KITCHEN } from './stand';
+import { BOARD, GRILL, KITCHEN, POT } from './stand';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 /** How long the fish are on the grill (m). */
@@ -58,7 +59,7 @@ function embers(): CanvasTexture {
 
 export type KitchenView = { object: Group; /** The knife comes down. */ chop(): void; update(dt: number, k: Kitchen, cuts: number, camera: Camera): void; /** Everything on, so its shaders are made before you get there. */ ready(on: boolean): void };
 
-export async function createKitchenView(heightAt: (x: number, z: number) => number, loose: Loose, { fish, meat: raw }: Foods3D): Promise<KitchenView> {
+export async function createKitchenView(heightAt: (x: number, z: number) => number, loose: Loose, { fish, meat: raw }: Foods3D, meats: Meats): Promise<KitchenView> {
   const object = new Group(), food = new Group(), m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), up = v(0, 1, 0), along = v(1, 0, 0);
   const black = new MeshStandardNodeMaterial({ color: 0x2b2826, roughness: 0.78, metalness: 0.2, side: 2 }), steel = new MeshStandardNodeMaterial({ color: 0x77726a, roughness: 0.5, metalness: 0.4 }), wood = new MeshStandardNodeMaterial({ color: 0x8a5f38, roughness: 0.8 }), clay = new MeshStandardNodeMaterial({ color: 0xb9ab93, roughness: 0.55, side: 2 }), coals = new MeshStandardNodeMaterial({ color: 0x1c1917, roughness: 1, emissive: 0xffffff, emissiveMap: embers(), emissiveIntensity: 0 });
   const mesh = (g: BufferGeometry, m: Material, x: number, y: number, z: number, into = object) => { const o = new Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; into.add(o); return o; };
@@ -100,15 +101,28 @@ export async function createKitchenView(heightAt: (x: number, z: number) => numb
   const steaks = many(raw.geometry, raw.material.clone(), DEEP, (i) => [spot(2, i).add(v(0, 0.02, 0)), turned(0.3 * i), 0.2]);
   const cooked = (g: InstancedMesh, i: number, done: number) => g.setColorAt(i, tint.copy(white).lerp(brown, done * 0.75));
   for (const g of [cobs, spuds, steaks, ...Object.values(grilling)]) for (let i = 0; i < DEEP; i++) cooked(g, i, 0); // before its shader is made, or it never browns
+  const ribs = many(meats.ribs.geometry, meats.ribs.material.clone(), DEEP, (i) => [spot(2, i).add(v(0, 0, 0)), turned(0.05 * (i - 1)), 0.95]), patties = many(new CylinderGeometry(0.06, 0.062, 0.022, 14), new MeshStandardNodeMaterial({ color: 0xa5564a, roughness: 0.6 }), DEEP, (i) => [spot(2, i).add(v(0, 0.012, 0)), turned(i), 1]);
+  for (const g of [ribs, patties]) for (let i = 0; i < DEEP; i++) cooked(g, i, 0);
+  const everything = [cobs, spuds, steaks, ribs, patties, ...Object.values(grilling)];
   /** Everything one part of the grill can show. Spots with nothing on them shrink away. */
-  const hide = new Matrix4().makeScale(0, 0, 0), home = new Map<InstancedMesh, Matrix4[]>([cobs, spuds, steaks, ...Object.values(grilling)].map((g) => [g, Array.from({ length: DEEP }, (_, i) => { const m = new Matrix4(); g.getMatrixAt(i, m); return m; })]));
+  const hide = new Matrix4().makeScale(0, 0, 0), home = new Map<InstancedMesh, Matrix4[]>(everything.map((g) => [g, Array.from({ length: DEEP }, (_, i) => { const m = new Matrix4(); g.getMatrixAt(i, m); return m; })]));
+
+  // ---------- the stew pot, on a tripod over a small fire ----------
+  const model = async (f: string) => { const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/market/${f}.glb`); scene.updateMatrixWorld(true); const m = scene.getObjectByProperty('isMesh', true) as Mesh, g = m.geometry.clone().applyMatrix4(m.matrixWorld); g.computeBoundingBox(); g.translate(0, -g.boundingBox!.min.y, 0); return { g, m: new MeshStandardNodeMaterial({ map: (m.material as MeshStandardMaterial).map, roughness: 0.75, metalness: 0.1, side: 2 }) }; };
+  const [pot, legs] = await Promise.all(['pot', 'tripod'].map(model)), px = KITCHEN.x + POT, py = heightAt(px, gz);
+  mesh(legs.g, legs.m, px + 0.15, py, gz); mesh(pot.g, pot.m, px, py + 0.39, gz).rotation.y = Math.PI / 2; // its hook hangs to one side, so the legs move over
+  for (let i = 0; i < 5; i++) mesh(new CylinderGeometry(0.035, 0.04, 0.42, 7).rotateZ(Math.PI / 2 - 0.25).rotateY(i * 1.256), wood, px, py + 0.09, gz);
+  const fire = new MeshStandardNodeMaterial({ color: 0x1c1917, roughness: 1, emissive: 0xffffff, emissiveMap: embers(), emissiveIntensity: 0 });
+  mesh(new CylinderGeometry(0.2, 0.24, 0.06, 12), fire, px, py + 0.04, gz).receiveShadow = false;
+  const broth = mesh(meats.stew.geometry, meats.stew.material, px, py + 0.53, gz);
+  broth.scale.setScalar(1.08);
 
   object.add(food);
-  let hit = 1, heat = 0;
+  let hit = 1, heat = 0, under = 0, time = 0;
 
   return {
     object,
-    ready(on) { object.visible = on; for (const g of food.children as InstancedMesh[]) { g.visible = true; if (on) g.count = 1; else g.count = g.instanceMatrix.count; } object.traverse((o) => { o.frustumCulled = !on; }); },
+    ready(on) { object.visible = broth.visible = on; for (const g of food.children as InstancedMesh[]) { g.visible = true; if (on) g.count = 1; else g.count = g.instanceMatrix.count; } object.traverse((o) => { o.frustumCulled = !on; }); },
     chop() { hit = 0; },
     update(dt, k, cuts, camera) {
       object.visible = Math.hypot(camera.position.x - KITCHEN.x, camera.position.z - KITCHEN.z) < SEEN;
@@ -118,9 +132,10 @@ export async function createKitchenView(heightAt: (x: number, z: number) => numb
       mixing.visible = cuts > 0; mixing.scale.setScalar(HEAD * 0.75 * (cuts / CUTS));
       for (const w of waiting) w.visible = cuts > 0;
       heat += (Number(k.grill.some(Boolean)) - heat) * Math.min(1, dt * 1.5); coals.emissiveIntensity = heat * 0.9;
+      under += (Number(!!k.pot) - under) * Math.min(1, dt * 1.5); fire.emissiveIntensity = under * 1.1; broth.visible = !!k.pot; if (k.pot) { time += dt; broth.position.y = py + 0.6 + Math.sin(time * 7) * 0.002; }
       const draw = (g: InstancedMesh, i: number, on: { done: number } | null) => { g.setMatrixAt(i, on ? home.get(g)![i] : hide); cooked(g, i, on ? on.done / COOK : 0); };
-      COLUMNS.forEach((c, j) => { for (let i = 0; i < DEEP; i++) { const s = k.grill[j * DEEP + i]; if (c === 'fish') draw(steaks, i, s?.what === 'steak' ? s : null); if (c === 'fish') for (const f of FISH) draw(grilling[f], i, s?.what === `grilled${f}` ? s : null); else draw(c === 'corn' ? cobs : spuds, i, s); } });
-      for (const g of [cobs, spuds, steaks, ...Object.values(grilling)]) { g.instanceMatrix.needsUpdate = true; g.instanceColor!.needsUpdate = true; }
+      COLUMNS.forEach((c, j) => { for (let i = 0; i < DEEP; i++) { const s = k.grill[j * DEEP + i]; if (c === 'fish') { draw(steaks, i, s?.what === 'steak' ? s : null); draw(ribs, i, s?.what === 'ribplate' ? s : null); draw(patties, i, s?.what === 'burger' ? s : null); } if (c === 'fish') for (const f of FISH) draw(grilling[f], i, s?.what === `grilled${f}` ? s : null); else draw(c === 'corn' ? cobs : spuds, i, s); } });
+      for (const g of everything) { g.instanceMatrix.needsUpdate = true; g.instanceColor!.needsUpdate = true; }
     },
   };
 }

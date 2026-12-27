@@ -1,6 +1,6 @@
 /** What the farm needs right now, job by job: read by the farmhand to find work, and by the job menu to show you. */
 import { CROPS, CROP_IDS, GONE, CROP_NAME, MOST_BEDS, bedKey, none, ripeCount, total, type Bed, type CropId, type Garden, type Goods } from './garden';
-import { FOOD, FOOD_IDS, kitchenWork } from './kitchen';
+import { FISH, FOOD, MEALS, kitchenWork, stewDone } from './kitchen';
 import { CRATE, hookups, type Barrel } from './planters';
 import { onCounter, stored } from './stand';
 
@@ -63,9 +63,9 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
     const beds = n.empty[mixing ? c : 'tomato'].length;
     return { text: beds ? `${some(beds, 'garden bed')} waiting for seed` : 'No garden bed is empty', wants: beds > 0 };
   };
-  const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length, food = FOOD_IDS.filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
+  const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length + Number(!!g.kitchen.pot), food = [...FISH, ...MEALS].filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
   return {
-    cook: { text: [k.off && `${k.off} done on the grill`, grilling > k.off && `${grilling - k.off} grilling`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
+    cook: { text: [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
     dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in his patch` : 'His patch is dug', wants: n.patch.length > 0 },
     plow: { text: n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : 'The field is plowed', wants: n.strips.length > 0 },
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),

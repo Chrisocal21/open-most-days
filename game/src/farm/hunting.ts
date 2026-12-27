@@ -1,9 +1,9 @@
-/** Hunting by hand: drawing the bow, the arrows in the air, and skinning what you shot. It also keeps the hunter going. The bow and arrows began in Chris's Least Concern, player/archery.ts. */
+/** Hunting by hand: drawing the bow, the arrows in the air, and picking up what you shot. It also keeps the hunter going. The bow and arrows began in Chris's Least Concern, player/archery.ts. */
 import { Group, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Animal, Herds } from '../animals/herds';
 import { NATURE } from '../animals/kinds';
 import type { Gardening, Special } from './gardening';
-import { MEAT_BAG, skin, worn } from './hunt';
+import { GAME_BAG, heft, named, shoulder, worn } from './hunt';
 import { FLIGHT, GROUND, Hunter } from './hunter';
 import { createArrow, createHunterView, type Person } from './hunterView';
 import { createRoutes } from './route';
@@ -12,7 +12,7 @@ import { createRoutes } from './route';
 const DRAWN = 0.95, SPEED = 52, FALL = 5, STUCK = 20;
 /** Drawn less than this it does not go through. */
 const ENOUGH = 0.5;
-/** Seconds to skin one, by its size, and how near you must be (m). */
+/** Seconds to dress one, by its size, and how near you must be (m). */
 const SKIN = { deer: 3, rabbit: 1.4, boar: 3 }, NEAR = 2.3;
 type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
@@ -35,18 +35,19 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
   });
 
   gardening.special = (e, ahead, dt): Special | null => {
-    // something to skin comes before the bow, whatever you are holding
+    // something to pick up comes before the bow, whatever you are holding
     let body: Animal | null = null, least = NEAR;
     for (const a of herds.animals) if (a.state === 'dead' && !a.taken) { const dx = a.x - e.x, dz = a.z - e.z, d = Math.hypot(dx, dz); if (d < least && (d < 0.8 || (dx * ahead.x + dz * ahead.z) / d > 0.2)) { least = d; body = a; } }
     if (body && draw <= 0) {
-      const a = body, n = NATURE[a.kind], { hunt } = garden, room = MEAT_BAG - hunt.meat;
-      return { hint: cutting === a && cut > 0 ? `Skinning, ${Math.round((cut / SKIN[a.kind]) * 100)}%` : room < n.meat ? `Hold to skin the ${n.name}. You can only carry ${room} more meat` : `Hold to skin the ${n.name}: ${n.meat} meat and a ${n.fur}`, ok: true, hold: true, act: () => {
+      const a = body, n = NATURE[a.kind], { hunt } = garden;
+      if (heft(hunt.game) + n.meat > GAME_BAG) return { hint: `You are carrying ${named(hunt.game)}. Take them to the butcher shop first`, ok: false };
+      return { hint: cutting === a && cut > 0 ? `Dressing it, ${Math.round((cut / SKIN[a.kind]) * 100)}%` : `Hold to dress the ${n.name} and pick it up`, ok: true, hold: true, act: () => {
         busy = true;
         if (cutting !== a) { cutting = a; cut = 0; }
         if ((cut += dt) < SKIN[a.kind]) return;
         cutting = null; cut = 0; a.taken = true;
-        const got = skin(hunt, a.kind);
-        tell(`${got} meat and a ${n.fur}. Meat sells at the stand, furs make clothes (J)`); sounds.play('pick', 1); gardening.changed();
+        shoulder(hunt, a.kind);
+        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to the butcher shop, past the grill`); sounds.play('pick', 1); gardening.changed();
       } };
     }
     if (saidFor > 0 && draw <= 0) return { hint: said, ok: false };
@@ -87,7 +88,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
             const { x, y, z } = s.at, a = herds.hit(x, y, z);
             if (a) {
               s.mesh.visible = false; herds.scare({ x, z }, 40);
-              if (s.power >= ENOUGH) { herds.kill(a); tell(`You got a ${NATURE[a.kind].name}. Walk up and skin it`); sounds.play('plant', 1.3, 0.7); } else tell('It bounced off. Draw all the way');
+              if (s.power >= ENOUGH) { herds.kill(a); tell(`You got a ${NATURE[a.kind].name}. Walk up to it`); sounds.play('plant', 1.3, 0.7); } else tell('It bounced off. Draw all the way');
               break;
             }
             const floor = ground.heightAt(x, z);

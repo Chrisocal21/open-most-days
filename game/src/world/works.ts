@@ -5,7 +5,7 @@
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
 import { BIN, FRIDGE, SECTIONS, trays } from '../farm/market';
-import { AISLE, BACK, BOARD, CASH, FLOOR, HALF, KITCHEN, STAND } from '../farm/stand';
+import { AISLE, BACK, BOARD, CASH, COOLER, FLOOR, HALF, KITCHEN, POT, RACKS, RAIL, SHOP, SHOP_BACK, SHOP_HALF, STAND, TABLE } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -261,6 +261,15 @@ export function createWorks(valley: Valley): Works {
         wall(x, z, yaw, s.wide, FRIDGE.deep, s.x, mid);
         continue;
       }
+      if (s.kind === 'shelf') {
+        // boards on two uprights, for piles of hides
+        const mid = FRIDGE.front - FRIDGE.deep / 2;
+        for (const e of [-1, 1]) for (const d of [-0.34, 0.34]) k.post(s.x + e * (s.wide / 2 - 0.03), 0, mid + d, 0.06, 1.75, gray);
+        for (const y of new Set(all.map((t) => t.at.y))) k.box(s.x, y - 0.03, mid, s.wide, 0.03, FRIDGE.deep, plank);
+        label(text, s.x, FRIDGE.tall + 0.11, FRIDGE.front, 1.25, 0.32, 'paint');
+        wall(x, z, yaw, s.wide, FRIDGE.deep, s.x, mid);
+        continue;
+      }
       // a boarded front, a sloping tray for each thing with a lip and sides, and the section's one big sign
       const top = Math.min(...all.map((t) => t.at.y)), mid = (BIN.front + BIN.back) / 2;
       k.box(s.x, 0, BIN.front - 0.03, s.wide, top - 0.02, 0.05, plank);
@@ -274,6 +283,7 @@ export function createWorks(valley: Valley): Works {
       }
       const w = Math.min(s.wide - 0.1, 1.7);
       label(text, s.x, 2.3, 0.72, w, w * 0.2);
+      sign(text, x + s.x, y + FLOOR + 2.3, z + 0.69, yaw + Math.PI, w, w * 0.2); // so it reads from inside too
       for (const e of [-1, 1]) k.box(s.x + e * w * 0.4, 2.4, 0.72, 0.012, 0.32, 0.012, black);
       wall(x, z, yaw, s.wide, BIN.front - BIN.back, s.x, mid);
     }
@@ -284,7 +294,39 @@ export function createWorks(valley: Valley): Works {
     for (const i of [-0.68, 0.68]) for (const j of [-0.3, 0.3]) t.post(i, -0.3, j, 0.08, 1.16, gray);
     for (let i = 0; i < 4; i++) t.box(0, 0.86, -0.285 + i * 0.19, 1.6, 0.045, 0.18, plank);
     t.box(0, 0.3, 0, 1.4, 0.04, 0.6, gray);
-    wall(KITCHEN.x, KITCHEN.z, yaw, 3.1, 0.9);
+    wall(KITCHEN.x, KITCHEN.z, yaw, 3.1, 0.9); wall(KITCHEN.x + POT, KITCHEN.z, yaw, 0.7, 0.7);
+  }
+
+  // ---------- the butcher shop ----------
+  {
+    // open at the front like the market: a rail for animals, a cutting table, a cooler for finished cuts, and hide racks outside. Where each stands is in farm/stand.ts.
+    const { x, z } = SHOP, y = ground(x, z), k = at(x, z, 0, y + FLOOR), W = SHOP_HALF, B = SHOP_BACK, F = 0.6, white = paint(0.8, 0.81, 0.79, 0.45), red: Look = { layer: 'red' }, block: Look = { layer: 'planks', tint: [1.05, 0.95, 0.78] };
+    const roof = (q: number) => 2.95 + (q - F) * 0.105, mid = (B + F) / 2;
+    k.box(0, -0.5, mid + 0.1, W * 2 + 0.2, 0.5, F - B + 0.4, concrete); decks.push({ x, z: z + mid + 0.1, yaw: 0, half: [W + 0.1, (F - B) / 2 + 0.2], y: y + FLOOR });
+    for (const i of [-W, W]) k.post(i, 0, F, 0.14, roof(F) - 0.08, gray).post(i, 0, B, 0.12, roof(B) - 0.06, gray);
+    k.box(0, 0, B, W * 2, roof(B) - 0.08, 0.05, red).box(0, 0, B + 0.035, W * 2 - 0.1, 1.5, 0.01, white); wall(x, z, 0, W * 2, 0.14, 0, B);
+    for (const e of [-1, 1]) {
+      const deep = -0.6 - B;
+      k.box(e * W, 0, (B - 0.6) / 2, 0.05, roof(B) - 0.08, deep, red).beam([e * W, roof(B) - 0.06, B], [e * W, roof(F) - 0.06, F], 0.1, 0.14, gray); wall(x, z, 0, 0.14, deep, e * W, (B - 0.6) / 2);
+    }
+    k.beam([-W - 0.3, roof(mid) + 0.04, mid], [W + 0.3, roof(mid) + 0.04, mid], F - B + 0.8, 0.05, tin, [0, 1, -0.105]).box(0, roof(F) - 0.26, F, W * 2 + 0.1, 0.2, 0.09, gray);
+    sign('BUTCHER SHOP', x, y + FLOOR + 3.02, z + F + 0.5, 0, 3, 0.55);
+    // the rail
+    for (const e of [-1, 1]) k.post(RAIL.x + e * (RAIL.wide / 2 + 0.05), 0, RAIL.z, 0.07, RAIL.tall + 0.08, steel);
+    k.drum([RAIL.x - RAIL.wide / 2 - 0.12, RAIL.tall, RAIL.z], [RAIL.x + RAIL.wide / 2 + 0.12, RAIL.tall, RAIL.z], 0.025, 8, steel);
+    for (let i = -2; i <= 2; i++) k.beam([RAIL.x + i * 0.36, RAIL.tall, RAIL.z], [RAIL.x + i * 0.36, RAIL.tall - 0.11, RAIL.z], 0.012, 0.012, steel);
+    // the table: a thick block on legs, with a shelf under it
+    for (const i of [-1, 1]) for (const j of [-1, 1]) k.post(TABLE.x + i * (TABLE.wide / 2 - 0.09), 0, TABLE.z + j * (TABLE.deep / 2 - 0.09), 0.1, TABLE.tall - 0.1, gray);
+    k.box(TABLE.x, TABLE.tall - 0.1, TABLE.z, TABLE.wide, 0.1, TABLE.deep, block).box(TABLE.x, 0.28, TABLE.z, TABLE.wide - 0.2, 0.04, TABLE.deep - 0.2, gray); wall(x, z, 0, TABLE.wide, TABLE.deep, TABLE.x, TABLE.z);
+    // the cooler, open at the top, and its sign
+    k.box(COOLER.x, 0, COOLER.z, COOLER.wide, COOLER.tall - 0.24, COOLER.deep, white).box(COOLER.x, 0.03, COOLER.z + COOLER.deep / 2 + 0.003, COOLER.wide - 0.1, 0.1, 0.01, black);
+    for (const e of [-1, 1]) k.box(COOLER.x + e * (COOLER.wide / 2 - 0.03), COOLER.tall - 0.24, COOLER.z, 0.06, 0.24, COOLER.deep, white).box(COOLER.x, COOLER.tall - 0.24, COOLER.z + e * (COOLER.deep / 2 - 0.03), COOLER.wide, 0.24, 0.06, white);
+    wall(x, z, 0, COOLER.wide, COOLER.deep, COOLER.x, COOLER.z);
+    sign('CUTS', x + COOLER.x, y + FLOOR + 1.75, z + B + 0.03, 0, 0.95, 0.24, 'paint'); sign('HANG HERE', x + RAIL.x, y + FLOOR + RAIL.tall + 0.15, z + RAIL.z + 0.04, 0, 1.1, 0.24, 'paint');
+    // a crate for bones and a tub for fat
+    k.box(-2.45, 0, -0.7, 0.62, 0.05, 0.5, plank); for (const e of [-1, 1]) k.box(-2.45 + e * 0.3, 0, -0.7, 0.03, 0.36, 0.5, plank).box(-2.45, 0, -0.7 + e * 0.24, 0.62, 0.36, 0.03, plank);
+    k.drum([-2.45, 0, -0.05], [-2.45, 0.05, -0.05], 0.21, 16, steel); wall(x, z, 0, 0.65, 1.2, -2.45, -0.4);
+    for (const r of RACKS) wall(x, z, 0, 2.15, 0.9, r.x, r.z);
   }
 
   // ---------- hunting ----------

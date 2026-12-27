@@ -3,11 +3,12 @@
  * A bed is one square metre. Damp soil grows what is in it; dry soil only makes it wait. Nothing dies.
  * The watering rule (a bed dries in 11 hours, a crop ripens in 12 to 18) is from Stone Age Hunt.
  */
-import { cook, newKitchen, type Kitchen } from './kitchen';
+import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
+import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
 import { newHand, type Hand } from './needs';
 import { hookups, selfPick, type Barrel } from './planters';
-import { newStand, sell, type Stand } from './stand';
+import { newClerk, newStand, pace, sell, type Clerk, type Stand } from './stand';
 
 export type CropId = 'tomato' | 'corn' | 'carrot' | 'potato' | 'onion' | 'lettuce' | 'strawberry';
 export const CROP_IDS: CropId[] = ['tomato', 'corn', 'carrot', 'potato', 'onion', 'lettuce', 'strawberry'];
@@ -64,9 +65,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt };
+export type Garden = { /** Game hours played so far. */ hours: number; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The store worker. */ clerk: Clerk; butcher: ButcherShop };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt() });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher() });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -104,7 +105,8 @@ export function water(g: Garden, x: number, z: number, seconds: number): boolean
 export function pass(g: Garden, hours: number): void {
   if (!(hours > 0)) return;
   g.hours += hours;
-  sell(g.stand, hours);
+  sell(g.stand, hours * pace(g));
+  passButcher(g, hours);
   cook(g, hours);
   const hooked = hookups(g);
   for (const b of g.beds.values()) {
@@ -112,6 +114,13 @@ export function pass(g: Garden, hours: number): void {
     b.wet = barrel ? 1 : Math.max(0, b.wet - hours / DRY_HOURS);
     if (b.plant) { b.plant.grown += damp; if (barrel) { selfPick(b.plant, barrel.crate, hours); if (b.plant.set.every((s) => s >= GONE)) b.plant = null; } }
   }
+}
+
+/** What the market and the butcher shop did while the game was closed or asleep. The garden waits for you. While the shop has work it goes in short steps, so nothing is sold before it was cut. */
+export function away(g: Garden, hours: number): void {
+  const sales = (h: number) => { sell(g.stand, h * pace(g)); sellFood(g.kitchen, g.stand, h * pace(g)); };
+  for (let i = 0; i < 20_000 && hours > 0 && busy(g); i++) { const h = Math.min(hours, 0.1); passButcher(g, h); sales(h); hours -= h; }
+  if (hours > 0) sales(hours);
 }
 
 /** How big the plant is, 0 seed to 1 full size. */
