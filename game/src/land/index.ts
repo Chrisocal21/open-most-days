@@ -137,8 +137,8 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.1, 8000);
   const post = createPost(renderer, scene, camera, tier);
 
-  const tex = valleyTextures(data);
-  const terrain = createTerrain(tex, tier, sets);
+  const tex = valleyTextures(data, layout);
+  const terrain = createTerrain(tex, tier, sets, layout);
   scene.add(terrain.object, createBackdrop(data, layout.seed, tier));
 
   const clock = new ValleyClock();

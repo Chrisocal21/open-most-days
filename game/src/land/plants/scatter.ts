@@ -3,17 +3,19 @@ import { hash } from '../util/hash';
 import { sdPolygon } from '../valley/geom';
 import { mulberry32 } from '../util/rng';
 import type { Valley } from '../valley/valley';
-import { INSTANCE_STRIDE, TILE_SIZE, TILES, WORLD_SIZE, type Pt, type TileData } from '../valley/types';
+import { INSTANCE_STRIDE, TILE_SIZE, TILES, WORLD_SIZE, type Layout, type TileData } from '../valley/types';
 import { PLANT_KINDS, SPECIES, TREE_KINDS, type PlantKind, type SiteInfo } from './species';
 
 /** Tile area in hectares (0.4096). */
 const HA = (TILE_SIZE * TILE_SIZE) / 10_000;
 /** Order the kinds are placed in: big things first, so the small ones keep clear of them. */
-const ORDER: PlantKind[] = ['pine', 'spruce', 'birch', 'alder', 'willow', 'boulder', 'log', 'stump', 'juniper', 'blueberry', 'fern'];
+const ORDER: PlantKind[] = ['pine', 'spruce', 'birch', 'alder', 'willow', 'boulder', 'log', 'stump', 'bush', 'juniper', 'blueberry', 'fern'];
 /** Kinds that stand in the way: other kinds stay `CLEARANCE` metres from them. */
 const BEARING = new Set<PlantKind>([...TREE_KINDS, 'boulder', 'log', 'stump']);
 const CLEARANCE = 1.2, BUCKET = 4, BUCKETS = TILE_SIZE / BUCKET;
 const LOG_LENGTH = 8, LOG_RADIUS = 0.35; // the spec's mean log length, and the radius of each circle along it
+/** `health` of a tree somebody planted: a hair over 1, so the lower quality settings never thin it out of its row. */
+export const KEEP = 1.001;
 const RAD2DEG = 180 / Math.PI;
 
 /** Points kept so far in one tile, found quickly through a grid of `BUCKET` m cells. */
@@ -41,17 +43,30 @@ class Points {
 }
 
 /** One tile's plants and trunks. Every random number comes from the tile's own generator, so a tile never depends on its neighbours. */
-export function scatterTile(valley: Valley, tx: number, tz: number, seed: number, clear: Pt[][] = []): TileData {
+export function scatterTile(valley: Valley, tx: number, tz: number, seed: number, layout: Pick<Layout, 'clear' | 'planted' | 'evergreen'> = {}): TileData {
   const rng = mulberry32(parseInt(hash([seed, tx, tz]), 16));
   const x0 = -WORLD_SIZE / 2 + tx * TILE_SIZE, z0 = -WORLD_SIZE / 2 + tz * TILE_SIZE;
   const bearing = new Points(), data = new Map<PlantKind, number[]>(), trunks: number[] = [];
   const site: SiteInfo = { b: undefined as never, slope: 0, moisture: 0, waterDepth: 0, wet: false, edge: 0, northness: 0, height: 0 };
-  const yards = clear.filter((c) => c.some((p) => p.x > x0 - 200 && p.x < x0 + 264 && p.z > z0 - 200 && p.z < z0 + 264)); // near this tile
+  // what people planted goes in first, and the wild plants keep clear of it
+  const planted = (layout.planted ?? []).filter((p) => p.x >= x0 && p.x < x0 + TILE_SIZE && p.z >= z0 && p.z < z0 + TILE_SIZE && !valley.isWater(p.x, p.z));
+  const yards = (layout.clear ?? []).filter((c) => c.some((p) => p.x > x0 - 200 && p.x < x0 + 264 && p.z > z0 - 200 && p.z < z0 + 264)); // near this tile
 
   for (const kind of ORDER) {
-    const rule = SPECIES[kind].scatter, isTree = TREE_KINDS.includes(kind), cap = Math.round(rule.perHa * HA);
+    const rule = SPECIES[kind].scatter, isTree = TREE_KINDS.includes(kind), evergreen = kind === 'pine' || kind === 'spruce', // firs never turn yellow
+       cap = Math.round(rule.perHa * HA);
     const darts = Math.ceil(rule.perHa * HA * 1.5), own = new Points(), out: number[] = [];
     let kept = 0;
+    if (kind === 'bush') for (const p of planted) if (p.brush && valley.coverAt(p.x, p.z) > -0.1) {
+      out.push(p.x, valley.heightAt(p.x, p.z) - 0.08, p.z, rng() * Math.PI * 2, (p.size ?? 1) * (0.75 + 0.5 * rng()), 0, 0, 2 * rng() - 1, 1, KEEP, 2 + Math.floor(rng() * 4));
+      own.add(p.x - x0, p.z - z0);
+    }
+    if (kind === 'alder' || kind === 'spruce') for (const p of planted) if (!p.brush && Boolean(p.fir) === (kind === 'spruce')) {
+      const size = p.size ?? 1, age = p.fruit ? 0.62 : 0.8 + 0.2 * rng(), scale = size * (0.9 + 0.2 * rng());
+      out.push(p.x, valley.heightAt(p.x, p.z) - 0.08, p.z, rng() * Math.PI * 2, scale, 0.03 * (2 * rng() - 1), 0.03 * (2 * rng() - 1), (2 * rng() - 1) * (p.fir ? 0.3 : 1) + (p.fir ? 0.12 : 0), age, KEEP, 2 + Math.floor(rng() * 4));
+      own.add(p.x - x0, p.z - z0); bearing.add(p.x - x0, p.z - z0);
+      trunks.push(p.x, p.z, rule.trunk * scale);
+    }
     for (let d = 0; d < darts && kept < cap; d++) {
       const lx = rng() * TILE_SIZE, lz = rng() * TILE_SIZE, roll = rng(), x = x0 + lx, z = z0 + lz;
       if (own.near(lx, lz, rule.spacing) || bearing.near(lx, lz, CLEARANCE)) continue;
@@ -62,12 +77,13 @@ export function scatterTile(valley: Valley, tx: number, tz: number, seed: number
       site.b = b; site.slope = Math.acos(Math.min(1, n.y)) * RAD2DEG; site.moisture = valley.moistureAt(x, z);
       site.waterDepth = valley.waterDepthAt(x, z); site.wet = false;
       site.edge = 4 * b.forest * (1 - b.forest); site.northness = -n.z; site.height = valley.heightAt(x, z);
+      site.fir = layout.evergreen?.some((e) => sdPolygon({ x, z }, e) < 0) ? 1 : 0;
       if (roll >= rule.suit(site)) continue;
 
       const yaw = rng() * Math.PI * 2, scale = 0.85 + 0.3 * rng();
       const h = Math.hypot(n.x, n.z) || 1, downhill = 0.15 * (1 - n.y) / h;
       const leanX = 0.04 * (2 * rng() - 1) + downhill * n.x, leanZ = 0.04 * (2 * rng() - 1) + downhill * n.z;
-      const tint = 2 * rng() - 1, age = isTree ? 0.15 + 0.85 * Math.pow(rng(), 0.6) : 1;
+      const tint = (2 * rng() - 1) * (evergreen ? 0.3 : 1) + (evergreen ? 0.12 : 0), age = isTree ? 0.15 + 0.85 * Math.pow(rng(), 0.6) : 1;
       const variant = age < 0.45 ? Math.floor(rng() * 2) : 2 + Math.floor(rng() * 4);
       out.push(x, valley.heightAt(x, z) - 0.08, z, yaw, scale, leanX, leanZ, tint, age, 1, variant);
       own.add(lx, lz); if (BEARING.has(kind)) bearing.add(lx, lz);
@@ -96,8 +112,8 @@ export function scatterTile(valley: Valley, tx: number, tz: number, seed: number
 }
 
 /** Every tile (`TILES` x `TILES`, row-major `tz * TILES + tx`). */
-export function scatterAll(valley: Valley, seed: number, clear: Pt[][] = []): TileData[] {
+export function scatterAll(valley: Valley, layout: Pick<Layout, 'seed' | 'clear' | 'planted' | 'evergreen'>): TileData[] {
   const out: TileData[] = [];
-  for (let tz = 0; tz < TILES; tz++) for (let tx = 0; tx < TILES; tx++) out.push(scatterTile(valley, tx, tz, seed, clear));
+  for (let tz = 0; tz < TILES; tz++) for (let tx = 0; tx < TILES; tx++) out.push(scatterTile(valley, tx, tz, layout.seed, layout));
   return out;
 }

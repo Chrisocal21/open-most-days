@@ -8,7 +8,7 @@ import { baseShape } from './shape';
 import { erode } from './erosion';
 import { carveWater } from './carve';
 import { computeBiomes, computeCover, computeNormals } from './biomes';
-import { shapeMarsh, levelFlats } from './places';
+import { gradeRoads, shapeMarsh, levelFlats } from './places';
 
 export type GenStage = 'shape' | 'erode' | 'carve' | 'biomes' | 'scatter' | 'plants';
 
@@ -28,6 +28,7 @@ export function generateValley(
     levelFlats(g, layout);
     const carved = carveWater(g, layout);
     shapeMarsh(g, layout, carved.water);
+    gradeRoads(g, layout, carved.water);
     return carved;
   });
   const { biomes, normals } = stage('biomes', () => ({ biomes: computeBiomes(g, water, layout), normals: computeNormals(g) }));
@@ -35,7 +36,7 @@ export function generateValley(
     version: GENERATOR_VERSION, key: cacheKey(layout, grid), size: g.size, grid, height: g.h, normals, water, biomes, cover: computeCover(water, layout, g.size), river, tiles: [], plantModels: [],
   };
   const valley = createValley(data);
-  data.tiles = stage('scatter', () => scatterAll(valley, layout.seed, layout.clear));
+  data.tiles = stage('scatter', () => scatterAll(valley, layout));
   data.plantModels = stage('plants', () => buildAllPlants(layout.seed));
   return data;
 }

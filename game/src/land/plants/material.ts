@@ -149,6 +149,7 @@ const BARK: Record<PlantKind, { set: BarkName; gain: [number, number, number]; g
   birch: { set: 'birch', gain: [0.85, 0.84, 0.8], grey: 0 },
   alder: { set: 'spruce', gain: [0.8, 0.8, 0.78], grey: 0.6 },
   willow: { set: 'spruce', gain: [0.9, 0.84, 0.74], grey: 0.35 },
+  bush: { set: 'birch', gain: [0.5, 0.44, 0.36], grey: 0.5 },
   juniper: { set: 'pine', gain: [0.75, 0.6, 0.5], grey: 0.2 },
   blueberry: { set: 'spruce', gain: [0.55, 0.85, 0.4], grey: 0.7 },
   fern: { set: 'spruce', gain: [0.5, 0.8, 0.35], grey: 0.7 },

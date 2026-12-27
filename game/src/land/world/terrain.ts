@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector2, type Camera, type Node } from 'three/webgpu';
 import { abs, clamp, fract, max, positionLocal, step, uniform, vec3 } from 'three/tsl';
+import type { Layout } from '../valley/types';
 import type { Tier } from '../render/quality';
 import { createGroundMaterial, type GroundSets } from './ground';
 import type { ValleyTextures } from './textures';
@@ -78,7 +79,7 @@ export type Terrain = {
  * Heights come from the height texture in the vertex shader; the outer fifth of each level morphs onto the next level's grid.
  * The ground's look comes from `createGroundMaterial` (the biome-blended photo textures in `sets`).
  */
-export function createTerrain(tex: ValleyTextures, tier: Tier, sets: GroundSets): Terrain {
+export function createTerrain(tex: ValleyTextures, tier: Tier, sets: GroundSets, layout?: Layout): Terrain {
   const object = new Group();
   object.name = 'terrain';
   const half = tex.size / 2;
@@ -89,7 +90,7 @@ export function createTerrain(tex: ValleyTextures, tier: Tier, sets: GroundSets)
     const morphed = local.sub(fract(local.mul(0.5)).mul(2).mul(morph)); // odd vertices slide onto their even neighbour
     const edged = morphed.add(shift.mul(step(d, N / 4 + 0.5))); // hole-edge vertices follow the finer square
     const xz = clamp(centre.add(edged.mul(spacing)), -half, half); // outside the valley: collapse onto the border
-    const mat = createGroundMaterial(tex, sets, tier);
+    const mat = createGroundMaterial(tex, sets, tier, layout);
     mat.positionNode = vec3(xz.x, tex.heightAtNode(xz), xz.y);
     const mesh = new Mesh(levelGeometry(ringCells(k)), mat);
     mesh.name = `terrain-level-${k}`;

@@ -5,7 +5,7 @@ import type { PlantModelSet } from '../plants/generator';
 export type { PlantModelSet };
 
 /** Bump whenever any generator output changes; part of the cache key. */
-export const GENERATOR_VERSION = 6;
+export const GENERATOR_VERSION = 7;
 export const WORLD_SIZE = 1600, DEFAULT_GRID = 2049, TILE_SIZE = 64, TILES = 25, LAKE_LEVEL = 0;
 /** Floats per plant instance: x, y, z, yaw, scale, leanX, leanZ, tint, age, health. */
 export const INSTANCE_STRIDE = 10;
@@ -20,7 +20,9 @@ export type River = { points: Pt[]; width0: number; width1: number; depth: numbe
  */
 export type Stream = River & { end: number; start?: number; fromLake?: boolean };
 /** Ground levelled for people: towards `height` inside the outline, easing back to the wild ground over `soft` metres. */
-export type Flat = { points: Pt[]; height: number; soft: number };
+export type Flat = { points: Pt[]; /** Left out: the average height of the land inside. */ height?: number; soft: number };
+/** A road down the middle of `points`, `half` metres to each edge. The land is smoothed along it; it never fills in water. */
+export type Road = { name: string; kind: 'paved' | 'gravel' | 'track'; half: number; points: Pt[] };
 /** Wet low ground at just over `level`, with pools of standing water at `level`. */
 export type Marsh = { points: Pt[]; soft: number; level: number; pools: { outline: Pt[]; depth: number }[] };
 export type AreaKind = 'meadow' | 'rock' | 'beach' | 'forest' | 'soil' | 'prairie'; // the layout's `base` is the default everywhere else
@@ -33,8 +35,17 @@ export type Layout = { seed: number; size: number; floor: number; rim: number; r
   warp?: number; roll?: number; rough?: number;
   /** Watercourses used instead of `river`. */
   streams?: Stream[]; flats?: Flat[]; marsh?: Marsh;
-  /** Yards and building sites: no trees, shrubs or rocks grow inside these. */
+  roads?: Road[];
+  /** Gravel yards and parking. */
+  lots?: Pt[][];
+  /** Yards and building sites: the grass is short, and no trees, shrubs or rocks grow inside these. */
   clear?: Pt[][];
+  /** Trees people planted, and brush left along fences, by place. `size` scales them (default 1). */
+  planted?: { x: number; z: number; size?: number; fruit?: boolean; brush?: boolean; fir?: boolean }[];
+  /** Where the woods are fir and spruce with ferns under them, however low the ground. Elsewhere that takes height. */
+  evergreen?: Pt[][];
+  /** Tall dry grass comes up in patches through the pasture. */
+  unmown?: boolean;
 };
 export type Biomes = { forest: number; meadow: number; rock: number; shore: number; beach: number };
 

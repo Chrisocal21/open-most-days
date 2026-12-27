@@ -3,7 +3,9 @@ import {
   type Node, type Texture,
 } from 'three/webgpu';
 import { clamp, floor, int, ivec2, min, mix, texture, vec2 } from 'three/tsl';
-import type { ValleyData } from '../valley/types';
+import type { Layout, ValleyData } from '../valley/types';
+import { sdPolygon } from '../valley/geom';
+import { toSegment } from '../valley/generate/places';
 import { RIVER_FAST, RIVER_SLOW } from '../valley/generate/carve';
 
 /** The Valley's maps on the GPU, and TSL helpers to read them at a world position. */
@@ -17,6 +19,8 @@ export type ValleyTextures = {
   biomeA: DataTexture;
   /** RGBA8 at `mapGrid`: shore, moisture, calm water (`calmWater` / 255: 1 on the lake, 0.5 → 0 on the river, 0 dry), cover (0 soil, 0.5 ordinary, 1 prairie). */
   biomeB: DataTexture;
+  /** RGBA8, `ROAD_GRID`²: metres outside the nearest paving, gravel, and the middle of the nearest farm lane, as 0.5 + d / 16. Null without roads. */
+  roadTex: DataTexture | null;
   /** R32F water level at `mapGrid`, −1000 where dry. */
   waterTex: DataTexture;
   /** Ground height at world xz: bilinear by hand over four texel loads. */
@@ -53,8 +57,29 @@ function dataTexture(data: Float32Array | Uint8Array, n: number, linear: boolean
   return t;
 }
 
+const ROAD_GRID = 2048;
+/** How far every point near a road is from its edge: smooth between texels, so a road's edge stays crisp up close. */
+function roadTexture(layout: Layout): DataTexture | null {
+  if (!layout.roads?.length) return null;
+  const n = ROAD_GRID, px = new Uint8Array(n * n * 4).fill(255), half = layout.size / 2, cell = layout.size / n;
+  const draw = (pts: { x: number; z: number }[], pad: number, ch: number, d: (x: number, z: number) => number) => {
+    const at = (v: number) => Math.min(n - 1, Math.max(0, Math.round((v + half) / cell - 0.5)));
+    const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z), x1 = at(Math.max(...xs) + pad), z1 = at(Math.max(...zs) + pad);
+    for (let iz = at(Math.min(...zs) - pad); iz <= z1; iz++) for (let ix = at(Math.min(...xs) - pad); ix <= x1; ix++) {
+      const o = (iz * n + ix) * 4 + ch, v = Math.round(255 * Math.min(1, Math.max(0, 0.5 + d(-half + (ix + 0.5) * cell, -half + (iz + 0.5) * cell) / 16)));
+      if (v < px[o]) px[o] = v;
+    }
+  };
+  for (const r of layout.roads) for (let i = 1; i < r.points.length; i++) {
+    const a = r.points[i - 1], b = r.points[i], ch = r.kind === 'paved' ? 0 : r.kind === 'gravel' ? 1 : 2, edge = ch === 2 ? 0 : r.half;
+    draw([a, b], edge + 8, ch, (x, z) => toSegment(x, z, a, b).d - edge);
+  }
+  for (const lot of layout.lots ?? []) draw(lot, 8, 1, (x, z) => sdPolygon({ x, z }, lot));
+  return dataTexture(px, n, true);
+}
+
 /** Upload the Valley's height, normals, biomes and water as textures. */
-export function valleyTextures(d: ValleyData): ValleyTextures {
+export function valleyTextures(d: ValleyData, layout?: Layout): ValleyTextures {
   const { size, grid } = d, cell = size / (grid - 1), half = size / 2, m = d.water.mapGrid, mapCell = size / (m - 1);
   const a = new Uint8Array(m * m * 4), b = new Uint8Array(m * m * 4);
   for (let c = 0; c < m * m; c++) {
@@ -81,6 +106,7 @@ export function valleyTextures(d: ValleyData): ValleyTextures {
     biomeA: dataTexture(a, m, true),
     biomeB: dataTexture(b, m, true),
     waterTex: dataTexture(water, m, false),
+    roadTex: layout ? roadTexture(layout) : null,
     heightAtNode,
     worldToUv: (xz) => xz.add(half).div(cell).add(0.5).div(grid),
     mapUv: (xz) => vec2(xz.add(half).div(mapCell).add(0.5).div(m)),

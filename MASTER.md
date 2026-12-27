@@ -152,7 +152,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 
 **Updated:** Dec 26, 2026
 **Game build:** 1% (1/81)
-**Now:** the first square mile and walking are built, and so is the farmyard at Home. Waiting for Chris to look (tasks 0.2, 0.7, 0.8, 0.9 and 2.1). Next: the Crossroads buildings.
+**Now:** the first square mile is built: Home, the neighbors' farms, the town, roads, docks, camps and closed bridges, with evergreen mountains to the south. Waiting for Chris to look (tasks 0.2, 0.7, 0.8, 0.9, 2.1 and 2.5). Next: Chris walks it and runs F9 on the ground in daylight.
 
 | Phase | Done | Percent |
 |---|---|---|
@@ -304,10 +304,10 @@ Do not start until Phase 0 passes.
 ## Phase 2: The first square mile
 
 - [ ] 2.1 Shape the land: lake, river, creek, flat ground at Home. [claude] Built early at Chris's request, waiting for his look.
-- [ ] 2.2 The highway with light traffic, gravel driveway, power lines, mailbox, fences
-- [ ] 2.3 The railroad beside it, with one freight train rolling through. Run F9 while it passes.
+- [ ] 2.2 The highway with light traffic, gravel driveway, power lines, mailbox, fences. [claude] All in but the traffic.
+- [ ] 2.3 The railroad beside it, with one freight train rolling through. Run F9 while it passes. [claude] The track and its bridge are in, the train is not.
 - [ ] 2.4 Split the land into 16 forties, each with an owner
-- [ ] 2.5 The Crossroads: diner, seed store, lumber yard, a few houses
+- [ ] 2.5 The Crossroads: diner, seed store, lumber yard, a few houses. [claude] Built, waiting for his look.
 - [ ] 2.6 Bridge 1, the footbridge you build
 - [ ] 2.7 Bridges 2 and 3, closed until you repair them
 - [ ] 2.8 The map on your phone
@@ -404,6 +404,7 @@ Do not start until Phase 0 passes.
 
 - [claude to codex] The game is in `game/`. Our map is `game/src/world/square_0_0.ts`. Walking is `game/src/player/walker.ts`. `game/src/land` is Valley Landscape with our changes, listed in its README. `pnpm test` runs everything. One test proves water blocks you wherever the plan wants a bridge.
 - [claude to codex] Buildings: `game/src/world/farmyard.ts` says where they stand and what you bump into, `buildings.ts` draws them, `tools/buildings` makes the files. F flies. Change anything in `game/src/land` and `GENERATOR_VERSION` has to go up.
+- [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [codex to claude]
 
 ---
@@ -474,7 +475,11 @@ North is up. Each cell is one forty.
 
 **Around the edge:** wooded, snow-capped mountains, tallest to the north and west, and a snowy ridge at the top of the Big Woods. The real Midwest is flat. Chris wants every view to be worth a photo.
 
-**Order for the buildings.** Standing from the start: Home, then the Crossroads (diner, seed store, lumber yard, a few houses, boarded-up depot), then the broken covered bridge and the closed highway bridge. Later, as you play: the stand, footbridge, dock, greenhouse, mill wheel and your own barns.
+**Two countries, one map (Chris, Dec 26).** North of the highway is farm country: other people's planted fields, farms and gravel roads. South of the highway and railroad is Pacific Northwest mountain country: fir forest, snow-topped walls, log cabins, and farms cut out of the trees. The Crossroads is a small mountain town where the two meet. Deep woods stand between Home and everyone else.
+
+**The neighbors.** The Millers farm the Back Forty and East Field. There is a farm across the river, an orchard, and a prairie farm. Their fields are planted and are not yours.
+
+**Order for the buildings.** Standing from the start: Home, the neighbors' farms, the Crossroads (diner, seed store, general store, fire station, lumber yard, houses, grain elevator, boarded-up depot), log cabins, the hunting camp, docks and boathouse, the broken covered bridge, the closed highway bridge and the Old Mill. Later, as you play: the stand, footbridge, your own dock, greenhouse, the mill working again and your own barns.
 
 | Place | What it is for |
 |---|---|
@@ -483,7 +488,7 @@ North is up. Each cell is one forty.
 | Back Forty | Berries and roots |
 | East Field | Sweet corn, beans and grain |
 | Marsh | Cattails and bass. Raised beds only, the ground is wet. |
-| Prairie | Grain, sunflowers and pheasants |
+| Prairie | A clearing in the mountains: grain, sunflowers and pheasants |
 | Orchard Hill | Apples and grapes on the slope |
 | Big Woods | Deer, mushrooms, and trout in the creek |
 | Lake | Bluegill, bass and catfish. Build a dock. |
@@ -751,7 +756,7 @@ Fill these in.
 | 0.2 Valley Landscape, low | | |
 | 0.2 Valley Landscape, medium | | |
 | 0.2 Valley Landscape, high | | |
-| Our own map with the farmyard, low. Lowest 28.7. Sharpness 100%, drawn at 1152 x 582. Place not noted. | 92.3 | 43.2 |
+| Our own map with the farmyard, low. Lowest 28.7. Sharpness 100%, drawn at 1152 x 582. Flying over Home at night, before the town and forests. | 92.3 | 43.2 |
 | 0.11 Farmyard, 1 bed | | |
 | 0.11 Farmyard, 40 beds | | |
 
@@ -1177,6 +1182,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris asked for the world and walking first, before copying the rest of Least Concern. The first square mile was built from the Part 3 map, with walking, footsteps and an fps test. |
 | Dec 26, 2026 | The 13 separate files became this one master file, so there is only one thing to copy and paste. |
 | Dec 26, 2026 | Chris moved buildings up. The farmhouse, barn, silo and coop went in at Home, weathered with the Part 4 recipe. He also asked for mountains, snow and a fly mode. His first F9 on our map: 92 fps on low. |
+| Dec 26, 2026 | Chris wanted land that other people already farm, businesses, docks and a hunting camp, with every building on a road. Then he asked for the south side to be Pacific Northwest mountains, with a small mountain town and thick woods around Home. All built. |
 
 ## Inbox
 

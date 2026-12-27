@@ -13,6 +13,7 @@ import {
 import type { Tier } from '../render/quality';
 import { WORLD_QUALITY } from './quality';
 import type { ValleyTextures } from './textures';
+import type { Layout } from '../valley/types';
 
 /** The ground sets, in layer order. */
 export const GROUND_SETS = ['meadow', 'forest', 'granite', 'moss', 'sand', 'mud'] as const;
@@ -197,12 +198,46 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
 }
 
 /**
+ * Roads painted over the ground: `map` holds the distance to the nearest paving, gravel and farm lane. The grit is the photo of
+ * bare earth underneath, so close up it is as sharp as the fields.
+ */
+function roads(under: Node<'vec3'>, surf: Node<'vec4'>, xz: Node<'vec2'>, map: Node<'vec4'>, sets: GroundSets, layout: Layout): Node<'vec3'> {
+  const m = sets.average.mud, LUM = vec3(0.2126, 0.7152, 0.0722), mean = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+  const grit = clamp(surf.rgb.dot(LUM).div(mean), 0.4, 1.9), sd = map.rgb.sub(0.5).mul(16), dist = xz.sub(cameraPosition.xz).length();
+  const ragged = mx_noise_float(xz.div(1.7)).mul(0.22), soft = clamp(dist.mul(0.004), 0.05, 1.2);
+  const cover = (d: Node<'float'>, w: Node<'float'>) => smoothstep(w, w.negate(), d);
+  // farm lanes: two ruts worn to dirt
+  let c = mix(under, vec3(0.17, 0.125, 0.08).mul(grit), smoothstep(0.62, 0.3, abs(sd.b.sub(0.85)).add(ragged)).mul(0.9));
+  // gravel: pale limestone, darker where wheels run; the railroad's bed is gray
+  const rail = smoothstep(6, 4, abs(xz.y.sub(32))), stone = mix(vec3(0.33, 0.3, 0.245), vec3(0.17, 0.165, 0.16), rail);
+  c = mix(c, stone.mul(mix(1, grit, 0.75)).mul(mx_noise_float(xz.div(5)).mul(0.1).add(1)), cover(sd.g.add(ragged), soft.add(0.18)));
+  // paving: old gray asphalt with a gravel shoulder crumbling into it
+  c = mix(c, vec3(0.27, 0.245, 0.2).mul(mix(1, grit, 0.7)), cover(sd.r.sub(1.1).add(ragged.mul(1.5)), soft.add(0.2)));
+  const patch = smoothstep(0.35, 0.6, mx_noise_float(xz.div(vec2(9, 7)))).mul(0.35);
+  let tar: Node<'vec3'> = vec3(0.092, 0.092, 0.094).mul(mix(1, grit, 0.35)).mul(float(1).sub(patch));
+  const worn = smoothstep(-0.5, 0.35, mx_noise_float(xz.mul(1.9))).mul(0.35).add(0.55), aa = clamp(dist.mul(0.0025), 0.015, 0.4);
+  const line = (d: Node<'float'>, at: number, w: number) => smoothstep(aa.add(w / 2), float(w / 2).sub(aa), abs(d.sub(at))).mul(clamp(float(w).div(aa.mul(2)), 0, 1));
+  layout.roads!.forEach((r, i) => {
+    if (r.kind !== 'paved' || r.points.length !== 2) return;
+    const [a, b] = r.points, along = a.z === b.z, side = along ? xz.y.sub(a.z) : xz.x.sub(a.x), run = along ? xz.x : xz.y;
+    const lo = along ? Math.min(a.x, b.x) : Math.min(a.z, b.z), hi = along ? Math.max(a.x, b.x) : Math.max(a.z, b.z), end = i === 0 ? 0 : 6;
+    const inside = smoothstep(lo + end, lo + end + 0.3, run).mul(smoothstep(hi - end, hi - end - 0.3, run)).mul(worn);
+    const yellow = vec3(0.5, 0.33, 0.05), white = vec3(0.52, 0.52, 0.5);
+    if (i === 0) { // the highway: double yellow, white edges
+      tar = mix(tar, yellow, max(line(side, -0.14, 0.12), line(side, 0.14, 0.12)).mul(inside));
+      tar = mix(tar, white, line(abs(side) as Node<'float'>, r.half - 0.28, 0.12).mul(inside));
+    } else tar = mix(tar, yellow, line(side, 0, 0.12).mul(inside).mul(smoothstep(-0.05, 0.05, sin(run.mul(Math.PI / 6)))));
+  });
+  return mix(c, tar, cover(sd.r.add(ragged.mul(0.25)), soft));
+}
+
+/**
  * The biome-blended ground: weights from `biomeA`/`biomeB`, moss on rock tops and in damp forest, planar sets with
  * anti-tiling, triplanar granite, macro tint, cavity, wet margins by the water, and detail normals whiteout-blended into the
  * terrain normal. Sets whose weight is near zero are not sampled, and far ground uses each set's average colour. Low tier
  * skips the detail normals and the second (anti-tiling) sample.
  */
-export function createGroundMaterial(tex: ValleyTextures, sets: GroundSets, tier: Tier): MeshStandardNodeMaterial {
+export function createGroundMaterial(tex: ValleyTextures, sets: GroundSets, tier: Tier, layout?: Layout): MeshStandardNodeMaterial {
   const low = tier === 'low';
   const xz = positionWorld.xz, y = positionWorld.y, p = positionWorld;
   const nt = texture(tex.normalTex, tex.worldToUv(xz));
@@ -322,6 +357,7 @@ export function createGroundMaterial(tex: ValleyTextures, sets: GroundSets, tier
   colour = colour.mul(mix(vec3(1), vec3(0.85, 0.76, 0.7).mul(rows.mul(0.28).add(1)), soil));
   // from afar the woods are the green of their crowns and undergrowth, not the brown of the leaf litter
   colour = mix(colour, vec3(0.034, 0.05, 0.018), biomeA.r.mul(smoothstep(70, 260, p.sub(cameraPosition).length())).mul(0.8));
+  if (tex.roadTex) colour = roads(colour, surf, xz, texture(tex.roadTex, xz.div(tex.size).add(0.5)), sets, layout!);
   colour = colour.mul(clamp(float(1).sub(nt.a.sub(0.5).mul(1.6)), 0.75, 1)); // 128 is flat; hollows hold more, so darker
   // Moisture is e^(−d/40), d metres from the water. A broad damp margin (full within about 4 m, dry by 11 m), and the
   // soaked strip the water laps (full within 1.5 m, gone by 3 m), so the waterline reads darker next to the real water.

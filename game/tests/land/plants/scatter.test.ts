@@ -15,7 +15,7 @@ const count = (t: TileData) => t.plants.kind.length;
 const isTree = (k: PlantKind) => TREE_KINDS.includes(k);
 const treeCount = (t: TileData) => t.plants.kind.reduce((n, k) => n + (isTree(PLANT_KINDS[k]) ? 1 : 0), 0);
 let all: TileData[] | undefined;
-const tiles = () => (all ??= scatterAll(valley, SEED));
+const tiles = () => (all ??= scatterAll(valley, { seed: SEED }));
 const forestTile = tileOf(-450, 520), meadowTile = tileOf(-260, 200);
 /** Plants that stand in the way (trunk-bearing for the cross-kind spacing rule). */
 const BEARING = new Set(['pine', 'spruce', 'birch', 'alder', 'willow', 'boulder', 'log', 'stump'].map((k) => PLANT_KINDS.indexOf(k as PlantKind)));

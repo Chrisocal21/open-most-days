@@ -14,9 +14,9 @@ const LIVING: PlantKind[] = PLANT_KINDS.filter((k) => ['tree', 'shrub', 'fern'].
 const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
 
 describe('buildAllPlants', () => {
-  it('returns 11 x 6 models in the documented order', () => {
+  it('returns 12 x 6 models in the documented order', () => {
     expect(all.length).toBe(PLANT_KINDS.length * VARIANTS);
-    expect(all.length).toBe(66);
+    expect(all.length).toBe(72);
     all.forEach((m, i) => {
       expect(m.kind).toBe(PLANT_KINDS[Math.floor(i / VARIANTS)]);
       expect(m.variant).toBe(i % VARIANTS);

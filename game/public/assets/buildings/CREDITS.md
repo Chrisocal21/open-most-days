@@ -2,7 +2,7 @@
 
 `farm.glb` and `textures/` come from threejs-worldgen by AskAlice (https://github.com/AskAlice/threejs-worldgen, commit 625146f), Apache 2.0. The license is in `licenses/threejs-worldgen-LICENSE.txt`.
 
-**What we changed:** we ran its Blender scripts, removed the interiors, cut the triangles from about 217,000 to 60,000, aged the textures, and packed the four buildings into one file. The scripts are in `tools/buildings`.
+**What we changed:** we ran its Blender scripts, removed the interiors, cut the triangles, made the supermarket smaller, aged the textures, and packed the 13 buildings into one file of about 169,000 triangles. The hay picture (`bale.jpg`) is painted by its own scripts, not a photo. The scripts are in `tools/buildings`.
 
 Its textures are baked from this set of CC0 photos:
 

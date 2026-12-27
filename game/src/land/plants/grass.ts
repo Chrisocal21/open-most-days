@@ -366,7 +366,8 @@ export function createGroundCover(tex: ValleyTextures, wind: WindUniforms, q: Wo
       const r0 = it.r(0), size = clamp(want.sub(r0).div(0.15), 0, 1).mul(it.fade).toVar();
       const patch = noise01(it.xz.div(9)).toVar(); // taller and shorter swathes
       const lush = meadow.div(meadow.add(forest.mul(0.35)).add(shore.mul(0.4)).add(1e-3));
-      const H = mix(mix(0.1, 0.25, it.r(3)), mix(0.25, 0.7, it.r(3)), lush).mul(patch.mul(0.7).add(0.65)).mul(prairie.mul(1.3).add(1)).mul(size).toVar();
+      const H = mix(mix(0.1, 0.25, it.r(3)), mix(0.25, 0.7, it.r(3)), lush).mul(patch.mul(0.7).add(0.65)).mul(prairie.mul(1.1).add(1))
+        .mul(mix(float(0.42), float(1.45), smoothstep(0.42, 0.5, b.a))).mul(size).toVar(); // yards and road edges are mown; pasture is long
       If(size.greaterThan(0.01).and(inView(it.base, H.add(0.3))), () => {
         const W = it.widen.mul(size).mul(it.r(4).mul(0.4).add(0.8));
         const yaw = it.r(5).mul(Math.PI * 2), cy = cos(yaw), sy = sin(yaw);

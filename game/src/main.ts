@@ -6,7 +6,6 @@ import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createBuildings } from './world/buildings';
-import { FARMYARD, pushOutOf } from './world/farmyard';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
 
@@ -25,7 +24,7 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, onProgress: (stage) => (say.textContent = `${STAGES[stage]}...`) });
   const { camera, renderer, valley } = land;
-  say.textContent = 'Raising the barn...';
+  say.textContent = 'Raising the barns...';
   const farm = await createBuildings(valley, tier);
   land.scene.add(farm.object);
   land.setHour(PRESETS.golden - 1);
@@ -37,11 +36,12 @@ async function main() {
     fail(new Error('The graphics chip stopped responding. Reload the page.'));
   };
 
-  const wallPush = (x: number, z: number, r: number) => {
-    for (const b of FARMYARD) { const out = pushOutOf(b, x, z, r); if (out) return out; }
-    return null;
-  };
-  const player = new Walker({ ...valley, wallPush }), steps = new Footsteps(valley), ambience = createAmbience(land);
+  const wallPush = farm.wallPush, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
+  const player = new Walker({
+    ...valley, wallPush,
+    heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
+    waterDepthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
+  }), steps = new Footsteps(valley), ambience = createAmbience(land);
   let fly: FreeFly | null = null;
   const sign = (text: string) => {
     place.textContent = text;
@@ -64,7 +64,7 @@ async function main() {
       sign('Flying');
       return;
     }
-    const { pos: { x, z }, yaw, pitch } = fly, ok = valley.waterDepthAt(x, z) <= DEEP, spot = (ok && wallPush(x, z, BODY)) || { x, z };
+    const { pos: { x, z }, yaw, pitch } = fly, ok = valley.waterDepthAt(x, z) <= DEEP || onDeck(x, z), spot = (ok && wallPush(x, z, BODY)) || { x, z };
     player.place(ok ? spot.x : player.x, ok ? spot.z : player.z, yaw, pitch);
     fly = null;
     sign('Walking');
@@ -106,6 +106,7 @@ async function main() {
   goTo(0);
   camera.position.set(player.x, player.eyeY, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  farm.update(0, camera);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
@@ -127,6 +128,7 @@ async function main() {
     turn.yaw = turn.pitch = 0;
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
+    farm.update(dt, camera);
     land.update(dt);
     ambience.update(dt);
     if (canvas.width === 0) return;

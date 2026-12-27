@@ -16,7 +16,8 @@ from PIL import Image
 
 BUILD, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 SIZE = 1024
-HOUSES = {"Barn": "barn", "Farmhouse": "farmhouse", "Chicken-Coop": "chicken-coop", "Silo": "silo"}
+HOUSES = [("Barn", "barn"), ("Farmhouse", "farmhouse"), ("Chicken-Coop", "chicken-coop"), ("Silo", "silo"), ("g1", "machine-shed"), ("g1", "diner"), ("g1", "rv-park-office"),
+          ("g1", "hay-bale"), ("g2", "fire-station"), ("g2", "colonial"), ("g2", "craftsman"), ("g3", "ranch-house"), ("g3", "cape-cod"), ("g4", "supermarket")]
 
 
 def noise(fx, fy, octaves, seed):
@@ -99,6 +100,10 @@ LAYERS = {
     "wood": ("Barn Timber", 2, lambda t: bare(t, 0.8, 120, "u")),
     "green": ("Shutter Hunter Green", 2, lambda t: paint(t, 0.6, 130, "u")),
     "silo": ("Silo Harvestore Panels", 2, lambda t: metal(t * 0.86 + 0.07, 0.75, 140, 0.45)),
+    "asphalt": ("Shingle Slate", 2, lambda t: stone(t, 0.3, 160)),
+    "concrete": ("Shed Concrete Base", 2, lambda t: stone(t, 0.45, 170)),
+    "log": ("Lodge Log Weathered", 1, lambda t: bare(t, 0.35, 180, "u")),
+    "bale": ("Hay Bale Side", 1, lambda t: t),
     "plain": ("Trim White", 2, lambda t: np.ones_like(t) * (0.99 - 0.15 * noise(12, 12, 6, 150)[..., None])),
 }
 WHITE = (1, 1, 1)
@@ -118,6 +123,18 @@ LOOKS = {
     "Silo Chute Sheet": ("tin", WHITE, 0.62),
 }
 ORDER = list(LAYERS)
+# town materials: (words in the name, layer, roughness). The colour is taken from the clean texture. First match wins.
+LIKE = [
+    (("Sign Letter", "Sign Acrylic", "Neon", "Sign Raceway", "Sign Fascia"), "plain", 0.7), (("Shingle Shadow", "Crevice", "Joint", "Chinking", "Tire Wear"), "plain", 0.95),
+    (("Cedar Shake", "Weathered Cedar"), "shingle", 0.95), (("Shingle",), "asphalt", 0.97), (("Lodge Roof", "Shed Roof", "Standing Seam"), "house_roof", 0.6),
+    (("Log End", "Bale End", "Bale Side", "Twine"), "bale", 0.95), (("Lodge Log", "Gable Logs"), "log", 0.92), (("Brick",), "brick", 0.95),
+    (("Siding", "Sage"), "siding", 0.88), (("Stone", "Fieldstone", "Limestone", "Plinth"), "stone", 0.95), (("Concrete", "Gravel", "Foundation", "Cap"), "concrete", 0.95),
+    (("Porch Deck", "Oak", "Cedar", "Stoop"), "wood", 0.9), (("Shutter", "Lodge Green"), "green", 0.88), (("Trim", "Dormer"), "trim", 0.88), (("Roll Door",), "tin", 0.65), (("Door", "Engine Red"), "door", 0.85),
+]
+
+
+def like(name):
+    return next(((k, rough) for words, k, rough in LIKE if any(w in name for w in words)), ("plain", 0.65))
 
 
 def glb(path):
@@ -135,10 +152,16 @@ def read(g, body, i):
 
 # the clean textures, and how each material lays its texture out
 clean, layout = {}, {}
-for folder, name in HOUSES.items():
+colour = {}
+for folder, name in HOUSES:
     g, _ = glb(BUILD / folder / "meshes" / f"{name}.glb")
     for m in g["materials"]:
-        t = m["pbrMetallicRoughness"]["baseColorTexture"]
+        pbr = m["pbrMetallicRoughness"]
+        colour.setdefault(m["name"], np.array(pbr.get("baseColorFactor", (1, 1, 1, 1))[:3]))
+        t = pbr.get("baseColorTexture")
+        if not t:
+            layout[(name, m["name"])] = (np.array((1, 1)), np.array((0, 0)))
+            continue
         tex = g["textures"][t["index"]]
         src = tex.get("source", tex.get("extensions", {}).get("EXT_texture_webp", {}).get("source"))
         clean.setdefault(m["name"], BUILD / folder / "meshes" / g["images"][src]["uri"])
@@ -146,10 +169,14 @@ for folder, name in HOUSES.items():
         layout[(name, m["name"])] = (np.array(k.get("scale", (1, 1))), np.array(k.get("offset", (0, 0))))
 
 (OUT / "textures").mkdir(parents=True, exist_ok=True)
+mean = {}
+lin = lambda v: np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
 for k, (src, n, wear) in LAYERS.items():
     one = Image.open(clean[src]).convert("RGB").resize((SIZE // n + (SIZE % n > 0), ) * 2, Image.LANCZOS)
     t = np.tile(np.asarray(one, np.float32) / 255, (n, n, 1))[:SIZE, :SIZE]
-    Image.fromarray((np.clip(wear(t), 0, 1) * 255).round().astype(np.uint8)).save(OUT / "textures" / f"{k}.jpg", quality=84)
+    done = np.clip(wear(t), 0, 1)
+    mean[k] = lin(done).reshape(-1, 3).mean(0)
+    Image.fromarray((done * 255).round().astype(np.uint8)).save(OUT / "textures" / f"{k}.jpg", quality=84)
 
 # one mesh per building: position, normal, uv, colour (alpha is roughness) and the layer each corner uses
 out, body = {"asset": {"version": "2.0", "generator": "Open Most Days tools/buildings"}, "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"],
@@ -168,20 +195,38 @@ def put(a, kind, comp, target, **kw):
     return len(out["accessors"]) - 1
 
 
-for name in HOUSES.values():
+def tint_of(mat, layer):
+    """The clean material's own colour, faded a little, over the layer's."""
+    c = colour[mat] * (lin(np.asarray(Image.open(clean[mat]).convert("RGB").resize((64, 64)), np.float32) / 255).reshape(-1, 3).mean(0) if mat in clean else 1)
+    c = c + (float(lum(c.astype(np.float32))[0]) - c) * 0.22
+    return np.clip(c / mean[layer], 0, 1)
+
+
+for _, name in HOUSES:
+    if name == "hay-bale":  # only its photos are used: 40 bales of 5,000 triangles are too many
+        continue
     g, b = glb(BUILD / f"{name}-slim.glb")
     P, N, U, C, L, I, at = [], [], [], [], [], [], 0
     for p in g["meshes"][0]["primitives"]:
         mat = g["materials"][p["material"]]["name"]
-        layer, tint, rough = LOOKS[mat]
+        if mat in LOOKS:
+            layer, tint, rough = LOOKS[mat]
+            tone = [((v + 0.055) / 1.055) ** 2.4 for v in tint]
+        else:
+            layer, rough = like(mat)
+            tone = tint_of(mat, layer)
         if name == "farmhouse" and mat == "Trim White":
             layer = "house_trim"
         s, o = layout[(name, mat)]
         pos, idx = read(g, b, p["attributes"]["POSITION"]), read(g, b, p["indices"])
-        lin = [((v + 0.055) / 1.055) ** 2.4 for v in tint]
+        if "TEXCOORD_0" not in p["attributes"]:
+            raise SystemExit(f"{name}: {mat} has no texture layout")
+        src = LAYERS[layer][0]
+        if mat not in LOOKS and mat != src:  # laid out at the size of the texture it borrows
+            s, o = next(v for (_, m), v in layout.items() if m == src)
         P.append(pos), N.append(read(g, b, p["attributes"]["NORMAL"]))
         U.append((read(g, b, p["attributes"]["TEXCOORD_0"]) * s + o) / LAYERS[layer][1])
-        C.append(np.tile(np.round(np.array([*lin, rough]) * 255).astype(np.uint8), (len(pos), 1)))
+        C.append(np.tile(np.round(np.array([*tone, rough]) * 255).astype(np.uint8), (len(pos), 1)))
         L.append(np.full((len(pos), 1), ORDER.index(layer), "<f4"))
         I.append(idx.astype("<u4") + at)
         at += len(pos)

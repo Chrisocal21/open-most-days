@@ -46,7 +46,7 @@ export const NEAR_LAYER = 1, MID_LAYER = 2;
 /** Mid *trees* are also on this layer, so the nearest shadow cascade can draw them (and not the mid shrubs, logs and stumps). */
 export const MID_TREE_LAYER = 3;
 /** Kinds whose mid meshes cast no shadow: shrubs and small dead wood, too small to see from the mid band. */
-const MID_NO_SHADOW = new Set<PlantKind>(['juniper', 'blueberry', 'fern', 'log', 'stump']);
+const MID_NO_SHADOW = new Set<PlantKind>(['bush', 'juniper', 'blueberry', 'fern', 'log', 'stump']);
 /**
  * The mid band draws three models per kind (one young, two mature), each plant rescaled to its own height: half the draws.
  * The far trees' impostors are baked from the same three.
@@ -63,7 +63,7 @@ export function lodsToRefill(was: Band, now: Band): [boolean, boolean] {
   return [touched(0), touched(1) || was === 'near' || now === 'near'];
 }
 
-const SHRUBS: PlantKind[] = ['juniper', 'blueberry', 'fern'];
+const SHRUBS: PlantKind[] = ['bush', 'juniper', 'blueberry', 'fern'];
 export const classOf = (kind: PlantKind): PlantClass => (TREE_KINDS.includes(kind) ? 'tree' : SHRUBS.includes(kind) ? 'shrub' : 'prop');
 
 /** The outer edges of the near, mid and far bands for `kind`'s class (props have no far band). */
@@ -162,7 +162,7 @@ export function collectInstances(tiles: readonly TileData[], bands: readonly Ban
         }
         if ((d2 < e2) !== (part > 0) || d2 >= f2) continue;
       }
-      if (thinned(data[s + 7], i, o.density[k])) continue;
+      if (data[s + 9] <= 1 && thinned(data[s + 7], i, o.density[k])) continue;
       const own = k * VARIANTS + variant[i], m = o.remap ? k * VARIANTS + o.remap[variant[i]] : own, b = buckets[m];
       if ((b.count + 1) * GPU_STRIDE > b.data.length) {
         const grown = new Float32Array(b.data.length * 2);

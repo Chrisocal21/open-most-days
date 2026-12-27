@@ -1,7 +1,8 @@
-import type { Layout } from '../types';
+import type { Layout, Pt } from '../types';
 import { sdPolygon } from '../geom';
 import { createNoise2D, fbm } from './noise';
 import type { WaterMaps } from './carve';
+import { toSegment } from './places';
 import type { HeightGrid } from './shape';
 
 /**
@@ -84,6 +85,7 @@ export function computeBiomes(g: HeightGrid, water: WaterMaps, layout: Layout): 
         else if (r.a.kind === 'rock') rockArea = Math.max(rockArea, s);
         else beachArea = Math.max(beachArea, s);
       }
+      forestArea *= 1 - meadowArea; // clearings in the woods
       const rock = Math.max(smoothstep(36, 48, slope), smoothstep(165, 195, height), rockArea * smoothstep(10, 25, slope));
       const boggy = bog ? smoothstep(bog.soft / 2, -bog.soft / 2, sdPolygon({ x, z }, bog.points)) * smoothstep(-0.18, 0.12, fbm(n, x / 22 + 5.1, z / 22, 3)) : 0;
       const beach = beachArea * smoothstep(70, 25, wd);
@@ -105,7 +107,7 @@ export function computeBiomes(g: HeightGrid, water: WaterMaps, layout: Layout): 
   return out;
 }
 
-/** The cover map: tilled fields (0), ordinary ground (128) and tall dry prairie (255), from the layout's areas. */
+/** The cover map: tilled fields and roads (0), mown ground (106), ordinary ground (128) and tall dry prairie (255). */
 export function computeCover(water: WaterMaps, layout: Layout, size: number): Uint8Array {
   const m = water.mapGrid, cell = size / (m - 1), half = size / 2, out = new Uint8Array(m * m).fill(128), n = createNoise2D(layout.seed ^ 0x51ab7);
   for (const a of layout.areas) {
@@ -120,6 +122,36 @@ export function computeCover(water: WaterMaps, layout: Layout, size: number): Ui
       if (s > 0) out[c] = Math.round(out[c] + ((a.kind === 'soil' ? 0 : 255) - out[c]) * s);
     }
   }
+  const at = (v: number) => Math.min(m - 1, Math.max(0, Math.round((v + half) / cell)));
+  const woods = layout.areas.filter((a) => a.kind === 'forest'), open = layout.areas.filter((a) => a.kind === 'meadow');
+  if (layout.unmown) for (let iz = 0; iz < m; iz++) for (let ix = 0; ix < m; ix++) {
+    const c = iz * m + ix, x = -half + ix * cell, z = -half + iz * cell;
+    if (out[c] !== 128 || water.kind[c] !== 0) continue;
+    const long = smoothstep(0.02, 0.34, fbm(n, x / 46 + 9.7, z / 46, 3));
+    if (long > 0 && (!woods.some((a) => sdPolygon({ x, z }, a.points) < 0) || open.some((a) => sdPolygon({ x, z }, a.points) < 0))) out[c] = Math.round(128 + 95 * long);
+  }
+  const visit = (pts: Pt[], pad: number, f: (c: number, x: number, z: number) => void) => {
+    const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z), x1 = at(Math.max(...xs) + pad), z1 = at(Math.max(...zs) + pad);
+    for (let iz = at(Math.min(...zs) - pad); iz <= z1; iz++) for (let ix = at(Math.min(...xs) - pad); ix <= x1; ix++) if (water.kind[iz * m + ix] === 0) f(iz * m + ix, -half + ix * cell, -half + iz * cell);
+  };
+  const segments = (layout.roads ?? []).flatMap((r) => r.points.slice(1).map((b, i) => ({ r, a: r.points[i], b })));
+  // the ditch along a road is left long, then the strip beside it is mown, then the road itself is bare
+  const LONG = 11, MOWN = 2.4;
+  for (const { r, a, b } of segments) if (r.kind !== 'track') visit([a, b], r.half + LONG, (c, x, z) => {
+    const d = toSegment(x, z, a, b).d - r.half;
+    if (out[c] >= 120 && d < LONG) out[c] = Math.max(out[c], Math.round(128 + 78 * smoothstep(LONG, LONG - 4, d)));
+  });
+  for (const yard of layout.clear ?? []) visit(yard, 2, (c, x, z) => {
+    if (out[c] > 106) out[c] = Math.round(out[c] + (106 - out[c]) * smoothstep(1.5, -1.5, sdPolygon({ x, z }, yard)));
+  });
+  for (const { r, a, b } of segments) visit([a, b], r.half + MOWN, (c, x, z) => {
+    const d = toSegment(x, z, a, b).d - r.half;
+    if (d < MOWN && out[c] > 106) out[c] = 106;
+    if (r.kind !== 'track' && d < 0.2) out[c] = 0;
+    // a farm lane is two worn ruts with grass down the middle
+    if (r.kind === 'track' && d < 0.2) out[c] = Math.min(out[c], 74);
+  });
+  for (const lot of layout.lots ?? []) visit(lot, 0, (c, x, z) => { if (sdPolygon({ x, z }, lot) < 0) out[c] = 0; });
   return out;
 }
 
