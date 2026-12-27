@@ -5,6 +5,7 @@ import { createNoise2D, ridged } from '../valley/generate/noise';
 import { sampleHeight, type HeightGrid } from '../valley/generate/shape';
 import type { ValleyData } from '../valley/types';
 import { GroundMaterial, snowNode } from './ground';
+import type { Skyline } from './skyline';
 
 const FAR = 6000, SKIRT = 40;
 /** Height (m) where snow starts on the far peaks, and where it covers them. */
@@ -18,9 +19,10 @@ const smooth = (a: number, b: number, x: number) => {
  * The mountains around the square mile: a polar grid from the square's edge out to 6 km, wooded on the lower slopes, then
  * rock, then snow. The inner ring takes the square's border height (the lowest along its two neighbouring segments, so it
  * never pokes above the terrain's edge) with a short skirt below it. The range is highest to the north and west and lower to
- * the south, where the sun comes from. `seed` is the layout's. Casts no shadows.
+ * the south, where the sun comes from. `seed` is the layout's. Casts no shadows. Where a `skyline` stands (to the north) the range
+ * drops away to low foothills in front of it and is gone behind.
  */
-export function createBackdrop(d: ValleyData, seed: number, tier: Tier = 'high'): Mesh {
+export function createBackdrop(d: ValleyData, seed: number, tier: Tier = 'high', skyline: Pick<Skyline, 'half' | 'near'> | null = null): Mesh {
   const AROUND = tier === 'low' ? 420 : 640, OUT = tier === 'low' ? 60 : 96;
   const half = d.size / 2, g: HeightGrid = { grid: d.grid, size: d.size, cell: d.size / (d.grid - 1), h: d.height };
   const noise = createNoise2D(seed ^ 0x6d6f756e);
@@ -40,17 +42,27 @@ export function createBackdrop(d: ValleyData, seed: number, tier: Tier = 'high')
     border[i] = lo - 0.3;
   }
 
+  // a hill at the square's edge must not run on outward as a wall: past the edge, the border evens out sideways
+  const WIDE = Math.round(AROUND / 28);
+  const even = border.map((_, i) => {
+    let sum = 0, n = 0;
+    for (let k = -WIDE; k <= WIDE; k++) { const w = 1 - Math.abs(k) / (WIDE + 1); sum += w * border[(i + k + AROUND) % AROUND]; n += w; }
+    return sum / n;
+  });
+
   const rings = OUT + 2, pos = new Float32Array(AROUND * rings * 3); // ring 0 is the skirt
   for (let i = 0; i < AROUND; i++) {
     const a = i * step, e = edge(a), c = Math.cos(a), s = Math.sin(a);
+    const north = Math.abs(Math.atan2(c, -s)), open = skyline ? 1 - smooth(skyline.half * 0.62, skyline.half * 1.08, north) : 0;
     const tall = 0.78 + 0.27 * (-0.45 * c - 0.89 * s); // the north (−z) and west (−x) sides
     for (let j = 0; j < rings; j++) {
       const o = (j * AROUND + i) * 3;
       if (j === 0) { pos.set([e.x, border[i] - SKIRT, e.z], o); continue; }
       const t = (j - 1) / OUT, r = e.r + (FAR - e.r) * t ** 1.6, x = c * r, z = s * r;
       const peak = tall * (190 + 1050 * ridged(noise, x / 2100, z / 2100, 6) ** 1.25);
-      const foot = border[i] + 46 * ridged(noise, x / 420 + 40, z / 420, 4) * smooth(0, 0.08, t);
-      pos.set([x, foot + (peak - foot) * smooth(0.03, 0.5, t), z], o);
+      const foot = border[i] + (even[i] - border[i]) * smooth(0, 0.16, t) + 46 * ridged(noise, x / 420 + 40, z / 420, 4) * smooth(0, 0.08, t);
+      const y = foot + (peak - foot) * smooth(0.03, 0.5, t) * (1 - open);
+      pos.set([x, open ? y - (y + 80) * open * smooth(skyline!.near * 1.08, skyline!.near * 1.6, r) : y, z], o);
     }
   }
   const idx: number[] = [];

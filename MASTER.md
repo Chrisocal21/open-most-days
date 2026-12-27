@@ -151,23 +151,36 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/81)
-**Now:** the first square mile is built: Home, the neighbors' farms, the town, roads, docks, camps and closed bridges, with evergreen mountains to the south. Waiting for Chris to look (tasks 0.2, 0.7, 0.8, 0.9, 2.1 and 2.5). Next: Chris walks it and runs F9 on the ground in daylight.
+**Game build:** 1% (1/110). Another 8 are built or partly built and waiting for Chris to look.
+**Now:** Utah mountains are in (2.11). Chris looks at them.
 
-| Phase | Done | Percent |
-|---|---|---|
-| Phase 0: Prove it | 1/11 | 9% |
-| Phase 1: One crop, the whole loop | 0/9 | 0% |
-| Phase 2: The first square mile | 0/10 | 0% |
-| Phase 3: A real garden | 0/7 | 0% |
-| Phase 4: Building | 0/7 | 0% |
-| Phase 5: More land | 0/7 | 0% |
-| Phase 6: The train stop | 0/5 | 0% |
-| Phase 7: Better ways to grow | 0/6 | 0% |
-| Phase 8: Fishing | 0/5 | 0% |
-| Phase 9: Hunting | 0/5 | 0% |
-| Phase 10: The second square mile | 0/4 | 0% |
-| Phase 11: Give it away | 0/5 | 0% |
+**Next up, in Chris's order.** One at a time, stop after each so he can look.
+
+1. Utah mountains (2.11). Built.
+2. F9 trailer (2.12)
+3. The ski hill you can visit (12.1 to 12.3)
+4. Strip malls with empty stores (13.1)
+5. Animals on the farms (14.1 to 14.5), then hunting areas (9.6 to 9.8)
+6. Back to Phase 0 and the first tomato (Phase 1). That is the game itself.
+
+| Phase | Done | Built, waiting for a look | Percent |
+|---|---|---|---|
+| Phase 0: Prove it | 1/11 | 3 | 9% |
+| Phase 1: One crop, the whole loop | 0/9 |  | 0% |
+| Phase 2: The first square mile | 0/12 | 5 | 0% |
+| Phase 3: A real garden | 0/7 |  | 0% |
+| Phase 4: Building | 0/7 |  | 0% |
+| Phase 5: More land | 0/7 |  | 0% |
+| Phase 6: The train stop | 0/5 |  | 0% |
+| Phase 7: Better ways to grow | 0/6 |  | 0% |
+| Phase 8: Fishing | 0/5 |  | 0% |
+| Phase 9: Hunting | 0/8 |  | 0% |
+| Phase 10: The second square mile | 0/4 |  | 0% |
+| Phase 11: Give it away | 0/5 |  | 0% |
+| Phase 12: The ski hill | 0/7 |  | 0% |
+| Phase 13: Town shops | 0/5 |  | 0% |
+| Phase 14: Animals | 0/7 |  | 0% |
+| Phase 15: The look and the sound | 0/5 |  | 0% |
 
 **Tick a box only when it works in the game and Chris has seen it.**
 
@@ -313,6 +326,8 @@ Do not start until Phase 0 passes.
 - [ ] 2.8 The map on your phone
 - [ ] 2.9 "Road Closed" signs where the roads leave
 - [ ] 2.10 **Seam test:** join an empty second square mile, walk across, and load an old save
+- [ ] 2.11 Red Utah mountains to the north, traced from real USGS elevation maps. [claude] Built, waiting for his look.
+- [ ] 2.12 F9 becomes a 60-second trailer: camera flight, movie bars, logo, sunrise to night, then the fps result. Shift+F9 keeps the plain test for walking.
 
 **Stop and look:** is it worth walking around with nothing to do? Can you see the seam?
 
@@ -384,6 +399,9 @@ Do not start until Phase 0 passes.
 - [ ] 9.3 A pheasant that bursts out of the tall grass
 - [ ] 9.4 Deer raid the crops
 - [ ] 9.5 Meat and hides at the stand, and animals always come back
+- [ ] 9.6 Hunting areas with trails, signs and a gate
+- [ ] 9.7 Hunting blinds and tree stands you can climb into
+- [ ] 9.8 Gravel spots to park by each hunting area, with trucks in them
 
 ## Phase 10: The second square mile
 
@@ -400,11 +418,89 @@ Do not start until Phase 0 passes.
 - [ ] 11.4 A last look: every model and sound has a source, and our own license file is in place
 - [ ] 11.5 Live on Vercel, free for everyone
 
+## Phase 12: The ski hill
+
+On a snowy mountain in the south. Added by Chris, Dec 26.
+
+- [ ] 12.1 A mountain with snowy runs cut through the firs, and a road up to it
+- [ ] 12.2 A chairlift with chairs that move
+- [ ] 12.3 The lodge, the rental shop and the parking lot
+- [ ] 12.4 Ride the lift to the top
+- [ ] 12.5 Ski down
+- [ ] 12.6 Snowboard down
+- [ ] 12.7 Night skiing lights and a snow groomer
+
+**Stop and look:** is one run down the hill fun enough to do again?
+
+## Phase 13: Town shops
+
+- [ ] 13.1 Two small strip malls in town, with empty stores you can walk into
+- [ ] 13.2 Chris picks what each store sells
+- [ ] 13.3 Shelves, counters and buying things
+- [ ] 13.4 Shopkeepers
+- [ ] 13.5 Opening hours, lit signs and parked cars
+
+## Phase 14: Animals
+
+- [ ] 14.1 Write down where the deer, rabbit and chicken came from. Make a lighter chicken.
+- [ ] 14.2 Chicken pens
+- [ ] 14.3 Cow fields
+- [ ] 14.4 Horse fields
+- [ ] 14.5 Wild deer and rabbits in the woods
+- [ ] 14.6 Feed them, and collect eggs and milk for the stand
+- [ ] 14.7 Buy your own
+
+**Stop and look:** do the farms feel alive, and is it still 60 fps?
+
+## Phase 15: The look and the sound
+
+- [ ] 15.1 The logo, on a see-through background
+- [ ] 15.2 The title screen
+- [ ] 15.3 Town signs, price cards and seed packets
+- [ ] 15.4 Animal, town and ski hill sounds
+- [ ] 15.5 Photo mode
+
+## Everything that has to be made
+
+One list of the things themselves. "Free" means the part is already in Part 6.
+
+| Thing | Where it comes from | For | Status |
+|---|---|---|---|
+| Land, roads, fields, woods, town, docks, camps | Built | 2 | In the game |
+| Utah mountains | Free, USGS maps | 2 | In the game |
+| Trailer camera | We build it | 2 | Next |
+| Mountain with ski runs, chairlift | We build them | 12 | To do |
+| Lodge and rental shop | Free buildings (B2), reworked | 12 | To do |
+| Skis, snowboard, groomer | We build them | 12 | To do |
+| Strip malls | We build them, with free textures | 13 | To do |
+| Shelves, counters, store goods | Free (Poly Haven) and ours | 13 | To do |
+| Shopkeepers | Not found yet | 13 | Open |
+| Chicken, deer, rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
+| Cow | Chris's own (C17), more detail added | 14 | To do |
+| Horse | We build it, or free (A1) made realistic | 14 | To do |
+| Pens, troughs, feeders | Free fences (B5) and ours | 14 | To do |
+| Blinds and tree stands | One blind is in. More are ours. | 9 | Started |
+| Parked trucks, cars, highway traffic | Free (B4) and Chris's own (M6) | 2, 9, 13 | To do |
+| Freight and passenger trains, crossing lights | Free (T2) and Chris's own (C5, C6) | 2, 6 | To do |
+| Hands and gloves | Chris's own (C2) | 1 | To do |
+| Crops you pick | Free (G1) | 1, 3, 5 | To do |
+| Watering can, baskets, crates, hand tools | Free (G3) | 1 | To do |
+| Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | To do |
+| Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
+| Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
+| Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
+| Hydroponics | We build it | 7 | To do |
+| Snap-together building pieces | Chris's own (C3) and ours | 4 | To do |
+| Logo, title picture, signs | Codex draws, Chris picks | 15 | Drafts made |
+| Radio music | Chris's own (C11), more free (N2) | 3 | To do |
+| Animal, town and ski sounds | Free (N1) | 15 | To do |
+
 ## Handoff notes
 
 - [claude to codex] The game is in `game/`. Our map is `game/src/world/square_0_0.ts`. Walking is `game/src/player/walker.ts`. `game/src/land` is Valley Landscape with our changes, listed in its README. `pnpm test` runs everything. One test proves water blocks you wherever the plan wants a bridge.
 - [claude to codex] Buildings: `game/src/world/farmyard.ts` says where they stand and what you bump into, `buildings.ts` draws them, `tools/buildings` makes the files. F flies. Change anything in `game/src/land` and `GENERATOR_VERSION` has to go up.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
+- [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [codex to claude]
 
 ---
@@ -473,7 +569,7 @@ North is up. Each cell is one forty.
 - **A county road** runs south from the highway, between the Crossroads and the Marsh. It crosses the tracks, with lights and a bell.
 - **Your stand** is on the highway, at the bottom of Home. Passing cars are your customers.
 
-**Around the edge:** wooded, snow-capped mountains, tallest to the north and west, and a snowy ridge at the top of the Big Woods. The real Midwest is flat. Chris wants every view to be worth a photo.
+**Around the edge:** red-rock Utah country to the north, traced from the real Castle Valley near Moab: a thin rock tower, a flat-topped mesa, a lone cone and snowy peaks behind. Wooded, snow-capped mountains everywhere else, tallest to the west, and a snowy ridge at the top of the Big Woods. The real Midwest is flat. Chris wants every view to be worth a photo.
 
 **Two countries, one map (Chris, Dec 26).** North of the highway is farm country: other people's planted fields, farms and gravel roads. South of the highway and railroad is Pacific Northwest mountain country: fir forest, snow-topped walls, log cabins, and farms cut out of the trees. The Crossroads is a small mountain town where the two meet. Deep woods stand between Home and everyone else.
 
@@ -614,7 +710,6 @@ These are a yes, but not in the first version. The parts are already in Part 6.
 - **An old pickup,** with a bed you load by hand. After the land gets big enough to need it.
 - **Seasons with real winter.** Save the calendar date from day one, so it can be switched on later.
 - **Inside the farmhouse,** with a bed, a record player and your own furniture
-- **Farm animals.** Chickens first. The coop is already there.
 - **Fixing up a building** swaps its worn paint for fresh paint, so you watch the farm come back to life
 - **Re-skinning.** The rules and the looks already live in separate files, so the door is open.
 
@@ -920,6 +1015,7 @@ No new Meshy tokens. Each one needs its Meshy plan written down first. See the l
 | ID | Part | Where | For | Phase | Status |
 |---|---|---|---|---|---|
 | L1 | **The land** | Valley Landscape, `src` and `public/assets` | 1.6 km of hills, a lake, a winding river, forest, meadows, day and night. Low, medium and high settings. | 0 | FOUND |
+| L3 | **Real mountains** | USGS 3D Elevation Program, `tools/mountains/bake.py` | Real land shapes for any place in the US. Google Maps and Google Earth may not be traced. | 2, 12 | In the game |
 | L2 | Native trees and shrubs | Uplandin, `public/models/woody-kit` | Cottonwood, elm, hackberry, wild rose and more. Each has near, middle and far versions, under 500 triangles. | 2 | FOUND |
 | B1 | **Farm buildings** | threejs-worldgen, `scripts/blender/assets/glb` | Farmhouse, red barn, machine shed, coop, two silos, hay bales, apple tree | 0 | DRAWN |
 | B2 | **Town buildings** | Same folder | Diner, fire station, supermarket, and three kinds of house | 2 | Some DRAWN |
@@ -950,6 +1046,18 @@ No new Meshy tokens. Each one needs its Meshy plan written down first. See the l
 | F1 | **The fish fight** | River Morning, `src/fishing` | Reeling, line snapping and landing | 8 | FOUND |
 | F2 | Fish on ice | GTF: `src/fishing.ts`, `src/gear.ts` | The fish is a real thing you carry and lay on ice, with prices per kilo | 8 | FOUND |
 | H1 | **Pheasant** | Uplandin: `src/three/assets/gamebird.ts`, `gamebirdCoats.ts`, `src/game/pheasantHabitat.ts` | A pheasant built in code, and how it hides and bursts out of tall grass | 9 | FOUND |
+
+### Animals, snow and sound
+
+Found by web search on Dec 26, 2026. Open the page and read its license before using any of them.
+
+| ID | Part | Where | For | Phase | Status |
+|---|---|---|---|---|---|
+| A1 | Cow, horse, pig and llama that walk and run | Quaternius, `quaternius.itch.io/lowpoly-animated-animals`, CC0 | Cartoon-looking. Use the skeleton and the walking, not the skin. | 14 | LISTED |
+| S1 | Skiing | SnowGlider, github.com/den-run-ai/snowglider, listed as MIT | How a skier turns and slides, in Three.js | 12 | LISTED |
+| N1 | Single sounds | Freesound, only files marked CC0. BigSoundBank, CC0. | Cows, chickens, horses, chairlift, shop bell | 15 | LISTED |
+| N2 | Music | FreePD, listed as CC0 | Extra radio songs and the trailer | 2, 3 | LISTED |
+| X1 | More textures | ambientCG and Poly Haven, CC0 | Snow, brick, storefronts, asphalt | 12, 13 | LISTED |
 
 ### Poly Haven tools
 
@@ -1031,6 +1139,7 @@ Skip the bakery and cinema in that kit. They look like a big city.
 |---|---|
 | middleclicker/Farm-Hands | All rights reserved |
 | daiyu3659/fish | AGPL. It would put its rules on our whole game. |
+| Sonniss GDC sound packs | Free to use in a game, but under their own license. Our repo is public, so putting the files in it would be handing them out. |
 | luminearisa/cozy-farming-3d, wolfxxx/farming, Nosafi/the-last-ear-of-wheat | No license found |
 
 ## 5. What we build ourselves
@@ -1086,7 +1195,9 @@ Plain-language guide, not legal advice.
 - **Free for all time**
 - Built on the PC in VS Code
 - Re-skinning comes later
-- Snow-capped, wooded mountains around the map, and a fly mode to look around
+- Snow-capped, wooded mountains around the map, red Utah mountains to the north, and a fly mode to look around
+- A ski and snowboard hill, strip malls with stores you can use, farm animals, and hunting areas with blinds and parking
+- Use as many good free parts as we can, as long as they fit the look, the license and the 60 fps rule
 
 ## Decided by the Forge
 
@@ -1104,7 +1215,7 @@ Chris can change any of these.
 - Free means no price, no ads and nothing to buy
 - The tagline: "If nobody's here, leave money in the box."
 - Our own code gets the MIT license, so other people can learn from it too. Borrowed parts keep theirs.
-- Pickup truck, seasons, farmhouse interior and farm animals: yes, but later
+- Pickup truck, seasons and farmhouse interior: yes, but later
 
 ## Still open
 
@@ -1183,6 +1294,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | The 13 separate files became this one master file, so there is only one thing to copy and paste. |
 | Dec 26, 2026 | Chris moved buildings up. The farmhouse, barn, silo and coop went in at Home, weathered with the Part 4 recipe. He also asked for mountains, snow and a fly mode. His first F9 on our map: 92 fps on low. |
 | Dec 26, 2026 | Chris wanted land that other people already farm, businesses, docks and a hunting camp, with every building on a road. Then he asked for the south side to be Pacific Northwest mountains, with a small mountain town and thick woods around Home. All built. |
+| Dec 26, 2026 | Chris asked for Utah mountains, strip malls, a ski hill, an F9 trailer, animals and hunting areas, and for as many free parts as possible. Phases 12 to 15 and the list of everything to make were added. The mountains were traced from USGS maps. |
 
 ## Inbox
 

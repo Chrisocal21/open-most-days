@@ -25,6 +25,7 @@ import { VALLEY } from './valley/layout';
 import { DEFAULT_GRID, WORLD_SIZE, type Layout, type ValleyData } from './valley/types';
 import { createValley, type Valley } from './valley/valley';
 import { createBackdrop } from './world/backdrop';
+import { loadSkyline } from './world/skyline';
 import { ValleyClock, elevationDeg, moonDirection, moonPhase, sunDirection } from './world/clock';
 import { loadGroundSets } from './world/ground';
 import { createLake } from './world/lake';
@@ -125,6 +126,7 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   if (layout.size !== WORLD_SIZE) throw new Error(`createLandscape: layout.size must be ${WORLD_SIZE} (it is ${layout.size})`);
   const say = o.onProgress ?? (() => {});
 
+  const redRock = loadSkyline();
   const ground = loadGroundSets(tier); // photo textures download and decode while the land is made
   const plantTex = Promise.all([ground.then(() => loadBarkSets()), loadCards(tier === 'high' ? 512 : 256), loadFlowerCards(tier === 'high' ? 256 : 128)]); // bark after the ground: one decode at a time
   const [{ renderer, backend }, { data, cached }] = await Promise.all([createRenderer(canvas, tier), loadValley(layout, grid, say)]);
@@ -139,7 +141,9 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
 
   const tex = valleyTextures(data, layout);
   const terrain = createTerrain(tex, tier, sets, layout);
-  scene.add(terrain.object, createBackdrop(data, layout.seed, tier));
+  const skyline = await redRock;
+  scene.add(terrain.object, createBackdrop(data, layout.seed, tier, skyline));
+  if (skyline) scene.add(skyline.object);
 
   const clock = new ValleyClock();
   const sky = createSky(scene, renderer, tier, tex);
