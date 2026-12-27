@@ -130,7 +130,7 @@ async function main() {
   planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
-  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { menu: $<HTMLDialogElement>('jobs'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
+  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }) }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
@@ -246,7 +246,7 @@ async function main() {
     if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) { if (e.shiftKey) meter.test(); else void playFilm(); } return; }
     if (e.code === 'Escape' && (film || opening)) { e.preventDefault(); endFilm(); return; }
     if (map.open) { if ((e.code === 'KeyM' || e.code === 'Escape') && !e.repeat) { e.preventDefault(); closeMap(); } return; }
-    if (help.open) { if (e.code === 'KeyJ' && !e.repeat) help.hide(); return; }
+    if (help.open) { if (e.code === 'KeyJ' && !e.repeat) help.hide(); if (e.code === 'KeyM' && !e.repeat) { help.hide(); openMap(); } return; }
     if (!playing()) return;
     if (e.code === 'KeyJ' && !e.repeat) { help.show(); document.exitPointerLock(); return; }
     if (e.code === 'KeyM' && !e.repeat) return openMap();

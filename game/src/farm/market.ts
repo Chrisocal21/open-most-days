@@ -4,7 +4,7 @@
  * menu. A new kind of goods is one more section. Tests check that everything there is to sell is in exactly one.
  */
 import { BASKET, CROP_IDS, CROP_NAME, carried, type CropId, type Garden } from './garden';
-import { KINDS, type Kind } from '../animals/kinds';
+import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { MEAT_BAG, carriedCuts } from './hunt';
 import { CUT_IDS, DRIED, FISH, FOOD, FOOD_IDS, RAW, STRINGER, carriedFish, serve, type CutId, type FishId, type FoodId } from './kitchen';
 import { PRICE, STORE, stock } from './stand';
@@ -51,6 +51,8 @@ export const nameOf = (id: ProductId, n = 2) => (isCrop(id) ? CROP_NAME[id] : FO
 export const priceOf = (id: ProductId) => (isCrop(id) ? PRICE[id] : FOOD[id].price);
 /** How many the market has. */
 export const inStock = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.shelf[id] : g.kitchen.out[id]);
+/** How many ever sold. */
+export const soldOf = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.sold[id] : g.kitchen.sold[id]);
 /** How many you have with you. Cooked meals go straight on the counter, so you never carry one. */
 export const onYou = (g: Garden, id: ProductId) => { const h = HIDES.get(id); return isCrop(id) ? g.basket[id] : isFish(id) ? g.kitchen.fish[id] : isCut(id) ? g.hunt.cuts[id] : h ? g.hunt[h[0]][h[1]] : 0; };
 /** Can you carry it at all? */
@@ -92,3 +94,5 @@ export function sectionAt(eye: Ray, ahead: Ray, reach = 4.5): Section | null {
   }
   return best;
 }
+/** Sell one fur yourself, for cash. It is counted with the rest that sold. */
+export function sellFur(g: Garden, k: Kind): boolean { if (!g.hunt.furs[k]) return false; g.hunt.furs[k]--; g.stand.cash += NATURE[k].price; g.kitchen.sold[RAW[k]]++; return true; }

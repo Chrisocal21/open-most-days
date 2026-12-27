@@ -23,11 +23,11 @@ export const TABLE = { x: 0.35, z: -1.5, wide: 1.9, deep: 0.85, tall: 0.92 }, RA
 /** Trodden ground round the market, the kitchen and the butcher shop, with no grass on it. */
 export const MARKET_YARD = { x0: STAND.x - HALF - 1, z0: STAND.z + BACK - 1, x1: SHOP.x + RACKS[1].x + 1.7, z1: STAND.z + 3 };
 
-export type Stand = { /** Everything the stand holds of each crop, on the counter and in storage. */ shelf: Goods; box: number; /** Cash in your pocket. */ cash: number; /** Hours since the last sale of each. */ since: Goods; /** What you are not selling just now. */ held: ProductId[] };
-export const newStand = (): Stand => ({ shelf: none(), box: 0, cash: 0, since: none(), held: [] });
+export type Stand = { /** Everything the stand holds of each crop, on the counter and in storage. */ shelf: Goods; box: number; /** Cash in your pocket. */ cash: number; /** Hours since the last sale of each. */ since: Goods; /** How many ever sold. */ sold: Goods; /** What you are not selling just now. */ held: ProductId[] };
+export const newStand = (): Stand => ({ shelf: none(), box: 0, cash: 0, since: none(), sold: none(), held: [] });
 
 // ---------- the store worker (what he does and says is in clerk.ts) ----------
-export type Clerk = { /** Whether he is at the market. You turn him on and off in the J menu. */ works: boolean };
+export type Clerk = { /** Whether he is at the market. You turn him on and off on your phone. */ works: boolean };
 export const newClerk = (): Clerk => ({ works: true });
 /** How much faster everything sells while he is there. */
 export const HELP = 1.25;
@@ -51,6 +51,7 @@ export function sell(s: Stand, hours: number): number {
     s.since[c] += hours;
     const sold = Math.min(s.shelf[c], Math.floor(s.since[c] / BETWEEN + 1e-9));
     s.shelf[c] -= sold;
+    s.sold[c] += sold;
     s.box += sold * PRICE[c];
     s.since[c] = s.shelf[c] ? Math.max(0, s.since[c] - sold * BETWEEN) : 0;
     all += sold;

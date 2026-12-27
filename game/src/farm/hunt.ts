@@ -58,5 +58,3 @@ export function deliver(g: Garden): number {
   if (h.hunter.jobs.sell) for (const k of KINDS) { const n = Math.max(0, h.furs[k] - SPARE); h.furs[k] -= n; g.stand.box += n * NATURE[k].price; sold += n; }
   return sold;
 }
-/** Sell one fur yourself, for cash. */
-export function sellFur(g: Garden, k: Kind): boolean { if (!g.hunt.furs[k]) return false; g.hunt.furs[k]--; g.stand.cash += NATURE[k].price; return true; }
