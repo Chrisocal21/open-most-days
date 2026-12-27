@@ -165,11 +165,12 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 5. Cooking beside the stand, and fishing off the docks (Food map, 8.1 and 8.3). Basic versions built, waiting for his look.
 6. Hunting, skinning and clothes made from furs, with a hunter who does it for you (Phase 9). Basic version built, waiting for his look.
 7. A store worker at the market (13.4). Built, waiting for his look: Hal, by the cash box. Other people from Project Baja are ready too: they stand and talk well, but their walk has bad bone weights.
-8. A butcher shop past the kitchen and a Supply line page on J (9.13). Asked for by Chris, Dec 26. Built, waiting for his look. Other businesses that use up the bones, fat and hides come after: smokehouse, tannery, fertilizer.
+8. A butcher shop past the kitchen and a Supply line page on J (9.13). Asked for by Chris, Dec 26. Built, waiting for his look. Other businesses that use up the bones, fat and hides come after: tannery, fertilizer.
 9. A phone on J, in place of the farm menu: Jobs, Supply line, Hunter, Clothes, Money, Map and Weather. Built, waiting for his look. A bigger screen on a computer in the farmhouse comes later.
-10. On hold, Chris said skip it for now: a working chicken coop: hens, feeding and eggs to sell (14.2 and 14.6). Asked for by Chris, Dec 26. The coop stands at Home. The chicken model is 41 MB with no bones, so it needs a lighter copy and movement made in code. Chris must say where it came from first.
-11. The bear and bear suit (9.12). Chris said yes on Dec 26. The model is downloaded and its movements checked.
-12. Jerky, then the farmhand fishing, then plant houses.
+10. A smokehouse past the hide racks (9.14): jerky, bacon, and smoked roasts, chops, ribs and fish. Built, waiting for his look.
+11. On hold, Chris said skip it for now: a working chicken coop: hens, feeding and eggs to sell (14.2 and 14.6). Asked for by Chris, Dec 26. The coop stands at Home. The chicken model is 41 MB with no bones, so it needs a lighter copy and movement made in code. Chris must say where it came from first.
+12. The bear and bear suit (9.12). Chris said yes on Dec 26. The model is downloaded and its movements checked.
+13. The farmhand fishing, then plant houses.
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
 
@@ -430,6 +431,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 9.10 A hunter who does it for you. [claude] Built: he camps behind the garden, takes his jobs from the phone, brings whole animals to the butcher shop.
 - [ ] 9.11 Clothes from furs and hides. [claude] Built: buckskin coat, boar-hide gloves, rabbit-fur hat. Each one helps you hunt.
 - [ ] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
+- [ ] 9.14 A smokehouse, with a smoker to hire. [claude] Built: hang cuts or fish, split wood, keep the fire in, and take them down after 3 minutes for more than twice the money. Gus does all of it once hired.
 - [ ] 9.12 Bears, and a bear suit. [claude] Model downloaded (H3 below). Movements work. Its colors use an old format (specular-glossiness) and need converting. Its page gives a clear license, but a clip called CanonBall and gore textures hint it may come from another game, so keep it easy to swap.
 
 ## Phase 10: The second square mile
@@ -558,6 +560,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `animalView.ts` draws them, `kinds.ts` holds what each kind is like.
+- [claude to codex] Smokehouse: `game/src/farm/smokehouse.ts` is the rules (no graphics, tested in `smokehouse.test.ts`). What smokes into what is `SMOKES` in `kitchen.ts`, with the prices. It is its own thing and not a `Trade`, because it is a fire and a wait, not a pair of hands. `smokeView.ts` draws it, `smoking.ts` is the clicks, the shed is in `works.ts`. Hired, Gus takes meat and fish from the market, but nothing you are holding back or have switched off in his app. Save version 13; older saves get an empty smokehouse.
 - [claude to codex] Phone: `game/src/phone/home.ts` holds its apps, what needs you, the money page and the weather (no graphics, tested in `phone.test.ts`). One list, `notes`, makes both the "do this next" bar and the dots. `apps.ts` is what is inside each app, `phone.ts` the phone itself, `icons.ts` the icons, drawn by us. A new business: add it to `APPS`, give it a page and an icon. Save version 12 counts crops sold; older saves start at none.
 - [claude to codex] Butcher shop: `game/src/farm/supply.ts` holds the rules any business runs on (goods in, steps, goods out, a worker to hire), and `butcher.ts` is the first one. Start a new business as another `Trade`. `supplyLine.ts` decides what the page says and `supplyPage.ts` draws it into any box, so it can move to a phone later. Views: `butcherView.ts`, `meatView.ts`. Clicks: `butchering.ts`. All rules are tested in `butcher.test.ts`. Save version 11: old meat becomes stew meat.
 - [claude to codex] Store worker: `game/src/farm/clerk.ts` is where he stands, what he does and every line he says (no graphics, tested), `clerkView.ts` draws him. How much faster he sells is `HELP` in `stand.ts`. Save version 10 keeps whether he works; older saves get him turned on. Chris may pick another name: change `CLERK_NAME`. The road view of the market runs at 55 to 69 fps on low with or without him, so it is under 60 at times.
@@ -777,14 +780,14 @@ Chris, Dec 26: do everything free first. No Meshy until the free parts run out. 
 | Roast corn and potatoes | Corn, potatoes | Grill | Built from the crops we have |
 | Garden salad | Lettuce, tomatoes, carrots, onions | Cutting board | Made in code |
 | Grilled meat | Deer or rabbit | Grill | Chris's own |
-| Jerky | Deer or rabbit | Drying rack | Chris's own |
+| Jerky, bacon, smoked cuts and fish | Cuts, bluegill, pike | Smokehouse | Chris's own |
 | Stew | Meat, carrots, potatoes, onions | Cook pot | Chris's own |
 | Grilled fish | Bluegill, pike | Grill | Built from the raw fish |
 
 - **Crops added:** onions, lettuce and strawberries, all from WeedsJS (G1). Strawberries sell fresh. Built, waiting for his look.
 - **Kitchen built, waiting for his look:** a drum grill and a cutting board at the end of the stand. Roast corn $4, roast potato $2, salad $12, grilled bluegill $8, grilled pike $24. The grill takes half a minute and nothing burns. Food goes straight onto the stand. The farmhand's Cook meals job uses what the stand has over 10 of. Still to do: meat, jerky and stew.
 - **Later:** wheat and bread, pumpkin and apple pie, strawberry jam, fish chowder, eggs, milk
-- **Meat built, waiting for his look:** steak $10, on the same part of the grill as the fish. Jerky and stew are still to do.
+- **Meat built, waiting for his look:** steak $10, on the same part of the grill as the fish. Stew is in the pot beside it, and jerky comes from the smokehouse.
 - **Meshy, only when we get there:** trout, bass and catfish; a loaf of bread; a pie. No free realistic ones found.
 - **Maybe:** KIRI's 141 scanned fruits and vegetables. Reported as CC0, needs a free account, license not confirmed on KIRI's own page.
 - **Skip:** Kenney and KayKit food kits. CC0, but cartoon-looking.

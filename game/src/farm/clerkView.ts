@@ -1,11 +1,11 @@
-/** Draws somebody who works at a post, like the store worker or the butcher: they breathe, turn to whoever comes in, and talk. Chris's own models, made with Meshy. No rules in here. */
+/** Draws somebody who works at a post, like the store worker, the butcher or the smoker: they breathe, turn to whoever comes in, and talk. Chris's own models, made with Meshy. No rules in here. */
 import { AnimationMixer, Group, MeshStandardNodeMaterial, Quaternion, Sphere, Vector3, type Camera, type MeshStandardMaterial, type SkinnedMesh } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** Beyond these he is not drawn, has no shadow, and stands still; nearer than the last he looks at you (m). */
 const SEEN = 200, SHADOW = 45, STILL = 60, NOTICES = 7;
 /** Each model stands with its head turned this far to its left. */
-const TURNED = { clerk: 0.36, butcher: 0.3 };
+const TURNED = { clerk: 0.36, butcher: 0.3, smoker: 0 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), toward = (v: number, to: number, k: number) => v + (to - v) * Math.min(1, k), limit = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 export type PersonView = { object: Group; update(dt: number, here: boolean, talking: boolean, camera: Camera): void; ready(on: boolean): void };
 

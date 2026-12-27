@@ -46,7 +46,7 @@ export async function loadFoods(): Promise<Foods3D> { const [fish, meat, steak] 
 export const bowlShape = () => new LatheGeometry([[0, 0], [0.06, 0], [0.065, 0.008], [0.11, 0.045], [0.135, 0.09], [0.128, 0.09], [0.102, 0.05], [0.055, 0.016], [0, 0.014]].map(([a, b]) => new Vector2(a, b)), 28);
 
 /** Grey ash with embers glowing through it. */
-function embers(): CanvasTexture {
+export function embers(): CanvasTexture {
   const c = document.createElement('canvas'), W = (c.width = 256), H = (c.height = 128), x = c.getContext('2d')!, r = (i: number) => Math.abs(Math.sin(i * 91.7) * 43758.5) % 1;
   x.fillStyle = '#120300'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 420; i++) {

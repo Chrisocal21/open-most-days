@@ -5,6 +5,7 @@ const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
 export const ICONS: Record<AppId, string> = {
   jobs: icon('M12 21v-9M12 14c0-4-3-6-7.5-6 0 4 3 6 7.5 6ZM12 11c0-4 2.5-7 7.5-7 0 4.5-3 7-7.5 7ZM7 21h10'), // a seedling
   supply: icon('M2.5 8h6v8h-6ZM15.5 8h6v8h-6ZM10.5 12h3.2M12.3 10.3 14 12l-1.7 1.7'), // one place feeding the next
+  smoke: icon('M5 21V11l7-5 7 5v10ZM9.5 21v-5.5h5V21M12 6V4.5c0-1.2 1.6-1.2 1.6-2.4M16 5.6c0-1 1.3-1.1 1.3-2.2'), // a shed with smoke rising
   hunter: icon('M7 3c8.5 3 8.5 15 0 18ZM3 12h18M18 9l3 3-3 3'), // a bow and arrow
   clothes: icon('M8.5 3 3 6.5l2 4.5 2-.8V21h10V10.2l2 .8 2-4.5L15.5 3c-1 1.6-2 2.3-3.5 2.3S9.5 4.6 8.5 3ZM12 9v12'), // a coat
   money: icon('M3 6h18v12H3ZM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6M6 9v0M18 15v0'), // a banknote

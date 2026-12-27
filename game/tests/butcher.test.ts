@@ -108,7 +108,7 @@ describe('the supply line page', () => {
   it('is happy when the hunter and the butcher run it', () => {
     const g = staffed(); g.hunt.hunter.jobs.boar = true; g.butcher.in.boar = 2; pass(g, 0.2);
     expect(supplyLine(g).next).toMatchObject({ tone: 'going', detail: 'This line is running without you.' });
-    g.stand.held = ['chop']; pass(g, 1); expect(supplyLine(g).stops[3].tone).toBe('wait');
+    g.stand.held = ['chop']; pass(g, 1); expect(supplyLine(g).stops.find((s) => s.id === 'market')!.tone).toBe('wait');
   });
 });
 

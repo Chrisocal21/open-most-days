@@ -12,11 +12,11 @@ import { needs } from '../farm/needs';
 import { supplyLine, type Tone } from '../farm/supplyLine';
 import { elevationDeg, moonPhase, sunDirection } from '../land/world/clock';
 
-export type AppId = 'jobs' | 'supply' | 'hunter' | 'clothes' | 'money' | 'map' | 'weather';
+export type AppId = 'jobs' | 'supply' | 'smoke' | 'hunter' | 'clothes' | 'money' | 'map' | 'weather';
 /** In the order they are on the home screen. A new business is one more here, and its page in apps.ts. */
 export const APPS: { id: AppId; name: string }[] = [
-  { id: 'jobs', name: 'Jobs' }, { id: 'supply', name: 'Supply line' }, { id: 'hunter', name: 'Hunter' }, { id: 'clothes', name: 'Clothes' },
-  { id: 'money', name: 'Money' }, { id: 'map', name: 'Map' }, { id: 'weather', name: 'Weather' },
+  { id: 'jobs', name: 'Jobs' }, { id: 'supply', name: 'Supply line' }, { id: 'smoke', name: 'Smokehouse' }, { id: 'hunter', name: 'Hunter' },
+  { id: 'clothes', name: 'Clothes' }, { id: 'money', name: 'Money' }, { id: 'map', name: 'Map' }, { id: 'weather', name: 'Weather' },
 ];
 export const dollars = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -27,7 +27,7 @@ export const WORTH_IT = 50;
 export function notes(g: Garden): Note[] {
   const out: Note[] = [], n = needs(g), { jobs } = g.hand, line = supplyLine(g).next, ripe = total(n.count), { box } = g.stand, grill = kitchenWork(g).off;
   const stuck = (app: AppId, title: string, detail: string) => out.push({ app, tone: 'stuck', title, detail });
-  if (line.tone === 'stuck') stuck('supply', line.title, line.detail);
+  if (line.tone === 'stuck') stuck(line.at === 'smoke' ? 'smoke' : 'supply', line.title, line.detail);
   if (carried(g) >= BASKET * 0.75) stuck('jobs', 'Your basket is nearly full', g.clerk.works ? `Hand it to ${CLERK_NAME} at the market.` : 'Put it out at the market.');
   if (box >= WORTH_IT && !jobs.stand) stuck('money', `${dollars(box)} is in the cash box`, g.clerk.works ? `Ask ${CLERK_NAME} for it at the market.` : 'It is at the end of the market, by the grill.');
   if (grill && !jobs.cook) stuck('jobs', 'Food is done cooking', 'Take it off at the kitchen, or turn on Cook meals.');

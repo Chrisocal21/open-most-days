@@ -17,8 +17,8 @@
 | Deer, from Least Concern. The does' antlers are taken off in code, and grazing and lying down are ours. | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Fishing rod, bluegill and northern pike, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Rabbit, wild boar, bow, raw and cooked meat, hide, drying rack and campfire, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
-| The store worker and the butcher, from Project Baja | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
-| Cooking pot, tripod, stew and bones, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
+| The store worker, the butcher and the smoker, from Project Baja | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
+| Cooking pot, tripod, stew, bones, jerky and firewood, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | The one thing to do next, and saying why a business is stuck, from FieldKit and Supply Line. The ideas only, no code. | Chris O'Connell | Our own |
 | How an arrow flies and hits, from Least Concern | Chris O'Connell | Our own |
 | How fishing waits, nibbles and strikes, and the bobber and line, from Least Concern | Chris O'Connell | Our own |

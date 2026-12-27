@@ -1,4 +1,4 @@
-/** The shapes of the butcher shop's goods and the meals made from them: cuts, ribs, a burger, folded hides, wrapped parcels. Made here, but for the raw and cooked meat, the hide and the stew, which are Chris's own models (Meshy). No rules in here. */
+/** The shapes of the butcher shop's goods and the meals made from them: cuts, ribs, a burger, folded hides, wrapped parcels. Made here, but for the raw and cooked meat, the jerky, the hide and the stew, which are Chris's own models (Meshy). No rules in here. */
 import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, Shape, SphereGeometry, Vector2, type BufferGeometry, type MeshStandardMaterial, type Texture } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -49,11 +49,12 @@ function carcass(): BufferGeometry {
 /** One hide's color over the leather picture, raw and dried. */
 export const FUR: Record<Kind, [number, number, number]> = { deer: [1.5, 1.3, 1.05], rabbit: [2.1, 2.15, 2.2], boar: [0.62, 0.62, 0.62] };
 export type Look = { geometry: BufferGeometry; material: MeshStandardNodeMaterial };
-export type Meats = Record<'backstrap' | 'meat' | 'ground' | 'ribs' | 'belly' | 'rabbit' | 'ribplate' | 'burger' | 'stew' | 'parcel' | 'bag' | 'bones' | 'side', Look> & { pelt: BufferGeometry; folded: BufferGeometry; fur(k: Kind, dry: boolean): MeshStandardNodeMaterial };
+export type Meats = Record<'backstrap' | 'meat' | 'ground' | 'ribs' | 'belly' | 'rabbit' | 'ribplate' | 'burger' | 'stew' | 'jerky' | 'parcel' | 'bag' | 'bones' | 'side', Look> & { pelt: BufferGeometry; folded: BufferGeometry; fur(k: Kind, dry: boolean): MeshStandardNodeMaterial };
 
 export async function loadMeats(): Promise<Meats> {
   const load = async (f: string) => { const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/${f}.glb`); scene.updateMatrixWorld(true); const m = scene.getObjectByProperty('isMesh', true) as Mesh; return { geometry: m.geometry.clone().applyMatrix4(m.matrixWorld).center(), map: (m.material as MeshStandardMaterial).map }; };
-  const [hide, stew, bones] = await Promise.all(['hunting/hide', 'market/stew', 'market/bones'].map(load));
+  const [hide, stew, bones, jerky] = await Promise.all(['hunting/hide', 'market/stew', 'market/bones', 'market/jerky'].map(load));
+  jerky.geometry.computeBoundingBox(); { const { min, max } = jerky.geometry.boundingBox!, k = 1 / (max.x - min.x); jerky.geometry.scale(k, k, k); } // 1 m long, along x
   const wet = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.42 }), dull = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 }), pic = (map: Texture | null, roughness: number) => new MeshStandardNodeMaterial({ map, roughness });
   const look = (all: BufferGeometry[], material = wet): Look => ({ geometry: together(all), material });
   const tray = (w: number, d: number) => dyed(box(w, 0.014, d, 0, 0.007, 0), FOAM);
@@ -72,6 +73,7 @@ export async function loadMeats(): Promise<Meats> {
     side: look([carcass()]),
     bag: { geometry: bag(), material: new MeshStandardNodeMaterial({ color: 0xd8ceb8, roughness: 0.95, side: DoubleSide }) },
     stew: { geometry: stew.geometry, material: pic(stew.map, 0.45) }, bones: { geometry: bones.geometry, material: pic(bones.map, 0.85) },
+    jerky: { geometry: jerky.geometry, material: pic(jerky.map, 0.6) },
     pelt: pelt(), folded: folded(),
     fur: (k, dry) => { const c = new Color(...FUR[k]); return new MeshStandardNodeMaterial({ map: hide.map, color: dry ? c.lerp(new Color(1.75, 1.45, 1.05), 0.55) : c, roughness: dry ? 0.8 : 0.95, side: DoubleSide }); },
   };

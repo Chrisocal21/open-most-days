@@ -20,8 +20,13 @@ export const SHOP = { x: -152.4, z: STAND.z }, SHOP_HALF = 3, SHOP_BACK = -3.6;
 /** In the shop, from the middle of its front: the cutting table, the rail animals hang from, the cooler of finished cuts, and the two hide racks outside. */
 export const TABLE = { x: 0.35, z: -1.5, wide: 1.9, deep: 0.85, tall: 0.92 }, RAIL = { x: -1.95, z: -2.75, wide: 1.7, tall: 2.15 }, COOLER = { x: 2.25, z: -2.6, wide: 1.2, deep: 0.8, tall: 0.95 }, RACKS = [{ x: 4.7, z: -1.6 }, { x: 7.05, z: -1.6 }];
 
-/** Trodden ground round the market, the kitchen and the butcher shop, with no grass on it. */
-export const MARKET_YARD = { x0: STAND.x - HALF - 1, z0: STAND.z + BACK - 1, x1: SHOP.x + RACKS[1].x + 1.7, z1: STAND.z + 3 };
+/** The smokehouse, past the hide racks and the power pole: the middle of its front. */
+export const SMOKE = { x: -137.6, z: STAND.z };
+/** From there: the shed (half its width, its front and back walls, its doorway), the firebox on its side, the chopping block, the woodpile, and where the smoker stands (m). */
+export const SHED = { half: 1.2, front: -0.9, back: -2.9, tall: 2.35, door: 0.68, high: 1.95 }, FIRE = { x: 1.62, z: -1.75, wide: 0.75, deep: 1, tall: 0.8 }, BLOCK = { x: 3.35, z: -0.9, round: 0.27, tall: 0.48 }, PILE = { x: 3.35, z: -2.6, wide: 1.8, deep: 0.5 }, TENDS = { x: 2.45, z: -1.3 };
+
+/** Trodden ground round the market, the kitchen, the butcher shop and the smokehouse, with no grass on it. */
+export const MARKET_YARD = { x0: STAND.x - HALF - 1, z0: STAND.z + BACK - 1, x1: SMOKE.x + PILE.x + PILE.wide / 2 + 0.7, z1: STAND.z + 3 };
 
 export type Stand = { /** Everything the stand holds of each crop, on the counter and in storage. */ shelf: Goods; box: number; /** Cash in your pocket. */ cash: number; /** Hours since the last sale of each. */ since: Goods; /** How many ever sold. */ sold: Goods; /** What you are not selling just now. */ held: ProductId[] };
 export const newStand = (): Stand => ({ shelf: none(), box: 0, cash: 0, since: none(), sold: none(), held: [] });

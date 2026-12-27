@@ -7,12 +7,12 @@ import { supplyLine, type Action, type Stop } from './supplyLine';
 const PILL: Record<Stop['tone'], string> = { going: 'Working', idle: 'Quiet', wait: 'Waiting', stuck: 'Needs you' };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`, num = (n: number) => n.toLocaleString('en-US');
 
-export function createSupplyPage(into: Element, garden: Garden, did: { changed(): void; toHunter(): void }): { fill(): void } {
+export function createSupplyPage(into: Element, garden: Garden, did: { changed(): void; go(app: 'hunter' | 'smoke'): void }): { fill(): void } {
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, box: Element, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.append(e); return e; };
   const set = (e: Element, t: string) => { if (e.textContent !== t) e.textContent = t; }, tone = (e: HTMLElement, t: string) => { if (e.dataset.tone !== t) e.dataset.tone = t; };
   into.classList.add('supply');
-  const act = (a: Action | undefined) => { if (a === 'hunter') did.toHunter(); else if (a === 'hire' && hire(BUTCHERY, garden.butcher, garden.stand)) did.changed(); fill(); };
-  const words: Record<Action, string> = { hire: `Hire ${BUTCHER_NAME}, ${money(BUTCHERY.fee)}`, hunter: 'Hunter jobs' };
+  const act = (a: Action | undefined) => { if (a === 'hunter' || a === 'smoke') did.go(a); else if (a === 'hire' && hire(BUTCHERY, garden.butcher, garden.stand)) did.changed(); fill(); };
+  const words: Record<Action, string> = { hire: `Hire ${BUTCHER_NAME}, ${money(BUTCHERY.fee)}`, hunter: 'Hunter jobs', smoke: 'Smokehouse' };
 
   const next = make('div', into, 'next'), nextWords = make('span', next), title = make('b', nextWords), detail = make('small', nextWords), go = make('button', next);
   let action: Action | undefined;

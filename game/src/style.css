@@ -202,6 +202,7 @@ body:has(#phone[open]) #purse { visibility: hidden; }
 #phone .icon em { position: absolute; right: calc(50% - 36px); top: -5px; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid #14110e; border-radius: 50%; background: #f0a92e; }
 #phone [data-app='jobs'] { --app: #4d7a35; }
 #phone [data-app='supply'] { --app: #2f6a80; }
+#phone [data-app='smoke'] { --app: #8a4b2c; }
 #phone [data-app='hunter'] { --app: #7a4a26; }
 #phone [data-app='clothes'] { --app: #7a2e2a; }
 #phone [data-app='money'] { --app: #2f6b4f; }

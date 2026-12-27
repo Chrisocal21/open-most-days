@@ -10,6 +10,7 @@ import { MEAT_BAG, carriedCuts, named } from './hunt';
 import { CUT_IDS, FOOD } from './kitchen';
 import type { Meats } from './meatView';
 import { COOLER, FLOOR, RACKS, RAIL, SHOP, SHOP_HALF, TABLE } from './stand';
+import { boxAhead, type Box } from './reach';
 import { begin, sum } from './supply';
 
 /** Where he stands, behind the table, from the middle of the shop's front (m). */
@@ -20,19 +21,9 @@ export type Butchering = { objects: Object3D[]; special(eye: Vector3, ahead: Vec
 
 export async function createButchering({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, meats: Meats): Promise<Butchering> {
   const floor = valley.heightAt(SHOP.x, SHOP.z) + FLOOR, view = await createButcherView(valley.heightAt, meats), man = await createPersonView('butcher', v(SHOP.x + POST.x, floor, SHOP.z + POST.z), 0);
-  const s = garden.butcher, { hunt } = garden, p = new Vector3(), local = new Vector3();
+  const s = garden.butcher, { hunt } = garden, p = new Vector3(), local = new Vector3(), hits = (ahead: Vector3, ...box: Box) => boxAhead(local, ahead, REACH, ...box);
   let busy = false, tick = 0, said = '', saidFor = 0, sound = 0;
   const tell = (t: string) => { said = t; saidFor = 2.5; };
-  /** Does the look pass through a box round (x, y, z), within reach? The distance to it, or null. */
-  const hits = (ahead: Vector3, x: number, y: number, z: number, w: number, h: number, d: number) => {
-    let near = 0, far = REACH;
-    for (const [o, way, mid, half] of [[local.x, ahead.x, x, w / 2], [local.y, ahead.y, y, h / 2], [local.z, ahead.z, z, d / 2]]) {
-      if (Math.abs(way) < 1e-9) { if (Math.abs(o - mid) > half) return null; continue; }
-      const a = (mid - half - o) / way, b = (mid + half - o) / way;
-      near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
-    }
-    return near <= far ? near : null;
-  };
 
   const rail = (): Special => {
     const mine = sum(hunt.game), here = sum(s.in);

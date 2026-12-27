@@ -22,6 +22,8 @@ export function createMarketView(heightAt: (x: number, z: number) => number, fru
   object.name = 'market'; object.position.set(STAND.x, heightAt(STAND.x, STAND.z) + FLOOR, STAND.z); object.add(goods);
   const salad = { size: 0.72, across: 0.215, back: 0.21, turn: spin };
   const cut = (l: { geometry: BufferGeometry; material: Material }, across: number, back: number, rest: Partial<Laid> = {}): Laid[] => [{ shape: l.geometry, skin: l.material, size: 1, across, back, lift: 0, turn: (i) => (some(i) - 0.5) * 0.25, ...rest }];
+  const smoked = (l: { geometry: BufferGeometry; material: Material }, across: number, back: number, brown: number, rest: Partial<Laid> = {}): Laid[] => [{ shape: l.geometry, skin: copy(l.material), size: 1, across, back, lift: 0, turn: (i) => (some(i) - 0.5) * 0.25, brown, ...rest }];
+  const strips = (color: Color): Laid[] => [{ shape: meats.jerky.geometry, skin: Object.assign(copy(meats.jerky.material), { color }), size: 0.17, across: 0.058, back: 0.19, lift: 0.008, layers: 3, turn: (i) => end + (some(i) - 0.5) * 0.5 }];
   const hides = (skin: Material, size: number): Laid[] => [{ shape: meats.folded, skin, size, across: 0.8, back: 0.5, lift: 0.005 + size * 0.045, layers: 3, turn: (i) => (some(i) - 0.5) * 0.3 }];
   const furs: Record<HideId, Laid[]> = { deerhide: hides(meats.fur('deer', false), 0.52), rabbitfur: hides(meats.fur('rabbit', false), 0.36), boarhide: hides(meats.fur('boar', false), 0.46), drydeer: hides(meats.fur('deer', true), 0.52), dryrabbit: hides(meats.fur('rabbit', true), 0.36), dryboar: hides(meats.fur('boar', true), 0.46) };
   const LAID: Record<ProductId, Laid[]> = {
@@ -29,6 +31,9 @@ export function createMarketView(heightAt: (x: number, z: number) => number, fru
     backstrap: cut(meats.backstrap, 0.32, 0.14), belly: cut(meats.belly, 0.24, 0.16, { layers: 1 }), ribs: cut(meats.ribs, 0.29, 0.21), rabbit: cut(meats.rabbit, 0.23, 0.17), ground: cut(meats.ground, 0.21, 0.16), meat: cut(meats.meat, 0.2, 0.16),
     ribplate: cut(meats.ribplate, 0.24, 0.23), burger: cut(meats.burger, 0.14, 0.15),
     stew: [{ ...salad, shape: bowlShape(), skin: clay, lift: 0.002 }, { ...salad, shape: meats.stew.geometry, skin: meats.stew.material, lift: 0.045 }],
+    jerky: strips(new Color(1, 1, 1)), rabbitjerky: strips(new Color(1.9, 1.7, 1.45)),
+    bacon: smoked(meats.belly, 0.24, 0.17, 0.72, { size: 1.05, layers: 2, lift: 0.004 }), smokedribs: smoked(meats.ribs, 0.29, 0.21, 0.5), smokedroast: smoked(food.meat, 0.245, 0.23, 0.62, { size: 0.24, lift: 0.03, turn: (i) => 0.3 + some(i) * 0.7 }), smokedchop: smoked(food.meat, 0.16, 0.14, 0.5, { size: 0.15, lift: 0.02, turn: (i) => 0.2 + some(i) * 0.9 }),
+    smokedbluegill: smoked(food.fish.bluegill, 0.15, 0.27, 0.5, { size: 0.25, lift: 0.025, turn: (i) => 1.4 + (some(i) - 0.5) * 0.15 }), smokedpike: smoked(food.fish.pike, 0.5, 0.14, 0.5, { size: 0.46, lift: 0.025, turn: (i) => (some(i) - 0.5) * 0.12 }),
     roast: [{ shape: food.meat.geometry, skin: food.meat.material, size: 0.25, across: 0.245, back: 0.23, lift: 0.03, turn: (i) => 0.3 + some(i) * 0.7 }],
     chop: [{ shape: food.meat.geometry, skin: Object.assign(copy(food.meat.material), { color: new Color(1.25, 1.12, 1.05) }), size: 0.15, across: 0.16, back: 0.14, lift: 0.02, turn: (i) => 0.2 + some(i) * 0.9 }],
     tomato: [{ shape: fruit, skin: red, size: 0.09, across: 0.1, back: 0.125, lift: 0.045, turn: spin }],

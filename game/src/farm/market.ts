@@ -6,7 +6,8 @@
 import { BASKET, CROP_IDS, CROP_NAME, carried, type CropId, type Garden } from './garden';
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { MEAT_BAG, carriedCuts } from './hunt';
-import { CUT_IDS, DRIED, FISH, FOOD, FOOD_IDS, RAW, STRINGER, carriedFish, serve, type CutId, type FishId, type FoodId } from './kitchen';
+import { CUT_IDS, DRIED, FISH, FOOD, FOOD_IDS, RAW, SMOKED, STRINGER, carriedFish, serve, type CutId, type FishId, type FoodId, type SmokedId } from './kitchen';
+import { SMOKE_BAG, bagged } from './smokehouse';
 import { PRICE, STORE, stock } from './stand';
 
 export type ProductId = CropId | FoodId;
@@ -23,6 +24,7 @@ export const SECTIONS: Section[] = [
   { id: 'fruit', name: 'Fruit', kind: 'bins', x: 1.4, wide: 1.6, products: ['strawberry'] },
   { id: 'meat', name: 'Meat', kind: 'fridge', x: -1.6, wide: 2.3, products: ['backstrap', 'belly', 'chop', 'roast', 'ribs', 'rabbit', 'meat', 'ground'] },
   { id: 'fish', name: 'Fish', kind: 'fridge', x: 0.35, wide: 1.4, products: ['bluegill', 'pike'] },
+  { id: 'smoked', name: 'Smoked', kind: 'shelf', x: 2.15, wide: 2, products: ['jerky', 'smokedroast', 'bacon', 'rabbitjerky', 'smokedchop', 'smokedribs', 'smokedbluegill', 'smokedpike'] },
   { id: 'hides', name: 'Hides', kind: 'shelf', x: -3.95, wide: 1.9, products: ['drydeer', 'dryrabbit', 'dryboar', 'deerhide', 'rabbitfur', 'boarhide'] },
   { id: 'hot', name: 'Hot food', kind: 'counter', x: 3.3, wide: 2.1, products: ['roastcorn', 'roastpotato', 'salad', 'grilledbluegill', 'grilledpike', 'steak', 'ribplate', 'burger', 'stew'] },
 ];
@@ -43,7 +45,7 @@ export function trays(s: Section): { id: ProductId; at: Tray }[] {
 }
 
 // ---------- the goods ----------
-const isCrop = (id: ProductId): id is CropId => (CROP_IDS as string[]).includes(id), isFish = (id: ProductId): id is FishId => (FISH as string[]).includes(id), isCut = (id: ProductId): id is CutId => (CUT_IDS as string[]).includes(id);
+const isCrop = (id: ProductId): id is CropId => (CROP_IDS as string[]).includes(id), isFish = (id: ProductId): id is FishId => (FISH as string[]).includes(id), isCut = (id: ProductId): id is CutId => (CUT_IDS as string[]).includes(id), isSmoked = (id: ProductId): id is SmokedId => (SMOKED as string[]).includes(id);
 /** Which of your two piles of hides it is in, and whose hide it is. */
 const HIDES = new Map<ProductId, ['furs' | 'dry', Kind]>(KINDS.flatMap((k) => [[RAW[k], ['furs', k]], [DRIED[k], ['dry', k]]]));
 export const isRawHide = (id: ProductId) => HIDES.get(id)?.[0] === 'furs';
@@ -54,12 +56,12 @@ export const inStock = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.shelf
 /** How many ever sold. */
 export const soldOf = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.sold[id] : g.kitchen.sold[id]);
 /** How many you have with you. Cooked meals go straight on the counter, so you never carry one. */
-export const onYou = (g: Garden, id: ProductId) => { const h = HIDES.get(id); return isCrop(id) ? g.basket[id] : isFish(id) ? g.kitchen.fish[id] : isCut(id) ? g.hunt.cuts[id] : h ? g.hunt[h[0]][h[1]] : 0; };
+export const onYou = (g: Garden, id: ProductId) => { const h = HIDES.get(id); return isCrop(id) ? g.basket[id] : isFish(id) ? g.kitchen.fish[id] : isCut(id) ? g.hunt.cuts[id] : isSmoked(id) ? g.smoke.bag[id] : h ? g.hunt[h[0]][h[1]] : 0; };
 /** Can you carry it at all? */
-export const carriable = (id: ProductId) => isCrop(id) || isFish(id) || isCut(id) || HIDES.has(id);
+export const carriable = (id: ProductId) => isCrop(id) || isFish(id) || isCut(id) || isSmoked(id) || HIDES.has(id);
 /** How many more you could carry. Hides are light, and yours to keep. */
-export const roomFor = (g: Garden, id: ProductId) => Math.max(0, isCrop(id) ? BASKET - carried(g) : isFish(id) ? STRINGER - carriedFish(g.kitchen) : isCut(id) ? MEAT_BAG - carriedCuts(g.hunt) : HIDES.has(id) ? STORE - onYou(g, id) : 0);
-export const carry = (g: Garden, id: ProductId, n: number) => { const h = HIDES.get(id); if (isCrop(id)) g.basket[id] += n; else if (isFish(id)) g.kitchen.fish[id] += n; else if (isCut(id)) g.hunt.cuts[id] += n; else if (h) g.hunt[h[0]][h[1]] += n; };
+export const roomFor = (g: Garden, id: ProductId) => Math.max(0, isCrop(id) ? BASKET - carried(g) : isFish(id) ? STRINGER - carriedFish(g.kitchen) : isCut(id) ? MEAT_BAG - carriedCuts(g.hunt) : isSmoked(id) ? SMOKE_BAG - bagged(g.smoke) : HIDES.has(id) ? STORE - onYou(g, id) : 0);
+export const carry = (g: Garden, id: ProductId, n: number) => { const h = HIDES.get(id); if (isCrop(id)) g.basket[id] += n; else if (isFish(id)) g.kitchen.fish[id] += n; else if (isCut(id)) g.hunt.cuts[id] += n; else if (isSmoked(id)) g.smoke.bag[id] += n; else if (h) g.hunt[h[0]][h[1]] += n; };
 /** Put up to `n` of yours out to sell. Returns how many went. */
 export function putOut(g: Garden, id: ProductId, n = Infinity): number {
   const want = Math.min(n, onYou(g, id)), put = isCrop(id) ? stock(g.stand, id, want) : serve(g.kitchen, id, want);

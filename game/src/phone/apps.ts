@@ -6,10 +6,12 @@ import { total } from '../farm/garden';
 import type { Gardening } from '../farm/gardening';
 import { CLOTHES, GARMENTS, HUNT_JOBS, SPARE, lacking, make as sew, named, wear, type HuntJob } from '../farm/hunt';
 import type { Hunter } from '../farm/hunter';
-import { sellFur } from '../farm/market';
+import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
+import { inStock, nameOf, sellFur } from '../farm/market';
 import { JOBS, needs, report, type Job } from '../farm/needs';
+import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
 import { HELP } from '../farm/stand';
-import { sum } from '../farm/supply';
+import { hire, sum } from '../farm/supply';
 import { createSupplyPage } from '../farm/supplyPage';
 import { SUNRISE, SUNSET, clockText, dollars, sales, weather, type AppId } from './home';
 import { MOON, SUN } from './icons';
@@ -46,7 +48,23 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       }
       return { fill };
     } },
-    supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), toHunter: () => go('hunter') }) },
+    supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },
+    smoke: { page(into) {
+      const { smoke, stand } = garden, count = numbers(into, ['Smoking', 'Ready', 'Wood split']), says = make('p', into, 'small'), did = () => { gardening.changed(); fill(); };
+      const man = toggle(into, `${SMOKER_NAME} works at the smokehouse`, (on) => { smoke.works = on; did(); }), take = button(man.row, '', `Hire, ${dollars(SMOKERY.fee)}`, () => { if (hire(SMOKERY, smoke, stand)) did(); });
+      const what = make('h3', into, '', `What ${SMOKER_NAME} smokes`), rows = SMOKABLE.map((f) => ({ f, ...toggle(into, `${cap(nameOf(SMOKES[f]))}, $${FOOD[SMOKES[f]].price}`, (on) => { smoke.skip = smoke.skip.filter((s) => s !== f); if (!on) smoke.skip.push(f); did(); }) }));
+      make('p', into, 'small', 'By hand: carry cuts or fish to the shed past the hide racks, hang them up, and put split wood in the firebox. Nothing burns.');
+      function fill() {
+        const h = hanging(smoke), poor = stand.cash < SMOKERY.fee, m = Math.max(1, Math.ceil(h.next)), bag = bagged(smoke);
+        count(`${h.left}`, `${h.done}`, `${smoke.wood}`);
+        set(says, `Right now: ${fireOut(smoke) && !smoke.works ? 'the fire is out. Put some wood on it' : h.left ? `the next piece is done in about ${m} minute${m === 1 ? '' : 's'}` : h.done ? 'ready to take down' : 'nothing is smoking'}${bag ? `. You are carrying ${bag} smoked thing${bag === 1 ? '' : 's'} to sell` : ''}.`);
+        man.tick.hidden = !smoke.hired; take.hidden = smoke.hired; take.disabled = poor; man.tick.checked = smoke.works;
+        set(man.need, smoke.works ? 'He takes meat and fish from the market, smokes it and puts it back out to sell' : smoke.hired ? 'Turned off. You tend it yourself' : `You pay him once. He does all of it, and splits his own wood${poor ? `. You have ${dollars(stand.cash)} on you` : ''}`);
+        what.hidden = !smoke.hired;
+        for (const { f, row, need, tick } of rows) { row.hidden = !smoke.hired; tick.checked = !smoke.skip.includes(f); const n = inStock(garden, SMOKES[f]); set(need, `From ${nameOf(f)}, $${FOOD[f].price} raw${n ? `. ${n.toLocaleString('en-US')} for sale` : ''}`); }
+      }
+      return { fill };
+    } },
     hunter: { page(into) {
       const says = make('p', into, 'small'), rows = HUNT_JOBS.map((job) => ({ job, ...toggle(into, HUNTS[job], (on) => { garden.hunt.hunter.jobs[job] = on; gardening.changed(); fill(); }) }));
       make('p', into, 'small', 'He camps at the edge of the woods behind the garden. He carries what he shoots to the butcher shop, past the grill.');

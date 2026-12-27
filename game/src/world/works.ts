@@ -5,7 +5,7 @@
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
 import { BIN, FRIDGE, SECTIONS, trays } from '../farm/market';
-import { AISLE, BACK, BOARD, CASH, COOLER, FLOOR, HALF, KITCHEN, POT, RACKS, RAIL, SHOP, SHOP_BACK, SHOP_HALF, STAND, TABLE } from '../farm/stand';
+import { AISLE, BACK, BLOCK, BOARD, CASH, COOLER, FIRE, FLOOR, HALF, KITCHEN, PILE, POT, RACKS, RAIL, SHED, SHOP, SHOP_BACK, SHOP_HALF, SMOKE, STAND, TABLE } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -327,6 +327,32 @@ export function createWorks(valley: Valley): Works {
     k.box(-2.45, 0, -0.7, 0.62, 0.05, 0.5, plank); for (const e of [-1, 1]) k.box(-2.45 + e * 0.3, 0, -0.7, 0.03, 0.36, 0.5, plank).box(-2.45, 0, -0.7 + e * 0.24, 0.62, 0.36, 0.03, plank);
     k.drum([-2.45, 0, -0.05], [-2.45, 0.05, -0.05], 0.21, 16, steel); wall(x, z, 0, 0.65, 1.2, -2.45, -0.4);
     for (const r of RACKS) wall(x, z, 0, 2.15, 0.9, r.x, r.z);
+  }
+
+  // ---------- the smokehouse ----------
+  {
+    // a tight little shed with a firebox on its side and a vent on its roof. The doors, what hangs inside and the smoke are drawn in farm/smokeView.ts. Where each part stands is in farm/stand.ts.
+    const { x, z } = SMOKE, y = ground(x, z), k = at(x, z, 0, y), { half: W, front: F, back: B, tall: T, door: D, high: H } = SHED, mid = (F + B) / 2, deep = F - B, side: Look = { layer: 'planks', tint: [0.62, 0.52, 0.42] }, soot = paint(0.05, 0.042, 0.036, 0.95);
+    k.box(0, -0.4, mid, W * 2 + 0.24, 0.5, deep + 0.24, stone).box(0, 0.1, mid, W * 2 - 0.1, 0.02, deep - 0.1, soot);
+    k.box(0, 0.1, B, W * 2, T - 0.1, 0.06, side); for (const e of [-1, 1]) k.box(e * W, 0.1, mid, 0.06, T - 0.1, deep, side).box(e * (D + W) / 2, 0.1, F, W - D, T - 0.1, 0.06, side);
+    k.box(0, H, F, D * 2, T - H, 0.06, side);
+    // smoked black inside
+    k.box(0, 0.12, B + 0.04, W * 2 - 0.08, T - 0.14, 0.01, soot); for (const e of [-1, 1]) k.box(e * (W - 0.04), 0.12, mid, 0.01, T - 0.14, deep - 0.08, soot); k.box(0, T - 0.03, mid, W * 2 - 0.08, 0.01, deep - 0.08, soot);
+    for (const i of [-W, W]) for (const j of [F, B]) k.post(i, 0, j, 0.14, T, gray);
+    for (const e of [-1, 1]) k.post(e * (D + 0.05), 0.1, F + 0.03, 0.09, H - 0.02, gray); k.box(0, H, F + 0.04, D * 2 + 0.2, 0.1, 0.07, gray);
+    k.gable(0, T, mid, W * 2, deep, 0.62, 0.26, tin, side, true);
+    // the vent on the ridge, where the smoke comes out
+    k.box(0, T + 0.5, mid, 0.42, 0.34, 0.5, side).box(0, T + 0.62, mid, 0.44, 0.1, 0.4, black).gable(0, T + 0.84, mid, 0.42, 0.5, 0.16, 0.1, tin, side, true);
+    wall(x, z, 0, W * 2 + 0.2, deep + 0.2, 0, mid);
+    sign('SMOKEHOUSE', x, y + T + 0.12, z + F + 0.3, 0, 1.75, 0.34);
+    // the firebox: stone, open at the front, with a pipe into the shed
+    const { x: f, z: g, wide, deep: d, tall } = FIRE;
+    for (const e of [-1, 1]) k.box(f + e * (wide / 2 - 0.08), -0.3, g, 0.16, tall + 0.3, d, stone); k.box(f, -0.3, g - d / 2 + 0.08, wide, tall + 0.3, 0.16, stone).box(f, -0.3, g, wide, 0.42, d, stone).box(f, tall, g, wide + 0.08, 0.1, d + 0.08, concrete).box(f, tall - 0.14, g + d / 2 - 0.08, wide, 0.14, 0.16, stone);
+    for (const e of [-1, 1]) k.box(f + e * (wide / 2 - 0.165), 0.12, g, 0.01, tall - 0.12, d - 0.1, soot);
+    k.drum([W, 0.62, g - 0.1], [f - wide / 2 + 0.05, 0.62, g - 0.1], 0.11, 12, black); wall(x, z, 0, wide + 0.1, d + 0.1, f, g);
+    // the woodpile's rack, and the chopping block
+    for (const e of [-1, 1]) k.post(PILE.x + e * PILE.wide / 2, -0.3, PILE.z, 0.09, 1.55, gray); k.box(PILE.x, 0.1, PILE.z, PILE.wide, 0.06, 0.12, gray); wall(x, z, 0, PILE.wide + 0.1, PILE.deep, PILE.x, PILE.z);
+    k.drum([BLOCK.x, -0.1, BLOCK.z], [BLOCK.x, BLOCK.tall, BLOCK.z], BLOCK.round, 14, { layer: 'wood', tint: [0.42, 0.33, 0.25] }, BLOCK.round * 0.94, { layer: 'planks', tint: [1.1, 0.95, 0.72] }); solids.push({ x, z, yaw: 0, solid: { box: [BLOCK.x - 0.27, BLOCK.z - 0.27, BLOCK.x + 0.27, BLOCK.z + 0.27] } });
   }
 
   // ---------- hunting ----------
