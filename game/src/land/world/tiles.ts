@@ -4,7 +4,7 @@
  * at that LOD. Bands are recomputed as the camera moves; only the LODs whose tiles changed are refilled (typed-array copies).
  */
 import {
-  Box3, BufferAttribute, DynamicDrawUsage, Frustum, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
+  Box3, BufferAttribute, Frustum, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
   Matrix4, Mesh, Sphere, Vector3, type Camera,
 } from 'three/webgpu';
 import { PLANT_KINDS, TREE_KINDS, VARIANTS, type PlantKind } from '../plants/species';
@@ -394,7 +394,7 @@ export class VegetationTiles {
    * most that is ever replaced is the final size again (`dispose()` frees the last ones).
    */
   private attach(draw: Draw, data: Float32Array) {
-    const buf = (draw.buf = new InstancedInterleavedBuffer(data, GPU_STRIDE, 1).setUsage(DynamicDrawUsage));
+    const buf = (draw.buf = new InstancedInterleavedBuffer(data, GPU_STRIDE, 1));
     const attrs = [0, 1, 2].map((i) => new InterleavedBufferAttribute(buf, 4, i * 4));
     for (const { geo } of draw.parts) attrs.forEach((a, i) => geo.setAttribute(`i${i}`, a));
   }

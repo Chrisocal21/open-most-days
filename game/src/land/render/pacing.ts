@@ -53,8 +53,8 @@ export function pacing(o: PacingOptions) {
     applied = scaler.scale;
     o.renderer.setPixelRatio(base * applied);
   };
-  /** One frame's interval `dt` (s) and cost (ms): to Auto while it measures, then to the scaler. */
-  const feed = (dt: number, costMs: number) => {
+  /** One frame's interval `dt` (s), cost and wait on the graphics chip (ms): to Auto while it measures, then to the scaler. */
+  const feed = (dt: number, costMs: number, waitMs = costMs) => {
     if (auto && started) {
       if (settle > 1e-9) return void (settle -= dt);
       const pick = auto.push(dt, costMs / 1000);
@@ -66,12 +66,12 @@ export function pacing(o: PacingOptions) {
       if (pick !== o.tier) o.label(`Next time: ${pick[0].toUpperCase()}${pick.slice(1)} quality`);
       return;
     }
-    scaler.push(costMs);
+    scaler.push(costMs, waitMs);
     apply();
     recent.push(costMs);
     if (recent.length > 120) recent.shift();
   };
-  let warned = false;
+  let warned = false, finished = 0; // when the chip was last done (ms)
   /** Back to full resolution with a fresh history. */
   const reset = () => {
     generation++;
@@ -89,8 +89,12 @@ export function pacing(o: PacingOptions) {
       // WebGL 2 has no GPU-done signal, so it feeds the raw interval: on a screen that caps the frame rate (16.7 ms at
       // 60 Hz) the frames never read as light, so once lowered the resolution only comes back on faster screens.
       if (!o.done) return feed(dt, dt * 1000);
-      const g = generation;
-      void o.done().then(() => g === generation && feed(dt, Math.min(dt * 1000, now() - t0)), (e) => {
+      const g = generation, handed = now();
+      void o.done().then(() => {
+        const t = now(), wait = t - Math.max(handed, finished); // not the time it spent on the frame before
+        finished = t;
+        if (g === generation) feed(dt, Math.min(dt * 1000, t - t0), wait);
+      }, (e) => {
         if (!warned) console.warn('pacing: the GPU-done signal failed; frames go unmeasured', e);
         warned = true;
       });

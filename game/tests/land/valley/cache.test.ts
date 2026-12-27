@@ -4,9 +4,10 @@ import { VALLEY } from '../../../src/land/valley/layout';
 import { cacheKey, generateValley, type GenStage } from '../../../src/land/valley/generate';
 import { loadCached, loadValley, saveCached } from '../../../src/land/valley/cache';
 import type { ValleyData } from '../../../src/land/valley/types';
+import { buildAllPlants } from '../../../src/land/plants/generator';
 import { smallValleyData } from '../fixtures/valley';
 
-const base = smallValleyData(257);
+const base: ValleyData = { ...smallValleyData(257), plantModels: buildAllPlants(1) };
 const withKey = (key: string): ValleyData => ({ ...base, key });
 
 describe('valley cache', () => {
@@ -69,5 +70,16 @@ describe('loadValley', () => {
     expect(second.data.key).toBe(first.data.key);
     expect(second.data.tiles.length).toBe(first.data.tiles.length);
     expect(second.data.height).toBeInstanceOf(Float32Array);
+  });
+
+  it('makes the land again when the saved plants are from an older list', async () => {
+    const key = cacheKey(VALLEY, GRID), good = (await loadCached(key))!;
+    await saveCached({ ...good, plantModels: good.plantModels.filter((m) => m.kind !== 'bush') });
+    const gen = vi.fn(async () => good);
+    const again = await loadValley(VALLEY, GRID, () => {}, gen);
+    expect(gen).toHaveBeenCalledTimes(1);
+    expect(again.cached).toBe(false);
+    await again.saved;
+    expect((await loadCached(key))?.plantModels.length).toBe(good.plantModels.length);
   });
 });

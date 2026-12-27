@@ -7,7 +7,7 @@
  * their mips average only what is covered. Drawn: one instanced quad per tree of the valley (density-thinned, filled
  * once), turned about y towards the camera, showing the two views nearest the camera's angle blended by fraction, alpha
  * tested at 0.5 and lit like any plant (the key light, hemisphere and environment, with the baked normal; fog). The
- * vertex shader folds away trees nearer than `midTree − 10` or beyond `viewDistance`; over those first 10 m the impostor
+ * vertex shader folds away trees nearer than `midTree − FADE` or beyond `viewDistance`; over those first metres the impostor
  * dithers in as the mid tree dithers out (`fade.ts`).
  */
 import {
@@ -25,7 +25,7 @@ import type { WorldQuality } from '../world/quality';
 import { GPU_STRIDE, MID_VARIANTS, collectInstances } from '../world/tiles';
 import type { TileData, ValleyData } from '../valley/types';
 import { bayer4Node, farFadeNode, FADE } from './fade';
-import { tinted, withKind, type PlantMaterial, type PlantMaterials } from './material';
+import { softEdge, softly, tinted, withKind, type PlantMaterial, type PlantMaterials } from './material';
 import type { PlantModelSet } from './generator';
 import { PLANT_KINDS, TREE_KINDS, VARIANTS } from './species';
 
@@ -339,7 +339,11 @@ export function createImpostorLayer(data: ValleyData, bake: ImpostorBake, q: Wor
   const at = (view: Node<'float'>) => vec2(view.add(cell.x).div(V), inst2.x.add(cell.y).div(R));
   const uvA = at(views.x), uvB = at(views.y);
   const colour = mix(texture(bake.albedo, uvA), texture(bake.albedo, uvB), views.z).toVar();
-  mat.maskNode = colour.a.greaterThan(CUT).and(bayer4Node(screenCoordinate.xy).lessThan(views.w));
+  const mine = bayer4Node(screenCoordinate.xy).lessThan(views.w), edge = softEdge(colour.a, CUT);
+  mat.maskShadowNode = colour.a.greaterThan(CUT).and(mine);
+  mat.maskNode = edge.greaterThan(0).and(mine);
+  mat.opacityNode = edge;
+  softly(mat);
   const albedo = pow(colour.rgb.div(max(colour.a, 1e-3)), vec3(2.2));
   const c = tinted(albedo, inst2.y, inst2.z).toVar();
   mat.impostorColorNode = c;

@@ -3,7 +3,7 @@
  * The tomato plant was grown with WeedsJS (maxliebscher, MIT, licenses/weedsjs-LICENSE.txt) and baked by tools/garden/tomato.mjs.
  */
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial,
+  BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial,
   MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Node,
 } from 'three/webgpu';
 import { attribute, cameraViewMatrix, clamp, cos, exp, float, max, mix, mx_noise_float, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
@@ -42,7 +42,7 @@ async function loadTomato() {
   return { stages: head.stages.map((s) => ({ ...s, shapes: s.lods.map(shape) })), fruit: head.fruit.map(shape) };
 }
 
-export const stream = (g: InstancedBufferGeometry, name: string, count: number) => { const a = new InstancedBufferAttribute(new Float32Array(count * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(name, a); return a; };
+export const stream = (g: InstancedBufferGeometry, name: string, count: number) => { const a = new InstancedBufferAttribute(new Float32Array(count * 4), 4); g.setAttribute(name, a); return a; };
 export const flush = (a: InstancedBufferAttribute, n: number) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; };
 export const hash = (x: number, z: number, k = 0) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453) % 1;
 

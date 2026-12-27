@@ -20,6 +20,7 @@ import { createPost, type Post } from './render/post';
 import type { Tier } from './render/quality';
 import { createRenderer, type Backend } from './render/renderer';
 import { loadValley } from './valley/cache';
+import { placeShown } from './render/shown';
 import type { GenStage } from './valley/generate';
 import { VALLEY } from './valley/layout';
 import { DEFAULT_GRID, INSTANCE_STRIDE, TILE_SIZE, WORLD_SIZE, type Layout, type ValleyData } from './valley/types';
@@ -249,7 +250,11 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
 
   return {
     renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, update, resize,
-    render: () => post.render(),
+    render() {
+      placeShown(scene);
+      scene.matrixWorldAutoUpdate = false; // done: three need not do it again for every pass
+      try { post.render(); } finally { scene.matrixWorldAutoUpdate = true; }
+    },
     async warm() {
       update(0);
       light(Infinity);

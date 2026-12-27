@@ -2,16 +2,24 @@ import { openDB } from 'idb';
 import type { GenStage } from './generate';
 import { cacheKey } from './key';
 import { ValleyClient } from './client';
+import { PLANT_KINDS, VARIANTS } from '../plants/species';
 import type { Layout, ValleyData } from './types';
 
 const DB = 'open-most-days-land', STORE = 'valleys';
 const open = () => openDB(DB, 1, { upgrade(d) { d.createObjectStore(STORE, { keyPath: 'key' }); } });
 
-/** The saved Valley with this key, or null (also null when IndexedDB is unavailable, e.g. private mode). */
+/** Were these plants made from today's list? A Valley saved while the list was changing can have the right key and the wrong plants. */
+const plantsFit = (d: ValleyData) =>
+  d.plantModels?.length === PLANT_KINDS.length * VARIANTS && d.plantModels.every((m, i) => m.kind === PLANT_KINDS[Math.floor(i / VARIANTS)]);
+
+/** The saved Valley with this key, or null if there is none or its plants are out of date (also null when IndexedDB is unavailable, e.g. private mode). */
 export async function loadCached(key: string): Promise<ValleyData | null> {
   try {
     const db = await open();
-    try { return ((await db.get(STORE, key)) as ValleyData | undefined) ?? null; } finally { db.close(); }
+    try {
+      const d = (await db.get(STORE, key)) as ValleyData | undefined;
+      return d && plantsFit(d) ? d : null;
+    } finally { db.close(); }
   } catch (e) {
     console.warn('valley cache unavailable; generating instead', e);
     return null;

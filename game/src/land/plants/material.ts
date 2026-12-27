@@ -7,13 +7,13 @@
  * (`withKind`). Each distinct material costs a node build and a GPU pipeline per pass at load: seconds, with 20 of them.
  */
 import {
-  Color, DataArrayTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RGBAFormat, SRGBColorSpace,
+  Color, CustomBlending, DataArrayTexture, DoubleSide, OneFactor, ZeroFactor, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, RGBAFormat, SRGBColorSpace,
   UnsignedByteType, Vector4, Vector3, type Node, type NodeBuilder,
 } from 'three/webgpu';
 import {
   Fn, attribute, cameraPosition, clamp, cos, cross, diffuseColor, dot, float, fract, int, log2, max, mix, mx_noise_float, normalLocal,
   normalMap, normalViewGeometry, normalWorld, positionGeometry, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4,
-  dFdx, dFdy, abs, uniformArray, screenCoordinate, select, varying,
+  dFdx, dFdy, fwidth, abs, uniformArray, screenCoordinate, select, varying,
 } from 'three/tsl';
 import type { Tier } from '../render/quality';
 import type { LightState } from '../world/lighting';
@@ -127,6 +127,16 @@ function placed(sway: ((base: Node<'vec3'>) => Node<'vec3'>) | null): Node<'vec3
  * pass reads `colorNode.a` for alpha, so the bark's and rocks' shading stays out of every shadow cascade.
  * `cutNode` is the leaves' alpha cut alone (`maskNode` adds the trees' far cross-fade): what an impostor bake draws with.
  */
+/** How much of a pixel (0..1) lies inside the line where `alpha` crosses `cut`. */
+export const softEdge = (alpha: Node<'float'>, cut: number) => clamp(alpha.sub(cut).div(max(fwidth(alpha), 1e-4)).add(0.5), 0, 1) as Node<'float'>;
+/** Cut `m` out sample by sample by its opacity, leaving the picture's own alpha as it was (the last stage divides by it). */
+export function softly(m: MeshStandardNodeMaterial) {
+  m.alphaToCoverage = true;
+  m.blending = CustomBlending;
+  m.blendSrc = OneFactor; m.blendDst = ZeroFactor;
+  m.blendSrcAlpha = ZeroFactor; m.blendDstAlpha = OneFactor;
+}
+
 export class PlantMaterial extends MeshStandardNodeMaterial {
   plantColorNode: Node<'vec3'> | null = null;
   cutNode: Node<'bool'> | null = null;
@@ -269,10 +279,17 @@ export function createPlantMaterials(cards: CardSet, barks: BarkSets, wind: Wind
     // The alpha test is a mask, not `alphaTest`: the shadow pass's shared material takes each caster's `alphaTest`, and
     // flipping it between zero and not (bark, ground, leaves) bumps that material's version, which made three re-key every
     // shadow caster every frame (about 7 ms of CPU). The shadow pass honours the mask just the same.
-    m.cutNode = tex.a.mul(float(1).add(mip.mul(0.25))).greaterThan(ALPHA_TEST);
+    const cover = tex.a.mul(float(1).add(mip.mul(0.25))).toVar();
+    m.cutNode = cover.greaterThan(ALPHA_TEST);
     // and the far cross-fade: the pixels the impostor takes (see `fade.ts`). The share is worked out per vertex and passed
     // as one interpolant: worked out per pixel, it cost the forest floor's leaves about 0.8 ms.
-    m.maskNode = m.cutNode.and(bayer4Node(screenCoordinate.xy).greaterThanEqual(varying(farShare, 'vFarShare')));
+    const mine = bayer4Node(screenCoordinate.xy).greaterThanEqual(varying(farShare, 'vFarShare'));
+    m.maskShadowNode = m.cutNode.and(mine);
+    // the picture's own edges are soft: each of a pixel's samples is in or out by how much of the pixel the leaf fills
+    const edge = softEdge(cover, ALPHA_TEST);
+    m.maskNode = edge.greaterThan(0).and(mine);
+    m.opacityNode = edge;
+    softly(m);
     // per-instance tint and health
     const c = tinted(tex.rgb.mul(perKind3((k) => LEAF_GAIN[leafOf(k)?.card ?? 'pine'])), i1.w, i2.y);
     const col = max(c, 0).mul(ao).toVar();

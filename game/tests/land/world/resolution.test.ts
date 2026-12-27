@@ -19,6 +19,14 @@ describe('ResolutionScaler', () => {
     expect(feed(s, 600, 20).every((x) => x === 0.7)).toBe(true);
   });
 
+  it('stays sharp when the processor is the slow one, as fewer pixels would not help', () => {
+    const s = new ResolutionScaler(0.7);
+    for (let i = 0; i < 600; i++) s.push(24, 2);
+    expect(s.scale).toBe(1);
+    for (let i = 0; i < 600; i++) s.push(24, 12); // now it waits on the graphics chip
+    expect(s.scale).toBe(0.7);
+  });
+
   it('steps down by ×0.92 at a time', () => {
     const s = new ResolutionScaler(0.5);
     const steps = [...new Set(feed(s, 2000, 20))];

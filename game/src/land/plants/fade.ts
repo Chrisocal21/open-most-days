@@ -1,5 +1,5 @@
 /**
- * The mid/far cross-fade of the trees. Over the 10 m before `midTree`, each tree's impostor dithers in as its mid mesh
+ * The mid/far cross-fade of the trees. Over the 4 m before `midTree`, each tree's impostor dithers in as its mid mesh
  * dithers out, pixel for pixel: a screen-space 4 × 4 Bayer threshold `b`, and the impostor's share `f` of the tree (by the
  * distance from the camera to the tree's base) give the pixel to the impostor where `b < f` and to the mid tree where
  * `b >= f`, so the two never both draw a pixel nor both leave one. CPU twins of the shader helpers are here for testing.
@@ -9,7 +9,7 @@ import { abs, clamp, floor, mod, uniform } from 'three/tsl';
 import type { WorldQuality } from '../world/quality';
 
 /** Metres over which a tree cross-fades from its mid mesh to its impostor, ending at `midTree`. */
-export const FADE = 10;
+export const FADE = 4;
 
 /**
  * The impostor's share (0..1) of a tree `distance` metres from the camera: 0 before `midTree − FADE`, 1 from `midTree`.

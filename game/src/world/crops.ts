@@ -2,7 +2,7 @@
  * Standing crops. Rows are strips of painted leaves in a V, thinned out with distance; within a few steps of you each corn and
  * sunflower is a real plant. Every field in the square is two draws.
  */
-import { BufferAttribute, DataArrayTexture, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, DynamicDrawUsage, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertNodeMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace, type Node, type PerspectiveCamera } from 'three/webgpu';
+import { BufferAttribute, DataArrayTexture, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertNodeMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace, type Node, type PerspectiveCamera } from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, clamp, cos, dFdx, dFdy, dot, float, int, log2, max, mix, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { mulberry32 } from '../land/util/rng';
 import type { Valley } from '../land/valley/valley';
@@ -145,7 +145,7 @@ export function createCrops(valley: Valley): Crops {
   }
   const most = 60000, a = new Float32Array(most * 4), b = new Float32Array(most * 4), object = new Group(), time = uniform(0);
   object.name = 'crops';
-  const stream = (n: number, d: Float32Array) => { const t = new InstancedBufferAttribute(d, n); t.setUsage(DynamicDrawUsage); return t; };
+  const stream = (n: number, d: Float32Array) => new InstancedBufferAttribute(d, n);
 
   // ---------- rows ----------
   const strips = new InstancedBufferGeometry();
