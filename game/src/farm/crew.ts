@@ -5,11 +5,13 @@ import { pushOutOf } from '../world/farmyard';
 import { createCrewView, type CrewView } from './crewView';
 import { Farmhand } from './farmhand';
 import { CROP_IDS, CROP_NAME, total, type CropId } from './garden';
-import type { Gardening } from './gardening';
+import type { Gardening, Special } from './gardening';
+import { COOK, CUTS, COLUMNS, DEEP, FISH, FOOD, MEALS, canLay, carriedFish, lay, makeSalad, missing, ready, sellFood, serve, takeOff } from './kitchen';
+import { createKitchenView } from './kitchenView';
 import { JOBS, needs, report, type Job } from './needs';
-import { CASH, OUT, PLACE, STAND, STORE, collect, onCounter, sellWhileAway, stock, stored } from './stand';
+import { BOARD, CASH, FISH_PART, GRILL, HALF, KITCHEN, MEAL_PART, OUT, PLACE, STAND, STORE, collect, onCounter, sellWhileAway, stock, stored } from './stand';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', pick: 'Pick what is ripe', stand: 'Run the stand' };
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', pick: 'Pick what is ripe', stand: 'Run the stand', cook: 'Cook meals' };
 /** Seconds between each one while you hold the button at the stand. */
 const EACH = 0.08;
 
@@ -24,25 +26,69 @@ export type Crew = {
 
 export async function createCrew(gardening: Gardening, valley: Valley, ui: { menu: HTMLDialogElement; purse: HTMLElement; closed: () => void }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
+  const kitchen = await createKitchenView(valley.heightAt, gardening.view.fruit, gardening.view.loose);
+  view.object.add(kitchen.object);
+  const people = view.ready;
+  view.ready = (on) => { people(on); kitchen.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   const hand = new Farmhand(garden, (d) => {
     const loud = near(d.x, d.z);
     if (d.what === 'dug' || d.what === 'plowed') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud) sounds.play('hoe', loud * 2, 0.72); }
     if (d.what === 'planted' && loud) sounds.play('plant', loud);
     if (d.what === 'picked') { if (d.bed) gardening.view.shake(d.bed); if (loud) sounds.play('pick', loud); }
+    if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
     gardening.changed();
   });
 
   // ---------- the stand, by hand ----------
   const ground = valley.heightAt(STAND.x, STAND.z), partAt = CROP_IDS.map((c) => ({ c, at: new Vector3(STAND.x + PLACE[c], ground + 1, STAND.z) })), boxAt = new Vector3(STAND.x + CASH, ground + 1.05, STAND.z + 0.1);
-  let wait = 0;
+  const fishAt = new Vector3(STAND.x + FISH_PART, ground + 1, STAND.z), mealsAt = [-0.5, 0, 0.5].map((x) => new Vector3(STAND.x + MEAL_PART + x, ground + 1, STAND.z));
+  const kGround = valley.heightAt(KITCHEN.x, KITCHEN.z), grillAt = COLUMNS.map((c, i) => ({ c, at: new Vector3(KITCHEN.x + GRILL + (i - 1) * 0.4, kGround + 0.95, KITCHEN.z) })), boardAt = new Vector3(KITCHEN.x + BOARD, kGround + 0.95, KITCHEN.z);
+  let wait = 0, cuts = 0;
+  /** The grill and the cutting board. What you cook goes straight out on the stand. */
+  const cooking = (off: (p: Vector3) => number): Special | null => {
+    const k = garden.kitchen;
+    if (off(boardAt) < 0.42) {
+      const need = missing(garden).map((c) => CROP_NAME[c][c === 'tomato' ? 1 : 0]);
+      if (need.length) return { hint: `A salad needs a lettuce, a carrot, an onion and 2 tomatoes. Missing: ${need.join(', ')}`, ok: false };
+      return { hint: cuts ? `Keep chopping, ${CUTS - cuts} to go` : `Click to chop a salad. It sells for $${FOOD.salad.price}`, ok: true, act: () => {
+        cuts++; kitchen.chop(); sounds.play('hoe', 1.1, 2.1);
+        if (cuts < CUTS) return;
+        cuts = 0;
+        if (makeSalad(garden)) { sounds.play('pick', 0.8, 1.2); gardening.changed(); }
+      } };
+    }
+    const spot = grillAt.reduce((m, p) => (off(p.at) < off(m.at) ? p : m));
+    if (off(spot.at) > 0.38) return null;
+    const { c } = spot, first = COLUMNS.indexOf(c) * DEEP, on = k.grill.slice(first, first + DEEP).filter((s) => s !== null), what = c === 'fish' ? 'fish' : CROP_NAME[c][1], done = on.filter(ready).length;
+    if (done) return { hint: `Click to take ${done === 1 ? 'it' : `${done}`} off and put ${done === 1 ? 'it' : 'them'} on the stand`, ok: true, act: () => { if (takeOff(garden, c)) { sounds.play('pick', 0.9); gardening.changed(); } } };
+    if (canLay(garden, c)) return { hint: `Click to lay ${what} on the grill`, ok: true, act: () => { if (lay(garden, c)) { sounds.play('hoe', 0.8, 1.9); gardening.changed(); } } };
+    return { hint: on.length ? `Cooking, ${Math.max(1, Math.round((Math.min(...on.map((s) => s.done)) / COOK) * 100))}% done` : c === 'fish' ? 'Fish go here. Catch some at the lake' : `No ${what} in your basket or at the stand`, ok: false };
+  };
   gardening.special = (e, ahead, dt) => {
     wait -= dt;
-    if (Math.hypot(e.x - STAND.x, e.z - STAND.z) > 6) return null;
+    if (Math.abs(e.x - STAND.x) > HALF + 6 || Math.abs(e.z - STAND.z) > 5) return null;
     /** How far the crosshair passes from a point. */
     const off = (p: Vector3) => { from.copy(p).sub(e); const along = from.dot(ahead); return along < 0 ? Infinity : from.addScaledVector(ahead, -along).length(); };
     const s = garden.stand, b = off(boxAt), near = partAt.reduce((m, p) => (off(p.at) < off(m.at) ? p : m)), crop: CropId = near.c;
     if (b < 0.32) return s.box ? { hint: `Click to take $${s.box}`, ok: true, act: () => { collect(s); sounds.play('pick', 0.8, 1.5); gardening.changed(); } } : { hint: 'The cash box is empty', ok: false };
+    if (e.x > KITCHEN.x - 2.4) { const c = cooking(off); if (c) return c; }
+    const k = garden.kitchen, meals = Math.min(...mealsAt.map(off));
+    if (off(fishAt) < Math.min(0.6, off(near.at), meals)) {
+      const out = FISH.map((f) => `${k.out[f]} ${FOOD[f].name[0]}`).join(' and ');
+      if (!carriedFish(k)) return { hint: `${out} on ice. You have no fish with you`, ok: false };
+      return { hint: `Hold to lay your fish on ice. ${out} for sale`, ok: true, hold: true, act: () => {
+        if (wait > 0) return;
+        wait = EACH * 2;
+        const f = FISH.find((id) => k.fish[id])!;
+        k.fish[f] -= serve(k, f, 1);
+        sounds.play('pick', 0.5, 1.2); gardening.changed();
+      } };
+    }
+    if (meals < Math.min(0.5, off(near.at))) {
+      const out = MEALS.filter((f) => k.out[f]).map((f) => `${k.out[f]} ${FOOD[f].name[k.out[f] === 1 ? 0 : 1]}`).join(', ');
+      return { hint: out ? `For sale: ${out}` : 'Meals go here. Cook some on the grill next to the stand', ok: false };
+    }
     if (off(near.at) > 0.7) return null;
     const what = CROP_NAME[crop][1], count = `${onCounter(s, crop)} of ${OUT} on the counter, ${stored(s, crop).toLocaleString('en-US')} in storage`;
     if (s.shelf[crop] >= STORE) return { hint: 'The storage is full', ok: false };
@@ -92,10 +138,11 @@ export async function createCrew(gardening: Gardening, valley: Valley, ui: { men
     update(dt, camera) {
       eye.copy(camera.position);
       const now = Date.now();
-      if (now - real > 5000) { sellWhileAway(garden.stand, now - real); gardening.changed(); } // the tab was hidden, or the laptop asleep
+      if (now - real > 5000) { sellWhileAway(garden.stand, now - real); sellFood(garden.kitchen, garden.stand, (now - real) / 60_000); gardening.changed(); } // the tab was hidden, or the laptop asleep
       real = now;
       if (dt > 0) hand.update(dt);
       view.update(dt, hand, garden.hand.load, garden.stand.shelf, camera);
+      kitchen.update(dt, garden.kitchen, cuts, camera);
       if (hand.pouring && dt > 0 && near(hand.x, hand.z) > 0) {
         view.spout(from);
         to.set(hand.x + Math.sin(hand.yaw) * 0.8, valley.heightAt(hand.x, hand.z) + 0.1, hand.z + Math.cos(hand.yaw) * 0.8);

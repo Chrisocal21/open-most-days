@@ -3,12 +3,13 @@
  * names the square mile everything is in. Old saves must always load: when the format changes, raise VERSION and add a step to `upgrade`.
  */
 import { openDB } from 'idb';
+import { COLUMNS, COOK, DEEP, FISH, FOOD_IDS, STRINGER, newKitchen, sellFood, type Foods, type Grilling } from './kitchen';
 import { JOBS, newHand, type Job } from './needs';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newStand, sellWhileAway } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 6, SQUARE = '0,0';
+export const VERSION = 7, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -19,6 +20,8 @@ export type SaveFile = {
   /** Since version 2. Counted by crop since version 3. */
   stand: { shelf: Goods; box: number; cash: number; since: Goods };
   hand: { jobs: Record<Job, boolean>; load: Goods };
+  /** Since version 7. */
+  kitchen: { fish: { bluegill: number; pike: number }; grill: Grilling[]; out: Foods; since: Foods };
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -28,6 +31,7 @@ const byCrop = (f: (c: CropId) => number): Goods => { const g = none(); for (con
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
   stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])) }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load } },
+  kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -42,6 +46,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 4) f = { ...f, version: 4, squares: Object.fromEntries(Object.entries(f.squares ?? {}).map(([k, s]) => [k, { ...s, barrels: [] }])) }; // planters came in
   if (f.version < 5) f = { ...f, version: 5 }; // carrots and potatoes came in: a crop a save does not name counts as none
   if (f.version < 6) f = { ...f, version: 6 }; // onions, lettuce and strawberries, the same way
+  if (f.version < 7) f = { ...f, version: 7, kitchen: newKitchen() }; // the kitchen and fishing came in
   return f;
 };
 
@@ -55,6 +60,9 @@ export function unpack(file: SaveFile): Garden {
     g.stand.shelf[c] = whole(f.stand?.shelf?.[c], ROOM); g.stand.since[c] = num(f.stand?.since?.[c], 0, 1, 0);
     g.basket[c] = whole(f.basket?.[c], BASKET); g.hand.load[c] = whole(f.hand?.load?.[c], BASKET);
   }
+  for (const id of FOOD_IDS) { g.kitchen.out[id] = whole(f.kitchen?.out?.[id], ROOM); g.kitchen.since[id] = num(f.kitchen?.since?.[id], 0, 1, 0); }
+  for (const id of FISH) g.kitchen.fish[id] = whole(f.kitchen?.fish?.[id], STRINGER);
+  for (let i = 0; i < COLUMNS.length * DEEP; i++) { const s = f.kitchen?.grill?.[i], what = FOOD_IDS.find((id) => id === s?.what); if (s && what) g.kitchen.grill[i] = { what, done: num(s.done, 0, COOK, 0) }; }
   for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {
     if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;
@@ -81,7 +89,8 @@ export async function loadFarm(): Promise<Garden | null> {
   try { const f = (await db.get(STORE, SLOT)) as SaveFile | undefined; 
     if (!f) return null;
     const g = unpack(f);
-    sellWhileAway(g.stand, Date.now() - Date.parse(f.savedAt)); // the stand stayed open
+    const away = Date.now() - Date.parse(f.savedAt);
+    sellWhileAway(g.stand, away); sellFood(g.kitchen, g.stand, away / 60_000); // the stand stayed open
     return g;
   } finally { db.close(); }
 }

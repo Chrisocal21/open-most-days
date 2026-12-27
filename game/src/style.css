@@ -134,3 +134,8 @@ body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .f
 #jobs input:checked { background: #5f8f3c; }
 #jobs input:checked::after { transform: translateX(18px); }
 #jobs input:focus-visible { outline: 2px solid #f0bd68; outline-offset: 2px; }
+/* How near the fishing line is to breaking. */
+#tension { position: fixed; left: calc(50% - 90px); top: calc(50% + 58px); width: 180px; height: 8px; border-radius: 4px; background: #1b1813b3; overflow: hidden; pointer-events: none; }
+#tension i { display: block; height: 100%; width: 0; background: #d9c27a; }
+#tension.tight i { background: #d5482f; }
+#tools span[hidden] { display: none; }

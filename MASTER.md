@@ -162,7 +162,8 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 2. Sell them at the stand (1.7 and 1.8). Built, waiting for his look.
 3. The farmhand, the tractor and the job menu (Phase 16). Basic version built, with corn, carrots, potatoes and onions in the field and tomatoes, lettuce and strawberries in the garden, waiting for his look.
 4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7). Basic planters built, waiting for his look.
-5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
+5. Cooking beside the stand, and fishing off the docks (Food map, 8.1 and 8.3). Basic versions built, waiting for his look.
+6. Hunting, skinning and butchering (Phase 9), then grilled meat, jerky and stew
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
 
@@ -178,7 +179,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 | Phase 5: More land | 0/7 |  | 0% |
 | Phase 6: The train stop | 0/5 |  | 0% |
 | Phase 7: Better ways to grow | 0/9 |  | 0% |
-| Phase 8: Fishing | 0/5 |  | 0% |
+| Phase 8: Fishing | 0/5 | 2 | 0% |
 | Phase 9: Hunting | 0/9 |  | 0% |
 | Phase 10: The second square mile | 0/4 |  | 0% |
 | Phase 11: Give it away | 0/5 |  | 0% |
@@ -403,9 +404,9 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 
 ## Phase 8: Fishing
 
-- [ ] 8.1 Get Least Concern's fishing working on the new water, then add the reeling fight
-- [ ] 8.2 Trout in the creek, bluegill and bass in the lake, catfish deep down. Take out the sea fish.
-- [ ] 8.3 Carry the fish and lay it on ice at the stand
+- [ ] 8.1 Get Least Concern's fishing working on the new water, then add the reeling fight. [claude] Built: the rod comes out near deep water. Cast, wait, strike, then hold to reel and let go when it runs. Our own reeling, nothing taken from River Morning.
+- [ ] 8.2 Trout in the creek, bluegill and bass in the lake, catfish deep down. Take out the sea fish. For now, bluegill and pike everywhere.
+- [ ] 8.3 Carry the fish and lay it on ice at the stand. [claude] Built: carry up to 20. Bluegill $4, pike $12. The farmhand does not fish yet.
 - [ ] 8.4 Rod, line and bait upgrades
 - [ ] 8.5 A dock you can build
 
@@ -752,13 +753,14 @@ Chris, Dec 26: do everything free first. No Meshy until the free parts run out. 
 | Meal | Made from | Made at | Model |
 |---|---|---|---|
 | Roast corn and potatoes | Corn, potatoes | Grill | Built from the crops we have |
-| Garden salad | Lettuce, tomatoes, carrots, onions | Cutting board | Poly Haven bowl and board |
+| Garden salad | Lettuce, tomatoes, carrots, onions | Cutting board | Made in code |
 | Grilled meat | Deer or rabbit | Grill | Chris's own |
 | Jerky | Deer or rabbit | Drying rack | Chris's own |
 | Stew | Meat, carrots, potatoes, onions | Cook pot | Chris's own |
 | Grilled fish | Bluegill, pike | Grill | Built from the raw fish |
 
 - **Crops added:** onions, lettuce and strawberries, all from WeedsJS (G1). Strawberries sell fresh. Built, waiting for his look.
+- **Kitchen built, waiting for his look:** a drum grill and a cutting board at the end of the stand. Roast corn $4, roast potato $2, salad $12, grilled bluegill $8, grilled pike $24. The grill takes half a minute and nothing burns. Food goes straight onto the stand. The farmhand's Cook meals job uses what the stand has over 10 of. Still to do: meat, jerky and stew.
 - **Later:** wheat and bread, pumpkin and apple pie, strawberry jam, fish chowder, eggs, milk
 - **Meshy, only when we get there:** trout, bass and catfish; a loaf of bread; a pie. No free realistic ones found.
 - **Maybe:** KIRI's 141 scanned fruits and vegetables. Reported as CC0, needs a free account, license not confirmed on KIRI's own page.

@@ -10,6 +10,7 @@ import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
+import { createFishing } from './farm/fishingView';
 import { createGardening, type Gardening } from './farm/gardening';
 import { hardRefreshed } from './farm/fresh';
 import { clearFarm, pack, rawFarm } from './farm/save';
@@ -128,6 +129,8 @@ async function main() {
   doing('Waking up the farmhand');
   const help = (crew = await createCrew(gardening, valley, { menu: $<HTMLDialogElement>('jobs'), purse: $('purse').querySelector('b')!, closed: () => backToFarm() }));
   land.scene.add(help.view.object);
+  const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
+  land.scene.add(fishing.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
     return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${list(gardening.garden.basket) || 'nothing'} in the basket`, save: pack(gardening.garden, new Date()) };
@@ -285,11 +288,13 @@ async function main() {
   gardening.ready(true);
   help.update(0, camera);
   help.view.ready(true);
+  fishing.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   deer.ready(false);
   farm.ready(false);
   gardening.ready(false);
   help.view.ready(false);
+  fishing.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
@@ -334,6 +339,7 @@ async function main() {
     deer.update(dt, camera);
     land.update(dt);
     gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film ? null : { speed: player.speed });
+    fishing.update(dt, camera, !fly && !film);
     help.update(film ? 0 : dt, camera);
     ambience.update(dt);
     if (canvas.width === 0) return;
@@ -350,7 +356,7 @@ async function main() {
   cover.classList.add('ready');
   doing('');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

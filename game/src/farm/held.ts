@@ -208,6 +208,9 @@ export function layCobs(cob: Cob, long = COB): InstancedMesh {
 /** Show `n` of them, as many as there are places for, `up` metres above the bottom. Returns how high the next lot goes. */
 export function pileUp(m: InstancedMesh, n: number, up: number): number { m.count = Math.max(0, Math.min(m.instanceMatrix.count, n)); m.visible = m.count > 0; m.position.y = up; return up + Math.ceil(m.count / 12) * 0.034; }
 
+/** How much bigger the rod is than it was in Least Concern. */
+const ROD = 1.9;
+
 export type Held = {
   object: Group;
   /** Swing the hoe. `land` runs when the blade hits. False if it is still swinging. */
@@ -219,13 +222,17 @@ export type Held = {
   update(dt: number, camera: Camera, s: { tool: Tool; pour: boolean; moving: number; basket: Goods }): void;
   /** Where the water comes out, in the world. */
   spout(out: Vector3): Vector3;
+  /** The fishing rod: seconds since a cast began, how far it is held up, and how hard the line pulls. */
+  readonly rod: { swing: number; lift: number; pull: number };
+  /** The tip of the rod, in the world. */
+  tip(out: Vector3): Vector3;
   /** 0 to 1, how far the can is tipped. */
   readonly tipped: number;
   ready(on: boolean): void;
 };
 
 export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<Held> {
-  const loader = new GLTFLoader(), [left, right, can, basket] = await Promise.all(['left-hand', 'right-hand', 'watering-can', 'basket'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)));
+  const loader = new GLTFLoader(), [left, right, can, basket, pole] = await Promise.all(['left-hand', 'right-hand', 'watering-can', 'basket', '../fishing/rod'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)));
   const glove = new MeshStandardNodeMaterial({ map: leather(), roughness: 0.88 }), sleeveMap = flannel(), sleeve = new MeshStandardNodeMaterial({ map: sleeveMap, roughness: 0.95 });
   glove.map!.repeat.set(3, 3); sleeveMap.repeat.set(4, 6);
   const L = new Hand(left, false, glove, sleeve), R = new Hand(right, true, glove, sleeve);
@@ -240,6 +247,9 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   can.rotation.y = Math.PI; // spout away from you
   tools.can.add(can);
   tools.basket.add(basket);
+  pole.scale.setScalar(ROD); pole.rotation.y = -Math.PI / 2; // the reel on your side
+  tools.rod.add(pole);
+  const rod = { swing: 1, lift: 0, pull: 0 };
   const red = tomatoSkin();
   const pile = (g: BufferGeometry, m: Material, size: number) => {
     const all = new InstancedMesh(g, m, BASKET), put = new Matrix4();
@@ -284,6 +294,10 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
       R.curl(FIST);
       R.grip(on(v(0, 0.135, 0.158)), way(v(0, 0.85, -0.55)), way(v(-1, 0, 0)), 0.03);
       R.elbow(v(0.52, -0.55, 0.2));
+    } else if (tool === 'rod') {
+      R.curl(FIST);
+      R.grip(on(v(0, 0.03, 0)), way(v(0, 1, 0)), way(v(-1, 0, 0)), 0.03);
+      R.elbow(v(0.5, -0.6, 0.15));
     } else if (tool === 'basket') {
       L.curl(WIDE);
       L.grip(on(v(-0.187, 0.098, 0.02)), way(v(0, 0.25, -1)), way(v(0.45, -1, 0)), 0.024);
@@ -293,7 +307,8 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   };
 
   return {
-    object,
+    object, rod,
+    tip: (out) => tools.rod.localToWorld(out.set(0, 0.675 * ROD, 0)),
     get tipped() { return tip; },
     swing(land) { if (swingT < SWING) return false; swingT = 0; hit = land; return true; },
     dip() { dipT = 0; },
@@ -320,6 +335,11 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
       }
       for (const n of TOOLS) if (SEED[n]) { const t = tools[n]; t.position.set(-0.13, -0.17, -0.44); t.rotation.set(-0.25, 0.32, 0.12); }
       tools.can.position.set(mix(0.24, 0.17, tip), mix(-0.34, -0.3, tip), mix(-0.62, -0.64, tip)); tools.can.rotation.set(-tip * 0.42, mix(0.32, 0.12, tip), 0, 'YXZ');
+      if (shown === 'rod') { // back over the shoulder and out, then up while a fish is on
+        const c = rod.swing, back = ease(Math.min(1, c / 0.2)) * (1 - ease(Math.min(1, Math.max(0, (c - 0.2) / 0.16))));
+        tools.rod.position.set(0.22, -0.27 + rod.lift * 0.04, -0.46);
+        tools.rod.rotation.set(-1.02 + back * 1.3 + rod.lift * 0.5 - rod.pull * 0.22 + Math.sin(bob * 23) * 0.012 * rod.pull, 0.05, 0.1, 'YXZ');
+      }
       tools.basket.position.set(-0.05, -0.335, -0.7); tools.basket.rotation.set(0.42, 0.1, 0);
       piles.reduce((up, [c, m]) => { const n = s.basket[c] - Number(flyT < 0.98 && flying === flies[c]); return pileUp(m, c === 'lettuce' ? Math.ceil(n / HEADED) : n, up); }, 0);
       if (shown !== 'hands' || reach > 0.01) pose(shown); else L.root.visible = R.root.visible = false;

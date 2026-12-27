@@ -5,7 +5,7 @@
 import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
 import { CROP_IDS, CROP_NAME } from '../farm/garden';
-import { CASH, HALF, PART, PLACE, PRICE, STAND } from '../farm/stand';
+import { BOARD, CASH, FISH_PART, HALF, KITCHEN, MEAL_PART, PART, PLACE, PRICE, STAND } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -245,9 +245,20 @@ export function createWorks(valley: Valley): Works {
       for (const e of [-1, 1]) k.box(i + (e * PART) / 2, 0.82, 0, 0.03, 0.3, 0.72, gray);
       sign(`${name} $${price}`, x + i, y + 0.52, z + 0.39, yaw, 0.94, 0.24);
     }
+    // fish on ice, and two shelves of meals
+    for (const e of [FISH_PART + 0.5, MEAL_PART + 1]) k.box(e, 0.82, 0, 0.03, 0.3, 0.72, gray);
+    k.box(MEAL_PART, 0.82, 0.2, 1.95, 0.04, 0.32, gray).box(MEAL_PART, 0.82, -0.14, 1.95, 0.17, 0.34, gray);
+    for (const [i, w] of [[FISH_PART, 1], [MEAL_PART, 2]]) k.box(i, 0.87, 0.37, w, 0.07, 0.03, gray);
+    for (const [text, i, w] of [['BLUEGILL $4', FISH_PART - 0.24, 0.46], ['PIKE $12', FISH_PART + 0.24, 0.46], ['ROAST CORN $4', MEAL_PART - 0.72, 0.5], ['ROAST POTATO $2', MEAL_PART - 0.2, 0.5], ['SALAD $12', MEAL_PART + 0.29, 0.44], ['FISH $8 & $24', MEAL_PART + 0.76, 0.46]] as const) sign(text, x + i, y + 0.52, z + 0.39, yaw, w, 0.24);
     k.box(CASH, 0.87, 0.1, 0.3, 0.16, 0.2, green).box(CASH, 1.03, 0.1, 0.32, 0.03, 0.22, green).box(CASH, 1.061, 0.1, 0.12, 0.004, 0.02, black);
     wall(x, z, yaw, HALF * 2 + 0.26, 1);
     sign('FARM STAND', x, y + 2.05, z + 0.47, yaw, 2.3, 0.4);
+    // the kitchen table, past the end; the grill beside it is drawn with the food
+    const t = at(KITCHEN.x + BOARD, KITCHEN.z, yaw);
+    for (const i of [-0.68, 0.68]) for (const j of [-0.3, 0.3]) t.post(i, -0.3, j, 0.08, 1.16, gray);
+    for (let i = 0; i < 4; i++) t.box(0, 0.86, -0.285 + i * 0.19, 1.6, 0.045, 0.18, plank);
+    t.box(0, 0.3, 0, 1.4, 0.04, 0.6, gray);
+    wall(KITCHEN.x, KITCHEN.z, yaw, 3.1, 0.9);
   }
 
   // ---------- hunting ----------

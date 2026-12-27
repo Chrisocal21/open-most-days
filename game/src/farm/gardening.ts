@@ -11,7 +11,7 @@ import { createHeld, type Held } from './held';
 import { loadFarm, saveFarm } from './save';
 import { GardenSounds } from './sounds';
 
-const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', corn: 'Corn seeds', carrot: 'Carrot seeds', potato: 'Seed potatoes', onion: 'Onion seeds', lettuce: 'Lettuce seeds', strawberry: 'Strawberry seeds', can: 'Watering can', basket: 'Basket', box: 'Planter box', barrel: 'Water barrel' };
+const NAMES: Record<Tool, string> = { hands: 'Empty hands', hoe: 'Hoe', seeds: 'Tomato seeds', corn: 'Corn seeds', carrot: 'Carrot seeds', potato: 'Seed potatoes', onion: 'Onion seeds', lettuce: 'Lettuce seeds', strawberry: 'Strawberry seeds', can: 'Watering can', basket: 'Basket', box: 'Planter box', barrel: 'Water barrel', rod: 'Fishing rod' };
 /** How far you can work the ground, and reach a tomato (m). */
 const REACH = 3.1, ARM = 2.5;
 const SOIL = FIELDS.filter((f) => f.crop === 'garden');
@@ -26,6 +26,7 @@ export type Gardening = {
   /** The next tool along, or the one before. */
   turn(by: 1 | -1): void;
   hold(tool: Tool): void;
+  readonly tool: Tool;
   press(down: boolean): void;
   /** `walking` is null while you are flying: hands away. `hours` is the game's running clock. */
   update(dt: number, camera: PerspectiveCamera, hours: number, walking: { speed: number } | null): void;
@@ -35,6 +36,8 @@ export type Gardening = {
   ready(on: boolean): void;
   /** Something about the garden was changed from outside: draw it and save it. */
   changed(): void;
+  /** Standing by water deep enough to fish: the rod comes out, and the garden tools go away. */
+  shore: boolean;
   /** Asked first each frame: whether you are pointing at something else, like the stand. */
   special: ((eye: Vector3, ahead: Vector3, dt: number) => Special | null) | null;
 };
@@ -76,8 +79,10 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
   const changed = () => { dirty = true; view.touch(); };
   const say = (t: string) => { if (t !== said) ui.hint.textContent = said = t; };
-  const show = () => slots.forEach((s, i) => s.classList.toggle('on', TOOLS[i] === tool));
-  show();
+  /** The garden's tools in the garden, the rod by the water. */
+  const within = (t: Tool) => t === 'hands' || t === tool || (t === 'rod') === self.shore;
+  let wasShore = false;
+  const show = () => slots.forEach((s, i) => { s.classList.toggle('on', TOOLS[i] === tool); s.hidden = !within(TOOLS[i]); });
 
   const save = () => {
     if (!canSave) return Promise.resolve();
@@ -90,6 +95,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   const title = (t: string) => t[0].toUpperCase() + t.slice(1);
   /** What a click would do here, and whether it can. */
   const look = (bed: Bed | undefined, at: Vector3 | null, square: { x: number; z: number } | null, t: Hanging | null): { hint: string; ok: boolean; act?: () => void } => {
+    if (tool === 'rod') return { hint: self.shore ? '' : 'Take the rod to the water', ok: false };
     const full = carried(garden) >= BASKET, barrel = square && garden.barrels.get(bedKey(square.x, square.z));
     if (barrel && !(t && t.ripe >= 1)) {
       const n = total(barrel.crate), row = [...hookups(garden).values()].filter((b) => b === barrel).length;
@@ -141,8 +147,9 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
 
   const self: Gardening = {
-    garden, view, held, sounds, changed, special: null,
-    turn(by) { tool = TOOLS[(TOOLS.indexOf(tool) + by + TOOLS.length) % TOOLS.length]; show(); },
+    garden, view, held, sounds, changed, special: null, shore: false,
+    get tool() { return tool; },
+    turn(by) { const all = TOOLS.filter(within); tool = all[(all.indexOf(tool) + by + all.length) % all.length]; show(); },
     hold(t) { tool = t; show(); },
     press(down) { pressed = down; fresh ||= down; }, // a quick click can start and end between two frames
     update(dt, camera, now, walking) {
@@ -152,10 +159,11 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       const picking = tool === 'hands' || tool === 'basket', t = walking && picking ? tomatoAhead() : null, other = walking ? self.special?.(eye, ahead, dt) ?? null : null, can: Special = other ?? look(bed, at, square, t);
       const near = !!walking && SOIL.some((f) => eye.x > f.x0 - 8 && eye.x < f.x1 + 8 && eye.z > f.z0 - 8 && eye.z < f.z1 + 8);
       say(walking ? can.hint : '');
-      ui.bar.classList.toggle('show', near || (!!walking && tool !== 'hands'));
+      if (self.shore !== wasShore) { wasShore = self.shore; show(); }
+      ui.bar.classList.toggle('show', near || (!!walking && self.shore) || (!!walking && tool !== 'hands'));
       ui.dot.classList.toggle('show', !!walking && (near || !!other || tool !== 'hands'));
       ui.dot.classList.toggle('ok', can.ok);
-      view.mark(walking && !other && !picking && square && (bed || mine(square)) ? square : null, can.ok);
+      view.mark(walking && !other && !picking && tool !== 'rod' && square && (bed || mine(square)) ? square : null, can.ok);
       view.glow(!other && t && t.ripe >= 1 ? t : null);
       // the hoe keeps swinging while you hold the button; planting and picking are one press each
       if (walking && can.act && (fresh || (pressed && (other ? other.hold : tool === 'hoe')))) can.act();
@@ -193,5 +201,6 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
     save,
     ready(on) { view.ready(on); held.ready(on); },
   };
+  show();
   return self;
 }

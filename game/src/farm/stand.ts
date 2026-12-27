@@ -8,7 +8,11 @@ export const OUT = 40, STORE = 1_000_000, BETWEEN = 0.1;
 /** Where it stands, by Home's drive, facing the highway. Metres in the world. */
 export const STAND = { x: -170, z: -2.6, yaw: 0 };
 /** The counter, from its middle: how wide each crop's part is, the middle of each part, the cash box at the end, and half its length. */
-export const PART = 1, PLACE: Goods = { tomato: -3.3, corn: -2.3, carrot: -1.3, potato: -0.3, onion: 0.7, lettuce: 1.7, strawberry: 2.7 }, CASH = 3.5, HALF = 3.8;
+export const PART = 1, PLACE: Goods = { tomato: -4.8, corn: -3.8, carrot: -2.8, potato: -1.8, onion: -0.8, lettuce: 0.2, strawberry: 1.2 }, CASH = 5, HALF = 5.3;
+/** Past the crops: fish on ice, and a double part for meals. */
+export const FISH_PART = 2.2, MEAL_PART = 3.7;
+/** The kitchen, just past the end of the stand: its middle, and how far along from it the grill and the board are (m). */
+export const KITCHEN = { x: STAND.x + HALF + 2.1, z: STAND.z }, GRILL = -0.75, BOARD = 0.8;
 
 export type Stand = { /** Everything the stand holds of each crop, on the counter and in storage. */ shelf: Goods; box: number; /** Cash in your pocket. */ cash: number; /** Hours since the last sale of each. */ since: Goods };
 export const newStand = (): Stand => ({ shelf: none(), box: 0, cash: 0, since: none() });

@@ -5,13 +5,14 @@
 import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
 import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden } from './garden';
+import { kitchenWork, workKitchen } from './kitchen';
 import { FIELD, GARDEN, STRIPS, WEST, EAST, needs, sowing, stripBeds, type Job } from './needs';
 import { unload, type Barrel } from './planters';
-import { STAND, STORE, collect, stock } from './stand';
+import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
-export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed'; x: number; z: number; bed?: Bed; n?: number };
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked'; x: number; z: number; bed?: Bed; n?: number };
 
 /** Walking with a full basket, and jogging back with it empty (m/s). The tractor, plowing. */
 export const WALK = 2, RUN = 3.6, DRIVE = 3;
@@ -23,8 +24,10 @@ const CRATEFUL = 10;
 const HANDFUL = 6;
 /** Where he waits, and the way from the garden down the drive to the stand. */
 export const HOME: Pt = { x: -217.5, z: -90 };
-const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - 3.4, z: STAND.z + 2.2 }];
+const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - HALF - 0.6, z: STAND.z + 2.2 }];
 const COUNTER: Pt = { x: STAND.x, z: STAND.z + 1.05 };
+/** Where he stands to cook, and how near he must be to do it before anything else. */
+const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
 /** The parked tractor, looking east. Its plow rides this far behind its middle. */
 export const PARK: Pt & { yaw: number } = { x: -243, z: -88, yaw: Math.PI / 2 };
 export const TOW = 3.4;
@@ -161,6 +164,10 @@ export class Farmhand {
     const pickable = jobs.pick && !full ? n.ripe : [], crates = jobs.pick && !full ? n.crates.filter((c) => total(c.crate) >= CRATEFUL) : [];
     const fits = CROP_IDS.reduce((s, c) => s + Math.min(g.hand.load[c], STORE - g.stand.shelf[c]), 0);
     if (jobs.stand && load && fits >= Math.min(load, ROOM) && (load >= HAUL || !(pickable.length || crates.length))) return set(visit('Taking the harvest to the stand'));
+    // while he is down at the stand he cooks before he goes; otherwise only when nothing else wants doing
+    const food = jobs.cook ? kitchenWork(g) : null, by = far(this, STOVE) < BY;
+    const kitchen = (): Task => ({ job: 'cook', text: 'Cooking at the stand', path: walkTo(this, STOVE), face: { x: STOVE.x + (food!.salads && !food!.off && !food!.on ? BOARD : 0), z: KITCHEN.z }, move: 'plant', seconds: 2.6, hit: 0.6, still: () => g.hand.jobs.cook, act: () => { if (workKitchen(g)) this.did({ what: 'cooked', ...STOVE }); } });
+    if (food && by && food.off + food.on + food.salads) return set(kitchen());
     let b: Bed | undefined, c: Barrel | undefined, s: Pt | undefined;
     if (jobs.water && (b = at(n.dry))) { const d = b; return set(work('water', 'Watering', d, 'water', POUR_SECONDS + 0.7, 0.6, () => { water(g, d.x, d.z, POUR_SECONDS * 1.2); this.did({ what: 'watered', ...middleOf(d), bed: d }); }, () => d.wet < 0.9)); }
     const sow = (crop: CropId) => { const job = sowing(crop), d = jobs[job] && at(n.empty[crop]); return d ? work(job, `Planting ${CROP_NAME[crop][1]}`, d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, crop)) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant) : null; };
@@ -186,6 +193,10 @@ export class Farmhand {
     }
     if (jobs.dig && (s = at(n.patch))) { const d = s; return set(work('dig', 'Digging beds', d, 'hoe', 2, 0.5, () => { if (dig(g, d.x, d.z)) this.did({ what: 'dug', ...middleOf(d) }); }, () => !g.beds.has(bedKey(d.x, d.z)))); }
     if (jobs.stand && g.stand.box >= 20 && !load) return set(visit('Fetching the cash from the stand'));
+    if (food && !load) {
+      if (food.off + food.on + food.salads) return set(kitchen());
+      if (by && g.kitchen.grill.some(Boolean)) { this.stand(); this.doing = 'Minding the grill'; return null; }
+    }
     if (far(this, HOME) > 1) return { job: 'home', text: '', path: walkTo(this, HOME), face: { x: HOME.x + 5, z: HOME.z + 9 }, move: 'brow', seconds: 5, hit: 1, act: () => {}, still: () => true };
     this.stand();
     return null;
