@@ -65,6 +65,8 @@ Full credit sources for the world, textures, sounds, code, and models stay in [C
 
 ## 3a. NPC vehicle candidates — found / existing, not imported
 
+**Use these first (Dec 27):** fifteen placeholder vehicles built in code, with a known source, are in [vehicles](../vehicles/README.md). They cover V01, V02 and V03 below. Improve these before looking for downloads.
+
 See [NPC_ROSTER.md](NPC_ROSTER.md) for the proposed five-worker cast, personality, clothing, dialogue, schedules and vehicle assignments. Chris likes the direction. The new names, looks and exact lines are not final. Existing names Hal, Walt and Gus remain unchanged. No new NPC models or vehicle Meshy credits.
 
 | Canonical asset | Source and license | Status |

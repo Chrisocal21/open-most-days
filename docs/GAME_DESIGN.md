@@ -186,6 +186,20 @@ The base already snaps foundations, walls, doors, windows, floors, roofs and sta
 
 **Every building should hold something:** barn, greenhouse, grow room, ice house, dock, tool shed, home.
 
+## From hand tools to your own trucks
+
+Chris, Dec 27. An idea with tasks (Phase 17), not built and not planned in detail.
+
+1. **Start by hand.** You dig, water, pick, hunt and carry on foot.
+2. **Buy equipment.** A farm supply store sells the tractor, plow, seeder, trailers, harvester and hand tools.
+3. **Buy a vehicle.** A small used car and truck lot sells pickups, a van and a car, for you to own and drive.
+4. **Your workers save up too.** Each one earns money from the work they do. When they have enough, they buy their own vehicle without you doing anything, and you see it parked where they work. It never comes out of your cash. Until then they walk, as they do now.
+
+- Both places need made-up names. No real brands.
+- Farms saved before this keep the tractor and everything else they already have.
+- The vehicles are the ones in [vehicles](../vehicles/README.md).
+- Still to decide: prices, what workers earn, whether a new farm starts without the tractor, and whether it is two places or one.
+
 ## The stand
 
 - Changed by Chris, Dec 26: a small walk-in farm market by the road, not one long counter. Built, waiting for his look.

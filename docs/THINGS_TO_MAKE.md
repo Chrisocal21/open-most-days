@@ -16,7 +16,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Shelves, counters, store goods | Free (Poly Haven) and ours | 13 | To do |
 | The store worker, butcher and smoker | Chris's own, from Project Baja, made with Meshy | 9, 13 | In the game, waiting for a look |
 | Town shopkeepers | Ideas in `docs/NPC_ROSTER.md`. No models picked. | 13 | Open |
-| A vehicle for each worker | Choices in `docs/NPC_ROSTER.md`. Chris may bring his own. | 9, 16 | None has a checked source yet |
+| A vehicle for each worker | Built in code, in `vehicles/` | 9, 16 | Placeholders made. ChatGPT improves them, then they go in. |
 | Deer | Chris's own, made with Meshy | 14 | In the game, waiting for a look |
 | Chicken, rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
 | Cow | Chris's own (C17), more detail added | 14 | To do |
@@ -30,7 +30,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Watering can, baskets, crates, hand tools | Free (G3) | 1 | Can and basket are in the game |
 | Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | The hoe is in the game |
 | Tractor and plow | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
-| Seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
+| Harvester, grain truck, grain trailer, seeder, flat trailer, farm cart, boat and boat trailer | Built in code, in `vehicles/` | 8, 16 | Placeholders made, not in the game |
 | The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Corn, carrots, potatoes | Chris's own, made with Meshy | 3 | In the game, waiting for a look |
 | Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |

@@ -34,6 +34,7 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 
 - Dec 27, 2026: Crops grow slower, and you can pause, slow down or speed up time like in farming sims. It never makes workers or machines faster.
 - Dec 27, 2026: Order after that: the whole field, a harvester with a grain trailer and truck, two more farmhands, then talking to people up close. The fishing worker comes after these.
+- Dec 27, 2026: You start farming and hunting by hand and work up to owning machines. A farm supply store and a car dealer sell them. Workers buy their own vehicles with the money they earn, without you doing anything.
 
 ## Decided by the Forge
 

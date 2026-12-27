@@ -11,6 +11,7 @@
 | Valley Landscape, the land engine in `game/src/land` (commit e29335f, changed by us) | mpsmith414 | MIT, `licenses/valley-landscape-LICENSE.txt` |
 | Ground and bark textures, outdoor sounds | Poly Haven, ambientCG, and Joseph Sardin of BigSoundBank. Each file is listed in `game/public/assets/CREDITS.md`. | CC0 |
 | Every whole building (farmhouse, barns, silos, coop, sheds, shops, houses and log cabins) and the building textures, from threejs-worldgen (commit 625146f). Built from its Blender scripts, then slimmed and weathered by us with `tools/buildings`. | AskAlice | Apache 2.0, `licenses/threejs-worldgen-LICENSE.txt` |
+| The placeholder vehicles in `vehicles/` (not in the game yet). The shapes are ours, made by `tools/vehicles`, which uses the mesh builder from threejs-worldgen (commit 625146f). | Us, and AskAlice for the mesh builder | Apache 2.0 for the mesh builder, `licenses/threejs-worldgen-LICENSE.txt` |
 | Photos behind the building textures | Poly Haven and ambientCG. Each one is listed in `game/public/assets/buildings/CREDITS.md`. | CC0 |
 | The red mountains to the north, traced from elevation maps of Castle Valley, Utah (3D Elevation Program) with `tools/mountains` | U.S. Geological Survey | Public domain |
 | The logo on the start screen, and the logo drafts in the main folder | Drawn for this game with OpenAI's image tool | Made for this game |
@@ -31,3 +32,4 @@
 | Hands, `generic-hand` from WebXR Input Profiles, by way of Zombie Siege. The gloves and sleeves are ours. | Amazon | MIT, `licenses/hands-LICENSE.txt` |
 | Watering can and basket, slimmed by us with `tools/garden`. Artists are in `game/public/assets/garden/CREDITS.md`. | Poly Haven | CC0 |
 | The watering rule: how long soil stays damp and crops take to ripen, from Stone Age Hunt. The idea only, no code. | MolNi1993 | Apache 2.0 |
+| Improved farmhand pickup in `vehicles/improved/` (not in the game yet), adapted by ChatGPT from [Pickup Truck](https://poly.pizza/m/qn4grQgHm8) | Quaternius | CC0 1.0, `licenses/quaternius-pickup-CC0.txt` |

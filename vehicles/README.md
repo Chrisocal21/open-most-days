@@ -1,0 +1,47 @@
+# Placeholder vehicles
+
+Fifteen simple vehicles for the workers and the farm, built in code. No Meshy. **They are not in the game yet.** ChatGPT improves the looks first, then Claude Code puts them in.
+
+![All fifteen](placeholders/all-vehicles.jpg)
+
+Each has a `.glb` model in `placeholders/` and four views in `placeholders/pictures/`.
+
+| File | For | Notes |
+|---|---|---|
+| `farmhand-pickup` | Eli | Faded blue, one odd fender, toolbox |
+| `hunter-pickup` | Dale | Olive, front cargo rack, bed rails, cooler, box |
+| `smoker-pickup` | Gus | Cream and barn red, wood rack and logs |
+| `fisher-pickup` | The fishing worker (no name yet) | Rod rack, cooler, tackle box |
+| `butcher-van` | Walt | Off-white, blank sides |
+| `clerk-sedan` | Hal | Beige, older compact |
+| `delivery-truck` | The delivery business, later | Roll-up back door |
+| `farm-cart` | Any farm worker | Small cart with a dump bed and two crates |
+| `harvester` | The field | Reel, auger, cab, grain tank, unloading pipe |
+| `grain-truck` | The field | The bed tips from the back |
+| `grain-trailer` | The tractor | Hopper with a side chute |
+| `seeder` | The tractor | Ten discs |
+| `flat-trailer` | The tractor or a pickup | Hay bales can be hidden |
+| `fishing-boat` | The lake | Small flat boat with a motor |
+| `boat-trailer` | A pickup | The boat sits on `spot_boat` |
+
+The four pickups share one shape, so improving one can improve them all. The game already has its own tractor and plow.
+
+## Rules for whoever improves them
+
+Better shapes, wear, rust, mud, seams and textures are all welcome. Please keep these the same, or the vehicle will not work in the game:
+
+1. **Size and direction.** 1 unit is 1 metre, y is up, the front faces +z, and the ground is y = 0.
+2. **Part names and pivots.** Wheels, `reel`, `header`, `header_auger`, `unload_pipe`, `tailgate`, `grain_bed`, `dump_bed`, `door_back`, `motor` and `propeller` move. Anything called `load_...`, plus coolers and boxes, can be hidden. Keep each one a separate object with the same name and the same origin.
+3. **`spot_...` empties.** They mark the driver, the cargo and the hitch. Keep them where they make sense on the new shape.
+4. **Paint stays apart.** `paint` is the body colour and `paint2` the second colour, so one vehicle can be recoloured. Keep glass, metal, rubber and lights as their own materials.
+5. **Size limits.** Up to 15,000 triangles each (these use 500 to 8,300), and one shared 1K texture set.
+6. **Looks.** Worn but cared-for, 1980s to 1990s Midwest. No real brands, badges or shapes copied from a real model. No weapons on the trucks.
+7. **Sources.** Only free parts whose licence allows use in a public project. Write down where each came from. No Meshy.
+
+Save improved models in a new folder, `vehicles/improved/`, with the same file names. Leave `placeholders/` alone, because the tool below writes over it.
+
+## Making them again
+
+    node tools/vehicles/vehicles.mjs <threejs-worldgen folder> vehicles/placeholders
+
+The shapes are our own. The code that turns them into models uses the mesh builder from threejs-worldgen (AskAlice, Apache 2.0, commit 625146f).

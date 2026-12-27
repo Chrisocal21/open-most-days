@@ -321,3 +321,16 @@ Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right afte
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
 
 **Stop and look:** does the farm earn on its own while you garden?
+
+## Phase 17: Buying equipment and vehicles
+
+Start by hand, then work up to owning machines. Added by Chris, Dec 27. The idea is in `docs/GAME_DESIGN.md`.
+
+- [ ] 17.1 A plan Chris says yes to: prices, what workers earn, and what a new farm starts with
+- [ ] 17.2 A farm supply store where you buy the tractor, tools and field equipment
+- [ ] 17.3 A used car and truck lot where you buy a vehicle
+- [ ] 17.4 Get in and drive what you own, and load it by hand
+- [ ] 17.5 Workers earn money, save up and buy their own vehicle on their own
+- [ ] 17.6 Farms saved before this keep what they already have, with tests
+
+**Stop and look:** does buying the first truck feel earned?

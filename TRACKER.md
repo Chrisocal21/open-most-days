@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 39 | 30% |
-| Still to do | 91 | 69% |
-| **All** | **131** | `▒▒▒░░░░░░░` |
+| Built or partly built, waiting for you to look | 39 | 28% |
+| Still to do | 97 | 71% |
+| **All** | **137** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
 
@@ -46,12 +46,13 @@ One at a time. Stop after each so he can look.
 | | What | Where it stands |
 |---|---|---|
 | 1 | **The whole field** (16.9): the tractor plows and seeds all of it, and sprinklers water it | Next up |
-| 2 | **A harvester, a grain trailer and a grain truck** (16.10) | Made in code from the free kit. No Meshy. |
+| 2 | **A harvester, a grain trailer and a grain truck** (16.10) | Simple models are made, in [vehicles](vehicles/README.md). ChatGPT improves them, then they go in the game. |
 | 3 | **Two more farmhands** (16.11) | You hire them on the phone |
 | 4 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
 | 5 | **Someone to fish for you** (8.3) | Plan written. A new hired worker, not the farmhand. Needs a name and a personality. |
-| 6 | **A vehicle for each worker:** they drive out to hunt, fish and farm, load up and bring it to the market | Chris is finding the vehicle. It needs a known source. The main dock is about 500 m from the market, so fishing gains most. See [the people](docs/NPC_ROSTER.md) and [the hunter's truck](docs/HUNTING_AND_CARGO.md). |
-| 7 | **Plant houses,** supply drops and hydroponics (Phase 7) | Not planned yet |
+| 6 | **A farm supply store and a car dealer** (Phase 17): start by hand, then buy your own equipment and truck | New idea from Chris, in [the game design](docs/GAME_DESIGN.md). Needs a plan and prices first. |
+| 7 | **A vehicle for each worker** (17.5), bought on their own with money they earn: they drive out to hunt, fish and farm, load up and bring it to the market | Simple models for everyone are made, in [vehicles](vehicles/README.md). ChatGPT improves them first. The farmhand's pickup is improved and waiting for Chris to look. The main dock is about 500 m from the market, so fishing gains most. See [the people](docs/NPC_ROSTER.md) and [the hunter's truck](docs/HUNTING_AND_CARGO.md). |
+| 8 | **Plant houses,** supply drops and hydroponics (Phase 7) | Not planned yet |
 
 ## Later: ideas written up, not in the order yet
 
@@ -90,6 +91,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 9 | 5 | 64% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒░░░░░` | 0 | 6 | 6 | 50% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
+| Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | Later | 5. More land | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |

@@ -35,6 +35,7 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 
 | File | What it holds |
 |---|---|
+| [vehicles/README.md](vehicles/README.md) | The placeholder vehicles, and the rules for improving them |
 | [docs/ASSET_TRACKER.md](docs/ASSET_TRACKER.md) | Every model and picture: what we have, where it came from, what is blocked. Look here before asking for anything new. |
 | [docs/NPC_ROSTER.md](docs/NPC_ROSTER.md) | The people: names, looks, personalities, sample lines, and a vehicle for each |
 | [docs/NPC_CHARACTER_PROMPTS.md](docs/NPC_CHARACTER_PROMPTS.md) | Picture prompts for ten people, for reference pictures only |
