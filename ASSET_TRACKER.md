@@ -69,13 +69,23 @@ See [NPC_ROSTER.md](NPC_ROSTER.md) for the proposed five-worker cast, personalit
 
 | Canonical asset | Source and license | Status |
 |---|---|---|
-| V01 — old pickup | Existing Project Baja `viewer/bug_viewer/public/models/VEH_M_BlueRustPickup_Drive.glb`, MASTER M6 (about 40k triangles) | **Existing candidate, blocked for import:** verify that specific model's original source/license, generic styling, reduce detail; one shared base for farmhand, hunter and smoker |
+| V01 — old pickup | Existing Project Baja `viewer/bug_viewer/public/models/VEH_M_BlueRustPickup_Drive.glb`, MASTER M6 (about 40k triangles) | **Existing candidate, blocked for import:** verify that specific model's original source/license, generic styling, reduce detail; one shared base for farmhand, hunter and smoker; Dale's hunter variant adds original low front game rack, open cargo bed, rails and cooler instead of enclosed cap |
 | V01 fallback / road traffic | [threejs-vehicles](https://askalice.github.io/threejs-worldgen/vehicles/), AskAlice, Apache-2.0, MASTER B4 | **Found:** use only neutral car/pickup designs, not branded lookalikes. Procedural, not a GLB; inspect pinned project commit first. No new dependency without approval. |
 | V02 — budget sedan | [Murphy '92](https://sketchfab.com/3d-models/murphy-92-low-poly-model-bae7fbb58bc04de1ab2d62cd056a4652), Daniel Zhabotinsky, listing CC Attribution, 16.4k triangles | **Found:** Hal; exact license version and downloaded model not yet verified. |
 | V03 — panel van | [Shvan '92](https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f), Daniel Zhabotinsky, listing CC Attribution, 23k triangles | **Found, conditional:** Walt; inspect for sufficiently generic design, file, and exact license version, simplify. |
 | V04 — vintage station wagon | [Fairheaven SW '80](https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4), Daniel Zhabotinsky, listing CC Attribution, 23.2k triangles | **Found / parked:** optional future vehicle only. |
 
 No files acquired, no new model generations, no in-game imports or performance checks. The listing license is not the same as verified source/file provenance. Keep RPG-style personality notes in NPC_ROSTER; keep this registry for canonical assets. Before importing: check asset library and existing game first, inspect exact license, minimize geometry, verify brand-free shape and file, add credits/licensing, and play-test.
+
+## 3b. Town expansion design handoffs — no new asset generations
+
+| Canonical work | Reference / asset reuse | Status |
+|---|---|---|
+| Dale hunter pickup cargo rack and bed | [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md); V01 base, original simple front rack/bed rail geometry, existing animal meshes as non-graphic secured cargo proxies | **Direction requested by Chris, details proposed.** No truck/rack asset imported or generated; specific V01 provenance remains unresolved. |
+| NPC cast visual references | [NPC_CHARACTER_PROMPTS.md](NPC_CHARACTER_PROMPTS.md), ten character prompts (five existing workers, four future residents, Vern Bell) | **Prompt-only.** Existing five mesh models remain; new NPCs need approved existing/free model review. No image/model generation. |
+| Town buildings / hollow interiors | [TOWN_INTERIORS.md](TOWN_INTERIORS.md); preserve current placed buildings, reuse original generator/modules and existing props | **Design handoff.** Nothing hollowed/modified in this session. One pilot shell before rollout. |
+| Vern's garage | [TOWN_INTERIORS.md](TOWN_INTERIORS.md); existing house/garage or modular attachment, original simple props and generic sedan V02 | **Discovery direction requested by Chris; new character/details proposed.** No NPC/house mesh or dialogue implementation. |
+| Goods, restaurant buyers, delivery depot | [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md); existing goods/recipes verified from code, reusable van/pickup/crate families | **Catalog and conceptual loop only.** Existing retail/processing unchanged; future goods, recipes, restaurants, freight UI and driving not implemented. |
 
 ## 4. Current design and content handoff
 
@@ -127,3 +137,5 @@ For the next asset: check this registry, MASTER, credits and existing project/li
 **Log — Dec 27:** Initial registry reconciled with the current repository and Chris's priority list. The approved coop design and source findings are recorded; only documentation changed, no new assets generated and no game behavior edited.
 
 **Log — Dec 27 (NPC planning):** Added a proposed cast handoff and candidate vehicle sources to avoid duplicate asset work. No game code or models changed.
+
+**Log — Dec 27 (town expansion):** Added original documents for hunting/cargo, NPC prompts, hollow interiors/Vern's garage, and goods/distribution. Chris liked roster direction; additional features remain design handoffs pending implementation/QA. No asset downloads, Meshy calls or game-code edits.
