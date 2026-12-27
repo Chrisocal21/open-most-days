@@ -52,6 +52,8 @@ export type Buildings = {
   /** Lamplight in the windows, 0 to 1. */
   setNight(amount: number): void;
   update(dt: number, camera: PerspectiveCamera): void;
+  /** Crops, while loading: see crops.ts. */
+  ready(on: boolean): void;
   /** If a body of radius `r` here is in a wall, the nearest place outside it. */
   wallPush(x: number, z: number, r: number): { x: number; z: number } | null;
   /** The floor of a dock, bridge or platform here, or -Infinity. */
@@ -106,6 +108,7 @@ export async function createBuildings(valley: Valley, tier: Tier): Promise<Build
     object,
     setNight: (a) => { night.value = a; },
     update: crops.update,
+    ready: crops.ready,
     deckAt: (x, z) => deckAt(works.decks, x, z),
     wallPush(x, z, r) {
       for (const b of walls) if (Math.abs(b.x - x) < 45 && Math.abs(b.z - z) < 45) { const out = pushOutOf(b, x, z, r); if (out) return out; }

@@ -17,9 +17,22 @@
       <h1><img src="/assets/title-logo.webp" alt="Open Most Days" width="1200" height="614" /></h1>
       <p id="say">Loading...</p>
       <button id="open-settings" type="button">Settings</button>
+      <button id="crash-report" type="button" hidden>Save report</button>
     </div>
-    <dialog id="settings" aria-labelledby="settings-title">
+    <dialog id="settings" class="panel" aria-labelledby="settings-title">
       <h2 id="settings-title">Settings</h2>
+      <label class="choice">Graphics
+        <select id="graphics">
+          <option value="auto">Automatic</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <p class="small">Automatic picks what suits this computer. Changing it reloads the game. Your farm is kept.</p>
+      <h3>Is it running badly?</h3>
+      <p class="small">Play the one-minute film. It measures this computer, then gives you a report to send back.</p>
+      <div class="row"><button id="play-film" type="button" disabled>Play the film</button><button id="save-report" type="button">Just save a report</button></div>
       <h3>Keys</h3>
       <ul class="keys">
         <li><b>W A S D</b>walk</li>
@@ -31,7 +44,8 @@
         <li><b>1 to 0</b>visit places</li>
         <li><b>T</b>later in the day</li>
         <li><b>F</b>fly</li>
-        <li><b>F9</b>speed test</li>
+        <li><b>F9</b>film and speed report</li>
+        <li><b>Shift + F9</b>speed test while you walk</li>
       </ul>
       <form method="dialog"><button>Close</button></form>
     </dialog>

@@ -1,5 +1,6 @@
 /** Open Most Days: load the first square mile and walk around it. */
-import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, viewpointPose, type LoadStage, type Tier } from './land';
+import { errors, event, events } from './report/log'; // first, so it hears every error
+import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, remember, stored, viewpointPose, type LoadStage, type Tier } from './land';
 import { fpsMeter } from './fps';
 import { elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
@@ -8,6 +9,14 @@ import { BODY, DEEP, Walker } from './player/walker';
 import { createDeer } from './animals/deerView';
 import { Herds } from './animals/herds';
 import { createGardening } from './farm/gardening';
+import { pack, rawFarm } from './farm/save';
+import { Watch, firstPick, readChoice, readPick, type Pick } from './graphics/auto';
+import { chip as findChip, chipName, probe } from './graphics/probe';
+import { readComputer, readFiles } from './report/computer';
+import { LENGTH, SHOTS, STARTS, filmAt } from './report/film';
+import { Recorder, summarize } from './report/recorder';
+import { fileName, write, type Report } from './report/report';
+import { createShow, download } from './report/show';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -24,14 +33,67 @@ $('open-settings').addEventListener('click', (e) => {
   settings.showModal();
 });
 
-const picked = new URLSearchParams(location.search).get('tier');
-const tier: Tier = picked === 'medium' || picked === 'high' ? picked : 'low';
+/** What the report needs to know, filled in as the game loads, so there is something to send even if it never gets going. */
+const known = {
+  chip: 'unknown', tier: 'low' as Tier, pick: null as Pick | null, stopped: null as string | null, film: null as Report['film'], loading: [] as Report['loading'],
+  landRemembered: null as boolean | null, renderer: null as Parameters<typeof readComputer>[0], farm: async (): Promise<Report['farm']> => ({ note: 'The farm as it was last saved', save: await rawFarm() }),
+  save: async () => {},
+};
+let step = { what: 'Opening the page', from: 0 };
+const doing = (what: string) => {
+  const now = performance.now();
+  known.loading.push({ what: step.what, seconds: (now - step.from) / 1000 });
+  step = { what, from: now };
+  if (what) say.textContent = `${what}...`;
+};
+
+const asked = new URLSearchParams(location.search).get('tier'), forced = asked === 'low' || asked === 'medium' || asked === 'high' ? asked : null;
+const choice = forced ?? readChoice(stored('omd.graphics', 'auto'));
+// works even while loading, so a quality that is too much can always be changed back
+const quality = $<HTMLSelectElement>('graphics');
+quality.value = choice;
+quality.addEventListener('change', async () => {
+  remember('omd.graphics', quality.value);
+  if (quality.value === 'auto') remember('omd.autoGraphics', null); // look again
+  await known.save();
+  location.assign(location.pathname);
+});
+async function saveReport() {
+  const made = new Date().toISOString();
+  const report: Report = {
+    made, version: __VERSION__, built: __BUILT__, stopped: known.stopped,
+    graphics: { quality: known.tier, chosen: choice === 'auto' ? 'picked automatically' : 'chosen by the player', pick: known.pick },
+    film: known.film, computer: await readComputer(known.renderer, known.chip), loading: known.loading, landRemembered: known.landRemembered, files: readFiles(), errors, events,
+    farm: await known.farm().catch((e) => ({ note: `The farm could not be read: ${e}`, save: null })),
+  };
+  download(fileName(made), write(report));
+}
+for (const id of ['crash-report', 'save-report']) $(id).addEventListener('click', (e) => { e.stopPropagation(); void saveReport(); });
+
+/** The graphics quality to load with: the player's own choice, or what was found to suit this chip. */
+async function chooseTier(): Promise<Tier> {
+  const adapter = await findChip();
+  if (!adapter) throw new Error('This browser cannot reach the graphics chip. Try a recent Chrome or Edge, and check that hardware acceleration is on.');
+  known.chip = chipName(adapter.info);
+  if (choice !== 'auto') return choice;
+  known.pick = readPick(stored('omd.autoGraphics', null), known.chip);
+  if (!known.pick) {
+    doing('Seeing what this computer can do');
+    known.pick = firstPick(await probe(adapter), innerWidth * innerHeight * Math.min(1, devicePixelRatio) ** 2, known.chip);
+    remember('omd.autoGraphics', known.pick);
+  }
+  return known.pick.tier;
+}
 
 async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
-  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, onProgress: (stage) => (say.textContent = `${STAGES[stage]}...`) });
+  const tier = (known.tier = await chooseTier());
+  if (choice === 'auto') quality.options[0].textContent = `Automatic (${tier})`;
+  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
+  known.renderer = land.renderer;
+  known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;
-  say.textContent = 'Raising the barns...';
+  doing('Raising the barns');
   const farm = await createBuildings(valley, tier);
   land.scene.add(farm.object);
   land.setHour(PRESETS.golden - 1);
@@ -40,6 +102,7 @@ async function main() {
   renderer.onDeviceLost = (info) => {
     lost(info);
     void renderer.setAnimationLoop(null);
+    if (choice === 'auto' && known.pick && tier !== 'low') remember('omd.autoGraphics', { ...known.pick, tier: 'low', tooHeavy: tier, why: `the graphics chip gave up on ${tier}` });
     fail(new Error('The graphics chip stopped responding. Reload the page.'));
   };
 
@@ -51,9 +114,14 @@ async function main() {
   }), steps = new Footsteps(valley), ambience = createAmbience(land);
   const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), deer = await createDeer(herds.deer, valley.heightAt, tier);
   land.scene.add(deer.object);
-  say.textContent = 'Fetching the hoe...';
+  doing('Fetching the hoe');
   const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
   land.scene.add(gardening.view.object, gardening.held.object);
+  known.farm = async () => {
+    const beds = [...gardening.garden.beds.values()];
+    return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${gardening.garden.basket.tomato} tomatoes in the basket`, save: pack(gardening.garden, new Date()) };
+  };
+  known.save = gardening.save;
   let fly: FreeFly | null = null;
   const sign = (text: string) => {
     place.textContent = text;
@@ -83,13 +151,58 @@ async function main() {
   };
 
   const pace = pacing({ renderer, min: WORLD_QUALITY[tier].minScale, tier, measure: false, done: gpuDone(renderer), remember: () => {}, label: () => {} });
-  const info = (renderer.backend as unknown as { device?: { adapterInfo?: GPUAdapterInfo } }).device?.adapterInfo;
-  const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(' ') || 'unknown' });
+  const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: known.chip });
+  const watch = choice === 'auto' && known.pick ? new Watch(known.pick, WORLD_QUALITY[tier].minScale) : null;
+  const settle = (pick: Pick) => {
+    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up;
+    known.pick = pick;
+    remember('omd.autoGraphics', pick);
+    event(`automatic graphics: ${pick.tier} next time (${pick.why})`);
+    if (slower && waiting) return location.reload(); // nobody has started yet: load the lighter one now
+    if (slower) sign('Lighter graphics next time you play');
+  };
+
+  // the F9 film. Nothing on the farm changes while it plays: the clock is put back and the player never moves.
+  let film: { t: number; shot: number; hours: number; paused: boolean; rec: Recorder } | null = null, opening = false, everything: Promise<unknown> = Promise.resolve();
+  const show = createShow({ save: saveReport, again: () => void playFilm() });
+  async function playFilm() {
+    if (film || opening) return;
+    opening = true;
+    if (settings.open) settings.close();
+    if (playing()) document.exitPointerLock();
+    void ambience.resume();
+    show.begin('Getting the film ready...');
+    await everything; // so shaders still being made in the background do not count against it
+    if (!opening) return show.end(); // Esc
+    pace.reset();
+    event('the film started');
+    film = { t: 0, shot: -1, hours: land.clock.hours, paused: land.clock.paused, rec: new Recorder(gpuDone(renderer)) };
+    land.clock.paused = true;
+    opening = false;
+  }
+  const endFilm = () => {
+    if (!film) { opening = false; return; }
+    const { t, hours, paused, rec } = film;
+    film = null;
+    land.setHour(hours % 24);
+    land.clock.hours = hours;
+    land.clock.paused = paused;
+    show.end();
+    event(t >= LENGTH ? 'the film finished' : 'the film was stopped early');
+    const summary = summarize(rec.frames, SHOTS.map((s) => s.name), STARTS);
+    known.film = { length: LENGTH, watched: Math.min(t, LENGTH), summary, frames: rec.frames };
+    show.result(summary, t < LENGTH);
+  };
+  const playButton = $<HTMLButtonElement>('play-film');
+  playButton.disabled = false;
+  playButton.addEventListener('click', () => void playFilm());
+  document.addEventListener('visibilitychange', () => film?.rec.skip());
 
   const turn = { yaw: 0, pitch: 0 }; // mouse movement since the last frame, for flying
   const keys = new Set<string>(), playing = () => document.pointerLockElement === canvas;
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) meter.test(); return; }
+    if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) { if (e.shiftKey) meter.test(); else void playFilm(); } return; }
+    if (e.code === 'Escape' && (film || opening)) { e.preventDefault(); endFilm(); return; }
     if (!playing()) return;
     if (e.code === 'Space') e.preventDefault();
     keys.add(e.code);
@@ -110,6 +223,7 @@ async function main() {
     keys.clear();
     gardening.press(false);
     if (!playing()) void gardening.save();
+    event(playing() ? 'playing' : 'paused');
     cover.classList.toggle('gone', playing());
   });
   const enter = () => {
@@ -121,7 +235,7 @@ async function main() {
   cover.addEventListener('click', enter);
 
   const axis = (plus: string, minus: string) => Number(keys.has(plus)) - Number(keys.has(minus));
-  let last = performance.now(), drawn = 0;
+  let last = performance.now(), drawn = 0, settled = false; // settled: every shader is made
   goTo(0);
   camera.position.set(player.x, player.eyeY, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
@@ -129,19 +243,33 @@ async function main() {
   herds.update(0, land.clock.hour, camera.position, null);
   deer.update(0, camera);
   deer.ready(true);
+  farm.ready(true);
   gardening.update(0, camera, land.clock.hours, { speed: 0 });
   gardening.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   deer.ready(false);
+  farm.ready(false);
   gardening.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
-    const t0 = performance.now(), dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
     last = now;
+    if (film) {
+      film.rec.start(real);
+      if (film.shot >= 0) film.t += Math.min(1, real / 1000); // a trip to another tab is not part of the film
+      if (film.t >= LENGTH) endFilm();
+    }
+    const pose = film && filmAt(film.t, valley);
     meter.frame(now);
     // C to crouch, not Ctrl: Ctrl and W together would close the tab
     const forward = axis('KeyW', 'KeyS'), strafe = axis('KeyD', 'KeyA'), fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    if (fly) {
+    if (film && pose) {
+      camera.position.set(pose.x, pose.y, pose.z);
+      camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
+      land.clock.hours = pose.hour; // always the first day, so the moon is the same for everybody
+      if (pose.shot !== film.shot) { film.shot = pose.shot; land.setHour(pose.hour); }
+      show.frame(pose, film.t);
+    } else if (fly) {
       const n = Math.max(1, Math.hypot(forward, strafe)), up = Math.max(axis('Space', 'KeyC'), Number(keys.has('KeyE'))) - Number(keys.has('KeyQ'));
       fly.update(dt, { move: { x: strafe / n, y: Math.max(-1, Math.min(1, up)), z: forward / n }, look: { ...turn }, fast, toggleWalk: false }, valley);
       fly.apply(camera);
@@ -155,24 +283,38 @@ async function main() {
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     farm.update(dt, camera);
-    herds.update(dt, land.clock.hour, camera.position, fly ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2 });
+    herds.update(dt, land.clock.hour, camera.position, fly || film ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2 });
     deer.update(dt, camera);
     land.update(dt);
-    gardening.update(dt, camera, land.clock.hours, fly ? null : { speed: player.speed });
+    gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film ? null : { speed: player.speed });
     ambience.update(dt);
     if (canvas.width === 0) return;
+    const drew = performance.now();
     land.render();
+    if (film) {
+      const { render, memory } = renderer.info as unknown as { render: { drawCalls: number; triangles: number }; memory: { programs: number; textures: number } };
+      film.rec.end({ t: film.t, place: film.shot, cpu: performance.now() - t0, scale: pace.scale, draws: render.drawCalls, triangles: render.triangles, shaders: memory.programs, pictures: memory.textures }, drew);
+    }
     if (++drawn === 3) $('still').classList.add('gone'); // the real view is on screen: fade the photo out
     pace.frame(dt, t0);
+    const change = settled && watch?.frame(dt, { cost: pace.workMs, scale: pace.scale }, playing() || !!film);
+    if (change) settle(change);
   });
   cover.classList.add('ready');
+  doing('');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
-  await land.compileRest();
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, known, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  everything = land.compileRest();
+  await everything;
+  known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });
+  settled = true;
 }
 
 function fail(e: Error) {
   console.error(e);
+  known.stopped = `${e.message} (while: ${step.what || 'playing'})`;
+  document.body.classList.remove('filming');
+  $('crash-report').hidden = false;
   cover.classList.remove('gone', 'ready');
   say.textContent = e.message;
 }

@@ -10,14 +10,24 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; col
 #cover h1 img { display: block; width: min(380px, 70vw, 50vh); height: auto; }
 #cover p { margin: 0.5rem 0 0; }
 #cover #say { font-size: 1.25rem; }
-#cover button, #settings button { padding: 0.45rem 1.4rem; border: 1px solid #e5ddd066; border-radius: 4px; background: #1b1813b3; color: #e5ddd0; font: 15px/1.4 system-ui, sans-serif; cursor: pointer; }
+#cover button, .panel button, .panel select { padding: 0.45rem 1.4rem; border: 1px solid #e5ddd066; border-radius: 4px; background: #1b1813b3; color: #e5ddd0; font: 15px/1.4 system-ui, sans-serif; cursor: pointer; }
 #cover button { margin-top: 1rem; }
-#cover button:hover, #settings button:hover { background: #7a2e2a; }
-#settings { color-scheme: dark; box-sizing: border-box; width: min(440px, 92vw); padding: 1.25rem 1.75rem 1.5rem; border: 1px solid #e5ddd033; border-radius: 6px; background: #2b2720; color: #e5ddd0; }
-#settings::backdrop { background: #0008; }
-#settings h2 { margin: 0; font-weight: normal; }
-#settings h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
-#settings form { margin-top: 1.25rem; text-align: center; }
+#cover button[hidden] { display: none; }
+.panel button:disabled { opacity: 0.45; cursor: default; }
+#cover button:hover, .panel button:hover { background: #7a2e2a; }
+.panel { color-scheme: dark; box-sizing: border-box; width: min(440px, 92vw); padding: 1.25rem 1.75rem 1.5rem; border: 1px solid #e5ddd033; border-radius: 6px; background: #2b2720; color: #e5ddd0; }
+.panel::backdrop { background: #0008; }
+.panel h2 { margin: 0; font-weight: normal; }
+.panel h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.panel form { margin-top: 1.25rem; text-align: center; }
+.panel .small { margin: 0.4rem 0 0; font: 13px/1.45 system-ui, sans-serif; color: #e5ddd0b3; }
+.panel .choice { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+.panel .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 0.9rem; }
+#result table { width: 100%; margin: 0.75rem 0; border-collapse: collapse; font: 15px/1.4 system-ui, sans-serif; }
+#result th, #result td { padding: 0.25rem 0; border-bottom: 1px solid #e5ddd01f; text-align: right; font-weight: normal; }
+#result th { color: #e5ddd0b3; font-size: 13px; }
+#result :is(th, td):first-child { text-align: left; }
+#result tr:last-child td { color: #fff; font-weight: bold; }
 .keys { margin: 0; padding: 0; list-style: none; font: 15px/1.4 system-ui, sans-serif; }
 .keys li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid #e5ddd01f; }
 .keys b { color: #fff; }
@@ -37,3 +47,21 @@ body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
 @keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .fps { position: fixed; top: 10px; left: 10px; z-index: 2; padding: 4px 10px; background: #000a; font: 14px/1.5 system-ui, sans-serif; white-space: pre-line; }
 .fps button { margin: 6px 0; font: inherit; }
+/* The F9 film. Nothing but the picture, the bars, a caption and the logo. */
+#film { position: fixed; inset: 0; pointer-events: none; visibility: hidden; }
+#film > * { position: absolute; }
+#film .black { inset: 0; background: #000; opacity: 0; }
+#film .bar { left: 0; right: 0; height: 11vh; background: #000; }
+#film .top { top: 0; transform: translateY(-100%); }
+#film .bottom { bottom: 0; transform: translateY(100%); }
+#film .caption { left: 5vw; bottom: calc(11vh + 20px); font-size: 1.7rem; text-shadow: 0 1px 8px #000; opacity: 0; }
+#film .caption.show { animation: caption 5.5s 0.6s both; }
+@keyframes caption { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
+#film .logo { left: 50%; top: 50%; width: min(620px, 60vw, 90vh); transform: translate(-50%, -50%); opacity: 0; }
+#film .logo.show { opacity: 1; transition: opacity 1.5s; }
+#film .wait { left: 0; right: 0; top: 50%; text-align: center; font-size: 1.25rem; }
+.filming #film { visibility: visible; }
+.filming #film .bar { transform: none; transition: transform 0.9s; }
+.filming { cursor: none; }
+.filming :is(#cover, .fps) { display: none; }
+.filming :is(#dot, #hint, #tools, #place) { visibility: hidden; }

@@ -57,3 +57,8 @@ export async function saveFarm(g: Garden): Promise<void> {
   const db = await open();
   try { await db.put(STORE, pack(g, new Date()), SLOT); } finally { db.close(); }
 }
+/** The save exactly as it is stored, even one this game cannot read. For the report. */
+export async function rawFarm(): Promise<unknown> {
+  const db = await open();
+  try { return (await db.get(STORE, SLOT)) ?? null; } finally { db.close(); }
+}

@@ -120,7 +120,11 @@ function plant(kind: 'corn' | 'sunflowers'): { pos: number[]; nor: number[]; col
 type Row = { x: number; z: number; long: number; row: number; kind: number };
 type Chunk = { x: number; z: number; bands: Row[][] };
 
-export type Crops = { object: Group; update(dt: number, camera: PerspectiveCamera): void };
+export type Crops = {
+  object: Group; update(dt: number, camera: PerspectiveCamera): void;
+  /** Show one of everything while loading, so the first corn you walk up to does not freeze the picture (0.25 s, found by the F9 film). */
+  ready(on: boolean): void;
+};
 
 export function createCrops(valley: Valley): Crops {
   const chunks: Chunk[] = [], bare = (x: number, z: number) => valley.coverAt(x, z) < -0.5 && !valley.isWater(x, z);
@@ -211,8 +215,14 @@ export function createCrops(valley: Valley): Crops {
     }
     return n;
   };
+  let warming = false;
   return {
     object,
+    ready(on) {
+      warming = on;
+      close.x = Infinity; // count again
+      if (on) for (const s of single) { s.g.instanceCount = Math.max(1, s.g.instanceCount as number); s.mesh.visible = true; }
+    },
     update(dt, camera) {
       time.value += dt;
       const { x, y, z } = camera.position;
@@ -223,10 +233,11 @@ export function createCrops(valley: Valley): Crops {
         rows.visible = strips.instanceCount > 0;
       }
       const low = y - valley.heightAt(x, z) < CLOSE;
-      if (Math.hypot(x - close.x, z - close.z) > 2) {
+      if (!warming && Math.hypot(x - close.x, z - close.z) > 2) {
         close.x = x; close.z = z;
         upClose(x, z).forEach((n, i) => { single[i].g.instanceCount = n; (single[i].g.getAttribute('at') as InstancedBufferAttribute).needsUpdate = true; });
       }
+      if (warming) return;
       for (const s of single) s.mesh.visible = low && (s.g.instanceCount as number) > 0;
     },
   };

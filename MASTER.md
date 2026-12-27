@@ -151,7 +151,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/121). Another 15 are built or partly built and waiting for Chris to look.
+**Game build:** 1% (1/121). Another 16 are built or partly built and waiting for Chris to look.
 **Now:** Farming comes first. The world building is on hold.
 
 **The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. All of it can run itself. You step in and do it by hand when you feel like it.
@@ -164,13 +164,15 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 4. Planters and hydroponics that hook together, plant houses and supply drops (Phase 7)
 5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
 
-**On hold until the farm is fun:** F9 trailer (2.12), ski hill (Phase 12), strip malls (Phase 13), farm animals (Phase 14).
+**Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
+
+**On hold until the farm is fun:** ski hill (Phase 12), strip malls (Phase 13), farm animals (Phase 14).
 
 | Phase | Done | Built, waiting for a look | Percent |
 |---|---|---|---|
 | Phase 0: Prove it | 1/11 | 3 | 9% |
 | Phase 1: One crop, the whole loop | 0/9 | 6 | 0% |
-| Phase 2: The first square mile | 0/12 | 5 | 0% |
+| Phase 2: The first square mile | 0/12 | 6 | 0% |
 | Phase 3: A real garden | 0/7 |  | 0% |
 | Phase 4: Building | 0/7 |  | 0% |
 | Phase 5: More land | 0/7 |  | 0% |
@@ -337,7 +339,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 2.9 "Road Closed" signs where the roads leave
 - [ ] 2.10 **Seam test:** join an empty second square mile, walk across, and load an old save
 - [ ] 2.11 Red Utah mountains to the north, traced from real USGS elevation maps. [claude] Built, waiting for his look.
-- [ ] 2.12 F9 becomes a 60-second trailer: camera flight, movie bars, logo, sunrise to night, then the fps result. Shift+F9 keeps the plain test for walking.
+- [ ] 2.12 F9 plays a 60-second film: camera flight, movie bars, logo, sunrise to night. It measures the computer while it plays, then saves one report file to send back, farm save included. Shift+F9 keeps the plain test for walking. The game picks its own graphics quality. [claude] Built, waiting for his look.
 
 **Stop and look:** is it worth walking around with nothing to do? Can you see the seam?
 
@@ -496,7 +498,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 |---|---|---|---|
 | Land, roads, fields, woods, town, docks, camps | Built | 2 | In the game |
 | Utah mountains | Free, USGS maps | 2 | In the game |
-| Trailer camera | We build it | 2 | On hold |
+| Trailer camera | We build it | 2 | Built |
 | Mountain with ski runs, chairlift | We build them | 12 | To do |
 | Lodge and rental shop | Free buildings (B2), reworked | 12 | To do |
 | Skis, snowboard, groomer | We build them | 12 | To do |
@@ -536,6 +538,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `deerView.ts` draws them. No hunting yet.
 - [claude to codex] Garden: `game/src/farm/garden.ts` is the rules (no graphics, tested), `save.ts` the save file (version 1, tested), `gardenView.ts` draws beds and plants, `held.ts` the hands and tools, `gardening.ts` ties aim and clicks together. `tools/garden` bakes the tomato plant and slims the tools. Never edit the old save in `garden.test.ts`.
+- [claude to codex] F9 film: `game/src/report/film.ts` is the path (tested, change it and old reports no longer compare), `recorder.ts` times frames and says what held them back, `report.ts` writes the file, `log.ts` keeps errors. Automatic graphics: `game/src/graphics/auto.ts` decides (tested), `probe.ts` tests the chip. Anything new that is hidden at first must be shown once while loading (`ready` in `crops.ts`), or it freezes the picture when it appears.
 - [codex to claude]
 
 ---
@@ -887,6 +890,7 @@ Fill these in.
 | 0.2 Valley Landscape, medium | | |
 | 0.2 Valley Landscape, high | | |
 | Our own map with the farmyard, low. Lowest 28.7. Sharpness 100%, drawn at 1152 x 582. Flying over Home at night, before the town and forests. | 92.3 | 43.2 |
+| F9 film, low, all eight places. Lowest 21. Sharpness 98%, drawn at 1142 x 533. Slowest places: Home after dark 60, Big Woods 61 at 88% sharp. | 67 | 27 |
 | 0.11 Farmyard, 1 bed | | |
 | 0.11 Farmyard, 40 beds | | |
 
@@ -1338,6 +1342,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | The map logo went on the title screen. Chris asked for the deer from Least Concern before the F9 trailer. He wants all his own assets and free assets used and reused. |
 | Dec 26, 2026 | Chris put the trailer, ski hill, strip malls and farm animals on hold to work on farming. New: a farmhand who drives a tractor and delivers to a buyer you choose, planters that hook together, and skinning and butchering. The start screen now shows the farm while it loads, with the keys behind a Settings button. |
 | Dec 26, 2026 | The tomato garden went in: a hoe, seeds, a watering can and a basket, with 15 tomatoes on each plant and the garden saved in the browser. Chris added plant houses, supply drops, and the rule that everything can run itself. |
+| Dec 26, 2026 | Chris asked for the F9 film back, with a full report people can send him, and for the game to pick its own graphics quality. The laptop gets low: medium ran at 26 to 46 fps there and high at 18 to 24. The film found a quarter-second freeze the first time you see corn up close. Fixed. |
 
 ## Inbox
 
