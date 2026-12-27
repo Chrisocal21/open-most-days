@@ -8,7 +8,8 @@ import { COOLER, FLOOR, RACKS, RAIL, SHOP, TABLE } from './stand';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z), SEEN = 70;
 /** How long each hangs in its bag (m), and how big its hide is on the rack. */
-const LONG: Record<Kind, number> = { deer: 1.35, boar: 1.1, rabbit: 0.55 }, PELT: Record<Kind, number> = { deer: 0.98, boar: 0.86, rabbit: 0.5 };
+const LONG: Record<Kind, number> = { deer: 1.35, boar: 1.1, rabbit: 0.55, bear: 1.65 }, PELT: Record<Kind, number> = { deer: 0.98, boar: 0.86, rabbit: 0.5, bear: 1.18 };
+const WIDE: Record<Kind, number> = { deer: 1.1, boar: 1.1, rabbit: 0.7, bear: 1.55 };
 const SHOWN = 5;
 /** Where each hook is, from the middle of the shop's front: three to a rack. */
 export const hook = (i: number) => { const r = RACKS[Math.floor(i / 3)]; return v(r.x + ((i % 3) - 1) * 0.58, 1.36, r.z); };
@@ -56,9 +57,9 @@ export async function createButcherView(heightAt: (x: number, z: number) => numb
       said = now;
       const hanging = KINDS.flatMap((k) => Array.from({ length: Math.min(SHOWN, s.in[k]) }, () => k)).slice(0, SHOWN);
       bags.count = hanging.length; bags.visible = bags.count > 0;
-      hanging.forEach((k, i) => bags.setMatrixAt(i, m4.compose(v(RAIL.x + (i - 2) * 0.36, RAIL.tall - 0.1, RAIL.z), q.setFromAxisAngle(up, i * 1.3), v(k === 'rabbit' ? 0.7 : 1.1, LONG[k], k === 'rabbit' ? 0.7 : 1.1))));
+      hanging.forEach((k, i) => bags.setMatrixAt(i, m4.compose(v(RAIL.x + (i - 2) * 0.36, RAIL.tall - 0.1, RAIL.z), q.setFromAxisAngle(up, i * 1.3), v(WIDE[k], LONG[k], WIDE[k]))));
       bags.instanceMatrix.needsUpdate = true;
-      const size = s.on === 'rabbit' ? 0.42 : 1, left = s.on ? 1 - (s.step - 1) / BUTCHERY.steps[s.on].length : 0;
+      const size = s.on === 'rabbit' ? 0.42 : s.on === 'bear' ? 1.25 : 1, left = s.on ? 1 - (s.step - 1) / BUTCHERY.steps[s.on].length : 0;
       wrapped.visible = !!s.on && s.step === 0; wrapped.scale.set(size, size * 1.25, size); wrapped.position.x = TABLE.x + 0.62 * size;
       side.visible = !!s.on && s.step > 0; side.scale.set(size * (0.35 + 0.65 * left), size * (0.6 + 0.4 * left), size); side.position.y = top + 0.045 * side.scale.y;
       const ready = cutsReady(s);

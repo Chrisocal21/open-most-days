@@ -2,16 +2,21 @@
  * Clothes cut from the wearer's own shape: the part of the body they cover, let out a little, painted as hide or fur. Fur is a few
  * thin layers over each other with the gaps between the hairs cut away. Worn on a body they move with its bones; off it they hang.
  */
-import { BufferGeometry, Float32BufferAttribute, MeshStandardNodeMaterial, Uint16BufferAttribute, type Node, type SkinnedMesh } from 'three/webgpu';
+import { BufferGeometry, SphereGeometry, Float32BufferAttribute, MeshStandardNodeMaterial, Uint16BufferAttribute, type Node, type SkinnedMesh } from 'three/webgpu';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { attribute, color, mix, mx_noise_float, positionGeometry, vec3 } from 'three/tsl';
 
 const LAYERS = 7;
-type Cut = { /** Which part of the body, by its strongest bone and its place in the model. */ covers(bone: string, x: number, y: number, z: number): boolean; /** Where it has fur. */ furry(bone: string, x: number, y: number, z: number): boolean; /** How far it stands off, and how long the fur is (the model's units: about half a metre to one). */ loose: number; pile: number };
+type Cut = { /** Which part of the body, by its strongest bone and its place in the model. */ covers(bone: string, x: number, y: number, z: number): boolean; /** Where it has fur. */ furry(bone: string, x: number, y: number, z: number): boolean; /** How far it stands off, and how long the fur is (the model's units: about half a metre to one). */ loose: number; pile: number; /** How many layers of fur, if not the usual: big things need fewer. */ layers?: number };
 export const COAT: Cut = {
   covers: (b, x, y) => (/Spine|Shoulder|Arm$|Hips|UpLeg/.test(b) && y > 0.465) || (/Neck/.test(b) && y < 0.815) || (/Hand$/.test(b) && Math.abs(x) < 0.345),
   furry: (b, x, y) => /Neck/.test(b) || (/Spine2|Shoulder/.test(b) && y > 0.765 && Math.abs(x) < 0.09) || (/ForeArm|Hand/.test(b) && Math.abs(x) > 0.315) || (/Spine$|Hips|UpLeg/.test(b) && y < 0.5), loose: 0.012, pile: 0.02,
 };
 export const HAT: Cut = { covers: (b, _x, y, z) => /Head/.test(b) && y > (z < 0.01 ? 0.866 : 0.888), furry: () => true, loose: 0.008, pile: 0.018 };
+/** A whole bear: everything but the face, the hands and the feet. */
+export const SUIT: Cut = { covers: (b, x, y, z) => (/Head/.test(b) ? z < 0.035 || y > 0.945 : /Hand$/.test(b) ? Math.abs(x) < 0.37 : !/Hand|Foot|Toe/.test(b)), furry: () => true, loose: 0.024, pile: 0.034, layers: 5 };
+/** Two round ears for its hood. */
+export const ears = () => mergeGeometries([-1, 1].map((e) => new SphereGeometry(0.026, 12, 8).scale(1, 1, 0.5).translate(e * 0.052, 1.015, 0)))!;
 
 export function cut(body: SkinnedMesh, c: Cut): BufferGeometry {
   const g = body.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), index = g.getIndex(), names = body.skeleton.bones.map((b) => b.name);
@@ -20,13 +25,13 @@ export function cut(body: SkinnedMesh, c: Cut): BufferGeometry {
   for (let i = 0; i < count; i += 3) {
     const v = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k)), at = v.map((k) => [strongest(k), p.getX(k), p.getY(k), p.getZ(k)] as const);
     if (!at.every((a) => c.covers(...a))) continue;
-    const layers = at.some((a) => c.furry(...a)) ? LAYERS : 1;
+    const layers = at.some((a) => c.furry(...a)) ? c.layers ?? LAYERS : 1, top = Math.max(1, layers - 1);
     for (let l = 0; l < layers; l++) for (const k of v) {
-      const out = c.loose + (l / (LAYERS - 1)) * c.pile, droop = (l / (LAYERS - 1)) ** 2 * c.pile * 0.5;
+      const out = c.loose + (l / top) * c.pile, droop = (l / top) ** 2 * c.pile * 0.5;
       pos.push(p.getX(k) + n.getX(k) * out, p.getY(k) + n.getY(k) * out - droop, p.getZ(k) + n.getZ(k) * out);
       nor.push(n.getX(k), n.getY(k), n.getZ(k));
       for (let j = 0; j < 4; j++) { bones.push(si.getComponent(k, j)); weights.push(sw.getComponent(k, j)); }
-      hair.push(layers === 1 ? -1 : l / LAYERS);
+      hair.push(layers === 1 ? -1 : l / layers);
     }
   }
   return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(pos, 3)).setAttribute('normal', new Float32BufferAttribute(nor, 3)).setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4)).setAttribute('skinWeight', new Float32BufferAttribute(weights, 4)).setAttribute('hair', new Float32BufferAttribute(hair, 1));

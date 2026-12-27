@@ -38,6 +38,7 @@ describe('the deer', () => {
   });
   it('run when you walk up, all of them, and get well away', () => {
     for (const [i, s] of HERDS.entries()) {
+      if (s.kind === 'bear') continue; // it does not run: see bears.test.ts
       const h = new Herds(place, 17, 9 + i), mine = h.animals.filter((d) => d.herd === i), c = mine[0], y = you({ x: c.x + 6, z: c.z });
       run(h, 3, 17, y, y);
       expect(mine.filter((d) => d.state === 'flee').length, s.name).toBeGreaterThanOrEqual(mine.length - 1);

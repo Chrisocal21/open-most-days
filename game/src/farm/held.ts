@@ -44,6 +44,12 @@ class Hand {
     this.root.add(this.forearm);
   }
   readonly forearm = new Group();
+  /** A bear's claws, one at each fingertip, for the bear suit. */
+  readonly claws = new Group(); readonly tips: Mesh[] = [];
+  grow(horn: Material) {
+    this.claws.visible = false;
+    for (const f of [...FINGERS, 'thumb'] as const) { const m = new Mesh(new CylinderGeometry(0.0055, 0.0006, 0.034, 8).rotateX(0.35).translate(0, -0.012, 0), horn); m.visible = false; this.bones.get(chain(f)[3])!.bone.add(m); this.tips.push(m); }
+  }
   curl(c: Curl) {
     const bend = (names: string[], turns: { axis: Vector3; angle: number }[]) => {
       const all = new Quaternion(), at = this.bones.get(names[0])!.at.clone(), one = new Quaternion();
@@ -90,6 +96,8 @@ const flannel = () => painted(128, 128, (g) => {
 });
 const leather = () => painted(256, 256, (g) => { g.fillStyle = '#b08a55'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 5000, 0.16); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(62,42,24,${0.05 + Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 30, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } });
 const suede = () => painted(256, 256, (g) => { g.fillStyle = '#8f6a42'; g.fillRect(0, 0, 256, 256); speckle(g, 256, 256, 9000, 0.13); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${i % 2 ? '58,36,18' : '205,165,115'},${0.04 + Math.random() * 0.08})`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 10 + Math.random() * 34, 8 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill(); } });
+/** Long dark hair, all lying one way. */
+const fur = () => painted(256, 256, (g) => { g.fillStyle = '#2c2119'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 5200; i++) { const x = Math.random() * 256, y = Math.random() * 256, long = 9 + Math.random() * 20; g.strokeStyle = `rgba(${['20,14,10', '74,55,38', '112,85,58', '48,35,25'][i % 4]},${0.25 + Math.random() * 0.5})`; g.lineWidth = 0.6 + Math.random(); for (const w of [0, -256]) { g.beginPath(); g.moveTo(x, y + w); g.quadraticCurveTo(x + Math.random() * 5 - 2, y + w + long / 2, x + Math.random() * 9 - 4, y + w + long); g.stroke(); } } });
 const ash = () => painted(64, 512, (g) => { g.fillStyle = '#9b7748'; g.fillRect(0, 0, 64, 512); for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${Math.random() < 0.6 ? '58,38,18' : '214,178,122'},${0.08 + Math.random() * 0.22})`; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * 64; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, 170, x - 5, 340, x + 1, 512); g.stroke(); } });
 const packet = (name: string, drawing: (g: OffscreenCanvasRenderingContext2D) => void) => painted(256, 360, (g) => {
   g.fillStyle = '#e9dcba'; g.fillRect(0, 0, 256, 360); g.fillStyle = '#6c1f1c'; g.fillRect(0, 0, 256, 66); g.fillRect(0, 316, 256, 44);
@@ -229,8 +237,8 @@ export type Held = {
   readonly rod: { swing: number; lift: number; pull: number };
   /** The bow: how far it is drawn. */
   readonly bow: { draw: number };
-  /** Put on, or take off, the buckskin coat and the boar-hide gloves. */
-  dress(coat: boolean, gloves: boolean): void;
+  /** Put on, or take off, the buckskin coat, the boar-hide gloves and the bear suit. */
+  dress(coat: boolean, gloves: boolean, suit: boolean): void;
   /** The tip of the rod, in the world. */
   tip(out: Vector3): Vector3;
   /** 0 to 1, how far the can is tipped. */
@@ -243,6 +251,7 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   const glove = new MeshStandardNodeMaterial({ map: leather(), roughness: 0.88 }), sleeveMap = flannel(), sleeve = new MeshStandardNodeMaterial({ map: sleeveMap, roughness: 0.95 });
   glove.map!.repeat.set(3, 3); sleeveMap.repeat.set(4, 6);
   const L = new Hand(left, false, glove, sleeve), R = new Hand(right, true, glove, sleeve);
+  for (const h of [L, R]) h.grow(new MeshStandardNodeMaterial({ color: 0x1b1613, roughness: 0.35 }));
   const object = new Group(), rig = new Group(), tools = Object.fromEntries(TOOLS.map((t) => [t, new Group()])) as Record<Tool, Group>;
   object.name = 'held';
   object.add(rig);
@@ -258,6 +267,7 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
   tools.rod.add(pole);
   const rod = { swing: 1, lift: 0, pull: 0 }, bow = { draw: 0 }, buckskin = suede();
   buckskin.repeat.set(2, 3);
+  const pelt = fur(), hide = glove.map; pelt.repeat.set(2, 2);
   const cord = new MeshStandardNodeMaterial({ color: 0x2a2622, roughness: 0.9 }), string = [0, 1].map(() => new Mesh(new CylinderGeometry(0.0016, 0.0016, 1, 5).translate(0, 0.5, 0), cord)), arrow = createArrow(), nock = v(0, 0, 0);
   tools.bow.add(await loadBow(), arrow, ...string);
   let aimed = 0;
@@ -324,7 +334,10 @@ export async function createHeld(fruit: BufferGeometry, loose: Loose): Promise<H
 
   return {
     object, rod, bow,
-    dress(coat, gloves) { sleeve.map = coat ? buckskin : sleeveMap; glove.color.set(gloves ? 0x6f5a49 : 0xffffff); },
+    dress(coat, gloves, suit) {
+      sleeve.map = suit ? pelt : coat ? buckskin : sleeveMap; glove.map = suit ? pelt : hide; glove.color.set(suit || !gloves ? 0xffffff : 0x6f5a49);
+      if (L.claws.visible !== suit) for (const h of [L, R]) { h.claws.visible = suit; h.tips.forEach((t) => { t.visible = suit; }); h.forearm.scale.set(suit ? 1.2 : 0.86, 1, suit ? 1.3 : 1); }
+    },
     tip: (out) => tools.rod.localToWorld(out.set(0, 0.675 * ROD, 0)),
     get tipped() { return tip; },
     swing(land) { if (swingT < SWING) return false; swingT = 0; hit = land; return true; },

@@ -14,7 +14,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 13, SQUARE = '0,0';
+export const VERSION = 14, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -74,6 +74,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   }
   if (f.version < 12) f = { ...f, version: 12 }; // crops sold are counted: an older save starts at none
   if (f.version < 13) f = { ...f, version: 13, smoke: newSmokehouse() }; // the smokehouse came in
+  if (f.version < 14) f = { ...f, version: 14 }; // bears came in: what an older save does not name counts as none
   return f;
 };
 

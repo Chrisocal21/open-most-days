@@ -68,6 +68,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
     hunter: { page(into) {
       const says = make('p', into, 'small'), rows = HUNT_JOBS.map((job) => ({ job, ...toggle(into, HUNTS[job], (on) => { garden.hunt.hunter.jobs[job] = on; gardening.changed(); fill(); }) }));
       make('p', into, 'small', 'He camps at the edge of the woods behind the garden. He carries what he shoots to the butcher shop, past the grill.');
+      make('p', into, 'small', 'Bears he leaves to you. Two live deep in the Big Woods, north of the creek. You will hear one before you see it. If it stands up and growls, back away. It takes three full draws of the bow.');
       function fill() {
         const { furs, hunter: { jobs, game } } = garden.hunt, man = hunter();
         for (const { job, row, need, tick } of rows) {

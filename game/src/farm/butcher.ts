@@ -15,6 +15,7 @@ export const BUTCHERY: Trade<Kind, Part> = {
     deer: ['hide', 'backstrap', 'backstrap', 'roast', 'roast', 'meat', 'meat', 'ground', 'ground', 'fat', 'bones'],
     boar: ['hide', 'chop', 'chop', 'ribs', 'ribs', 'belly', 'ground', 'ground', 'ground', 'fat', 'bones'],
     rabbit: ['hide', 'rabbit', 'bones'],
+    bear: ['hide', ...Array<Part>(6).fill('roast'), ...Array<Part>(4).fill('ribs'), ...Array<Part>(6).fill('ground'), ...Array<Part>(5).fill('fat'), 'bones', 'bones'],
   },
 };
 /** Seconds for each step by hand. */

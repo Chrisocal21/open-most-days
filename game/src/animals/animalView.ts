@@ -1,5 +1,6 @@
 /**
- * Draws the deer, rabbits and boar: Chris's own models from Least Concern, with their walking and running movements. Grazing, looking up, lying down
+ * Draws the wild animals. The deer, rabbits and boar are Chris's own models from Least Concern, with their walking and running movements. The bear is
+ * WildMesh 3D's (CC BY 4.0), slimmed with tools/animals: to change it for another, make a bear.glb with the movements named in `BEAR_MOVES`. Grazing, looking up, lying down
  * and the raised white tail are bent into the bones here. The stride blending is from Least Concern's enemies/animalModels.ts.
  */
 import { AnimationMixer, Box3, type BufferGeometry, FrontSide, Group, MeshStandardNodeMaterial, Quaternion, Sphere, Vector3, type AnimationAction, type AnimationClip, type Camera, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three/webgpu';
@@ -19,6 +20,8 @@ type Look = {
   eat: Record<string, number>; lie: Record<string, number>; flag: Record<string, number>;
   /** The bone it looks about with. */
   neck: string;
+  /** The color over its picture, and how far it reaches from its middle (the model's units), if it is not the usual. */
+  tint?: number; reach?: number;
 };
 /** Bones we bend, nose-down positive: standing, eating, and lying with the legs folded (radians). */
 const EAT: Record<string, number> = { neck_01: 1.7, neck1: 0.5, neck2: 0.15, head: -1.35 };
@@ -31,13 +34,18 @@ const FLAG: Record<string, number> = { tail3: 1.7, tail4: 0.35 };
 const DROP = 0.55;
 
 type Bent = { bone: Object3D; name: string; axis: Vector3; base: Quaternion };
-type Body = { look3: Look; root: Group; tilt: Group; mesh: SkinnedMesh; mixer: AnimationMixer; walk: AnimationAction; run: AnimationAction; bent: Bent[]; cycle: number; /** 0 on its feet, 1 on its side. */ fall: number; eat: number; flag: number; look: number; pitch: number; shown: boolean };
+type Body = { look3: Look; root: Group; tilt: Group; mesh: SkinnedMesh; mixer: AnimationMixer; walk: AnimationAction; run: AnimationAction; bent: Bent[]; cycle: number; /** 0 on its feet, 1 on its side. */ fall: number; eat: number; flag: number; look: number; pitch: number; shown: boolean; moves: Moves | null };
 
 const LOOKS: Record<Kind, Look> = {
   deer: { long: 1.7, walkFits: 1.7, runFits: 7.6, seen: AWAKE, eat: EAT, lie: LIE, flag: FLAG, neck: 'neck1' },
   rabbit: { long: 0.45, walkFits: 0.7, runFits: 3.2, seen: 110, eat: { head: 0.55 }, lie: {}, flag: {}, neck: 'head' },
   boar: { long: 1.35, walkFits: 1.35, runFits: 5.6, seen: 150, eat: { neck1: 0.35, neck2: 0.3, head: 0.25 }, lie: {}, flag: {}, neck: 'neck1' },
+  bear: { long: 2.15, walkFits: 0.87, runFits: 6.9, seen: 190, eat: {}, lie: {}, flag: {}, neck: '', tint: 0x8f7f74, reach: 3 },
 };
+/** Movements only the bear has: standing, eating, getting up on its hind legs, staying there, hitting out and dying. */
+const BEAR_MOVES = ['stand', 'eat', 'rise', 'tall', 'swat', 'die'] as const;
+type Move = 'walk' | 'run' | (typeof BEAR_MOVES)[number];
+type Moves = { acts: Record<Move, AnimationAction>; was: Animal['state'] | null; /** Seconds since its mood changed. */ clock: number };
 
 type Bones = Pick<Look, 'eat' | 'lie' | 'flag'>;
 export type AnimalView = {
@@ -85,7 +93,7 @@ export async function createAnimals(animals: readonly Animal[], heightAt: (x: nu
   const files = Object.fromEntries(await Promise.all(KINDS.map(async (kind) => {
     const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/animals/${kind}.glb`);
     const clip = (name: RegExp): AnimationClip => { const c = gltf.animations.find((a) => name.test(a.name)); if (!c) throw new Error(`${kind}.glb has no ${name}`); return c; };
-    const size = new Box3().setFromObject(gltf.scene), material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95, side: FrontSide }), scale = LOOKS[kind].long / (size.max.z - size.min.z);
+    const size = new Box3().setFromObject(gltf.scene), material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95, side: FrontSide, color: LOOKS[kind].tint ?? 0xffffff }), scale = LOOKS[kind].long / (size.max.z - size.min.z);
     material.name = kind;
     return [kind, { gltf, walk: clip(/walk/i), run: clip(/run/i), size, material, scale, wide: (size.max.x - size.min.x) * scale }] as const;
   })));
@@ -116,15 +124,33 @@ export async function createAnimals(animals: readonly Animal[], heightAt: (x: nu
     m.material = material;
     if (d.kind === 'deer' && !d.buck) m.geometry = bare ??= doe(m.geometry);
     m.receiveShadow = true;
-    m.boundingSphere = new Sphere(new Vector3(), 1); // never smaller than the animal, whatever its pose
+    m.boundingSphere = new Sphere(new Vector3(), look3.reach ?? 1); // never smaller than the animal, whatever its pose
     root.visible = false;
     object.add(root);
     const mixer = new AnimationMixer(model), play = (c: AnimationClip) => { const a = mixer.clipAction(c); a.play(); a.paused = true; a.setEffectiveWeight(0); return a; };
     const missing = [...Object.keys(eat), ...Object.keys(lie), ...Object.keys(flag)].filter((n) => !bent.some((b) => b.name === n));
     if (missing.length) throw new Error(`${d.kind}.glb has no bones ${missing.join(', ')}`);
-    return { look3, root, tilt, mesh: m, mixer, walk: play(walk), run: play(run), bent, cycle: (i * 0.37) % 1, fall: 0, eat: 0, flag: 0, look: i * 7.3, pitch: 0, shown: false };
+    const acts = { walk: play(walk), run: play(run) }, more = (n: Move) => { const c = gltf.animations.find((a) => a.name === n); if (!c) throw new Error(`${d.kind}.glb has no ${n}`); return play(c); };
+    const moves: Moves | null = d.kind === 'bear' ? { acts: { ...acts, ...(Object.fromEntries(BEAR_MOVES.map((n) => [n, more(n)])) as Record<(typeof BEAR_MOVES)[number], AnimationAction>) }, was: null, clock: 0 } : null;
+    return { look3, root, tilt, mesh: m, mixer, moves, ...acts, bent, cycle: (i * 0.37) % 1, fall: 0, eat: 0, flag: 0, look: i * 7.3, pitch: 0, shown: false };
   });
 
+  /** The bear plays what its mood calls for, one movement melting into the next. */
+  const perform = (b: Body, m: Moves, d: Animal, dt: number, going: number, gallop: number) => {
+    if (m.was !== d.state) { m.was = d.state; m.clock = 0; }
+    m.clock += dt;
+    const { acts } = m, long = (n: Move) => acts[n].getClip().duration, to: Partial<Record<Move, number>> = {}, once = (n: Move, pace: number) => { to[n] = 1; acts[n].time = Math.min(long(n) * 0.999, m.clock * pace); };
+    if (d.state === 'dead') once('die', 1);
+    else if (d.state === 'swat') once('swat', 1.5);
+    else if (d.state === 'warn') { if (m.clock * 2.2 < long('rise')) once('rise', 2.2); else to.tall = 1; }
+    else Object.assign(to, { walk: going * (1 - gallop), run: going * gallop, stand: (1 - going) * (1 - b.eat), eat: (1 - going) * b.eat });
+    for (const n of ['stand', 'eat', 'tall'] as const) acts[n].time = (b.look + 3) % long(n);
+    // the last frame of getting up is the first of standing there, so that one is not melted
+    const cut = to.tall && acts.rise.getEffectiveWeight() > 0.5;
+    let all = 0; const now = {} as Record<Move, number>;
+    for (const n in acts) { const k = n as Move, w = acts[k].getEffectiveWeight(); all += now[k] = cut ? (to[k] ?? 0) : toward(w, to[k] ?? 0, dt * 9); }
+    for (const n in acts) { const w = now[n as Move] / (all || 1); acts[n as Move].setEffectiveWeight(w < 0.004 ? 0 : w); }
+  };
   const pose = (b: Body, d: Animal, dt: number) => {
     const { walkFits, runFits, eat, lie: folded, flag, neck } = b.look3, { walk: WALKING, run: RUNNING } = NATURE[d.kind], { walk, run, wide } = files[d.kind];
     b.look += dt;
@@ -136,6 +162,7 @@ export async function createAnimals(animals: readonly Animal[], heightAt: (x: nu
     b.run.setEffectiveWeight(going * gallop);
     b.eat = toward(b.eat, d.graze && d.speed < 0.2 ? 1 : 0, dt * 2.6);
     b.flag = toward(b.flag, d.state === 'flee' ? 1 : 0, dt * 9);
+    if (b.moves) perform(b, b.moves, d, dt, going, gallop);
     for (const k of b.bent) k.bone.quaternion.copy(k.base);
     b.mixer.update(0);
     const lie = d.down * d.down * (3 - 2 * d.down), idle = 1 - going, nibble = Math.sin(b.look * 5) * 0.05 * b.eat, about = Math.sin(b.look * 0.6) * 0.07 * idle * (1 - b.eat);
@@ -150,7 +177,7 @@ export async function createAnimals(animals: readonly Animal[], heightAt: (x: nu
     b.tilt.rotation.x = 0.07 * b.eat - Math.max(-0.5, Math.min(0.5, b.pitch));
     b.tilt.position.y = -DROP * d.size * lie;
     // shot: over onto its side
-    b.fall = d.state === 'dead' ? toward(b.fall, 1, dt * 5) : 0;
+    b.fall = d.state === 'dead' && !b.moves ? toward(b.fall, 1, dt * 5) : 0;
     b.tilt.rotation.z = b.fall * b.fall * 1.5; b.tilt.position.y += b.fall * wide * d.size * 0.45;
   };
 

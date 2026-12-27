@@ -2,7 +2,7 @@
 import { AnimationMixer, BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, SkinnedMesh, Sphere, Vector3, type AnimationAction, type AnimationClip, type Camera, type MeshStandardMaterial, type Object3D } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KINDS } from '../animals/kinds';
-import { COAT, HAT, clothSkin, cut } from './clothes';
+import { COAT, HAT, SUIT, clothSkin, cut, ears } from './clothes';
 import { heft, type Hunt } from './hunt';
 import { CAMP, type Hunter, type HunterMove } from './hunter';
 
@@ -64,13 +64,16 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   stand(rack, -3.4, -2.6, 0.25); stand(fire, 0.4, -3, 0);
   const bench = new Mesh(new CylinderGeometry(0.19, 0.21, 1.6, 12).rotateZ(Math.PI / 2).translate(0, 0.19, 0), wood); stand(bench, 0.5, -4.6, 0.12);
   // your furs, in a pile on a low table
-  const table = new Group(); table.add(new Mesh(new BoxGeometry(1.3, 0.06, 0.8).translate(0, 0.5, 0), wood)); for (const i of [-0.55, 0.55]) for (const j of [-0.3, 0.3]) table.add(new Mesh(new BoxGeometry(0.07, 0.5, 0.07).translate(i, 0.25, j), wood)); stand(table, 3.3, -3, -0.2);
-  const seen = hide.getObjectByProperty('isMesh', true) as Mesh, piles = KINDS.map((k, i) => { const m = new InstancedMesh(seen.geometry, new MeshStandardNodeMaterial({ map: (seen.material as MeshStandardMaterial).map, color: new Color(...({ deer: [1.5, 1.35, 1.15], rabbit: [2.2, 2.3, 2.4], boar: [0.7, 0.75, 0.8] } as Record<string, [number, number, number]>)[k]), roughness: 0.95, side: 2 }), 6), q = new Quaternion(), s = { deer: 2.3, rabbit: 1.5, boar: 2.1 }[k]; for (let n = 0; n < 6; n++) m.setMatrixAt(n, new Matrix4().compose(v((i - 1) * 0.42, 0.535 + n * 0.036, 0), q.setFromAxisAngle(v(0, 1, 0), n * 1.3 + i), v(s, s, s))); m.castShadow = m.receiveShadow = true; table.add(m); return m; });
+  const table = new Group(); table.add(new Mesh(new BoxGeometry(1.75, 0.06, 0.8).translate(0, 0.5, 0), wood)); for (const i of [-0.78, 0.78]) for (const j of [-0.3, 0.3]) table.add(new Mesh(new BoxGeometry(0.07, 0.5, 0.07).translate(i, 0.25, j), wood)); stand(table, 3.3, -3, -0.2);
+  const seen = hide.getObjectByProperty('isMesh', true) as Mesh, piles = KINDS.map((k, i) => { const m = new InstancedMesh(seen.geometry, new MeshStandardNodeMaterial({ map: (seen.material as MeshStandardMaterial).map, color: new Color(...({ deer: [1.5, 1.35, 1.15], rabbit: [2.2, 2.3, 2.4], boar: [0.7, 0.75, 0.8], bear: [0.5, 0.4, 0.32] } as Record<string, [number, number, number]>)[k]), roughness: 0.95, side: 2 }), 6), q = new Quaternion(), s = { deer: 2.3, rabbit: 1.5, boar: 2.1, bear: 2.7 }[k]; for (let n = 0; n < 6; n++) m.setMatrixAt(n, new Matrix4().compose(v((i - 1.5) * 0.4, 0.535 + n * 0.036, 0), q.setFromAxisAngle(v(0, 1, 0), n * 1.3 + i), v(s, s, s))); m.castShadow = m.receiveShadow = true; table.add(m); return m; });
   // a pole through the sleeves: what you have made and are not wearing hangs here
   const frame = new Group(); frame.add(new Mesh(new CylinderGeometry(0.025, 0.03, 1.72, 8).translate(0, 0.86, 0), wood), new Mesh(new CylinderGeometry(0.018, 0.018, 1.5, 8).rotateZ(Math.PI / 2).translate(0, 1.36, 0), wood));
   const yours = { coat: new Mesh(coatShape, his[0].material), hat: new Mesh(hatShape, his[1].material), gloves: new Group() };
   for (const m of [yours.coat, yours.hat]) m.scale.setScalar(scale);
   for (const s of [-1, 1]) { const m = new Mesh(new BoxGeometry(0.075, 0.14, 0.022), new MeshStandardNodeMaterial({ color: 0x4d3a2a, roughness: 0.9 })); m.position.set(s * 0.68, 1.27, 0.02); yours.gloves.add(m); }
+  // the bear suit is a whole body of fur, so it has a post of its own
+  const suit = new Group(), post = new Group(), fur = clothSkin(0x33271d, 0x2e2219, 0x6e543a), hood = ears(); suit.add(new Mesh(cut(skin, SUIT), fur), new Mesh(hood, new MeshStandardNodeMaterial({ color: 0x33271d, roughness: 0.95 }))); suit.scale.setScalar(scale); suit.position.y = 0.12;
+  post.add(new Mesh(new CylinderGeometry(0.03, 0.035, 1.75, 8).translate(0, 0.875, -0.22), wood), new Mesh(new CylinderGeometry(0.02, 0.02, 0.24, 8).rotateX(Math.PI / 2).translate(0, 1.42, -0.11), wood), suit); stand(post, 7.1, -1.2, -0.45);
   frame.add(yours.coat, yours.hat, yours.gloves); stand(frame, 5.4, -1.8, -0.35);
 
   const a = v(0, 0, 0), b = v(0, 0, 0), c = v(0, 0, 0), turn = new Quaternion(), inv = new Quaternion(), up = v(0, 1, 0), nock = v(0, 0, 0);
@@ -92,6 +95,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       if (camp.visible) {
         KINDS.forEach((k, i) => { piles[i].count = Math.min(6, hunt.furs[k]); piles[i].visible = piles[i].count > 0; });
         for (const g of ['coat', 'hat', 'gloves'] as const) yours[g].visible = hunt.made.includes(g) && !hunt.wear.includes(g);
+        post.visible = hunt.made.includes('suit') && !hunt.wear.includes('suit');
       }
       const away = Math.hypot(hunter.x - camera.position.x, hunter.z - camera.position.z), { move } = hunter;
       body.visible = away < SEEN;

@@ -169,7 +169,7 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 9. A phone on J, in place of the farm menu: Jobs, Supply line, Hunter, Clothes, Money, Map and Weather. Built, waiting for his look. A bigger screen on a computer in the farmhouse comes later.
 10. A smokehouse past the hide racks (9.14): jerky, bacon, and smoked roasts, chops, ribs and fish. Built, waiting for his look.
 11. On hold, Chris said skip it for now: a working chicken coop: hens, feeding and eggs to sell (14.2 and 14.6). Asked for by Chris, Dec 26. The coop stands at Home. The chicken model is 41 MB with no bones, so it needs a lighter copy and movement made in code. Chris must say where it came from first.
-12. The bear and bear suit (9.12). Chris said yes on Dec 26. The model is downloaded and its movements checked.
+12. The bear and bear suit (9.12). Built, waiting for his look. He knows the model's source is unsure and chose to keep it (Dec 27).
 13. The farmhand fishing, then plant houses.
 
 **Done ahead of the stand:** the F9 film and report (2.12), and automatic graphics. Chris asked for them on Dec 26 so he can send the game to people.
@@ -432,7 +432,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 - [ ] 9.11 Clothes from furs and hides. [claude] Built: buckskin coat, boar-hide gloves, rabbit-fur hat. Each one helps you hunt.
 - [ ] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
 - [ ] 9.14 A smokehouse, with a smoker to hire. [claude] Built: hang cuts or fish, split wood, keep the fire in, and take them down after 3 minutes for more than twice the money. Gus does all of it once hired.
-- [ ] 9.12 Bears, and a bear suit. [claude] Model downloaded (H3 below). Movements work. Its colors use an old format (specular-glossiness) and need converting. Its page gives a clear license, but a clip called CanonBall and gore textures hint it may come from another game, so keep it easy to swap.
+- [ ] 9.12 Bears, and a bear suit. [claude] Built: one bear in each half of the Big Woods. You hear it first. It stands and growls, and charges if you stay. A hit wakes you at home with half the animals and cuts you carried. Three good arrows. The suit takes two hides. Chris chose to keep this model on Dec 27, knowing that its page gives a clear license (CC BY 4.0) but never says who made it, and a clip called CanonBall and gore textures hint it may come from another game. It is easy to swap.
 
 ## Phase 10: The second square mile
 
@@ -541,7 +541,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow, rabbit, boar, meat, hides, drying rack | Chris's own, made with Meshy | 9 | In the game, waiting for a look |
 | The hunter | Chris's farmhand in a coat and hat made in code | 9 | In the game, waiting for a look |
-| Bear | Free (H3) | 9 | Downloaded, not in the game yet |
+| Bear | Free (H3) | 9 | In the game, source unsure, Chris kept it (9.12) |
 | Elk | Free (H4) | 9 | Waiting on Chris to download it |
 | Pheasant | Free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
@@ -560,6 +560,8 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 - [claude to codex] Where everything stands is `game/src/world/plan.ts` (roads, fields, lots, woods) and `sites.ts` (whole buildings). `works.ts` builds fences, docks, bridges and signs. Tests check that every building is by a road, off the fields and clear of trees.
 - [claude to codex] The Utah mountains are `game/src/land/world/skyline.ts`, drawn from files made by `tools/mountains/bake.py`. They are scenery only: nobody can walk there.
 - [claude to codex] Deer: `game/src/animals/herds.ts` is where they live and how they think (no graphics, tested), `senses.ts` is how far they see and hear, `animalView.ts` draws them, `kinds.ts` holds what each kind is like.
+- [claude to codex] Bears: `game/src/animals/bears.ts` holds a bear's temper in numbers, `herds.ts` how it thinks (`warn`, `charge`, `swat`, and `told` for what it just did), `bearVoice.ts` makes its sounds in code, `player/knocked.ts` times the fall and waking up. Tested in `bears.test.ts`. To swap the model, make a new `bear.glb` with clips named walk, run, eat, stand, rise, tall, swat and die (`tools/animals/bear.mjs`). Save version 14; older saves have no bear things.
+- [claude to codex] Speed: animals and trees out of view do not update their bones or places. Do not use `DynamicDrawUsage`, it sends the data again every frame; set `needsUpdate` when something changes. The picture only gets less sharp when the graphics chip is what is slow.
 - [claude to codex] Smokehouse: `game/src/farm/smokehouse.ts` is the rules (no graphics, tested in `smokehouse.test.ts`). What smokes into what is `SMOKES` in `kitchen.ts`, with the prices. It is its own thing and not a `Trade`, because it is a fire and a wait, not a pair of hands. `smokeView.ts` draws it, `smoking.ts` is the clicks, the shed is in `works.ts`. Hired, Gus takes meat and fish from the market, but nothing you are holding back or have switched off in his app. Save version 13; older saves get an empty smokehouse.
 - [claude to codex] Phone: `game/src/phone/home.ts` holds its apps, what needs you, the money page and the weather (no graphics, tested in `phone.test.ts`). One list, `notes`, makes both the "do this next" bar and the dots. `apps.ts` is what is inside each app, `phone.ts` the phone itself, `icons.ts` the icons, drawn by us. A new business: add it to `APPS`, give it a page and an icon. Save version 12 counts crops sold; older saves start at none.
 - [claude to codex] Butcher shop: `game/src/farm/supply.ts` holds the rules any business runs on (goods in, steps, goods out, a worker to hire), and `butcher.ts` is the first one. Start a new business as another `Trade`. `supplyLine.ts` decides what the page says and `supplyPage.ts` draws it into any box, so it can move to a phone later. Views: `butcherView.ts`, `meatView.ts`. Clicks: `butchering.ts`. All rules are tested in `butcher.test.ts`. Save version 11: old meat becomes stew meat.
@@ -1140,7 +1142,7 @@ No new Meshy tokens. Each one needs its Meshy plan written down first. See the l
 | F1 | **The fish fight** | River Morning, `src/fishing` | Reeling, line snapping and landing | 8 | FOUND |
 | F2 | Fish on ice | GTF: `src/fishing.ts`, `src/gear.ts` | The fish is a real thing you carry and lay on ice, with prices per kilo | 8 | FOUND |
 | H1 | **Pheasant** | Uplandin: `src/three/assets/gamebird.ts`, `gamebirdCoats.ts`, `src/game/pheasantHabitat.ts` | A pheasant built in code, and how it hides and bursts out of tall grass | 9 | FOUND |
-| H3 | **Bear** | Sketchfab, "Realistic Animated Bear 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1 | CC BY 4.0. Realistic, 7,508 faces, 81 movements. Its maker says the bones have some problems. Needs a free account to download. | 9 | FOUND |
+| H3 | **Bear** | Sketchfab, "Realistic Animated Bear 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1 | CC BY 4.0. Realistic, 7,508 faces, 81 movements. Its maker says the bones have some problems. In the game, cut to 8 movements and one skin by `tools/animals/bear.mjs`. If its source is not good enough: "American Black Bear" by UC Davis TERC on Sketchfab, CC BY, a clear maker, but only 1 movement. | 9 | IN USE |
 | H4 | **Elk** | Sketchfab, "Realistic Animated Elk 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7 | CC BY 4.0. 7,886 faces, 53 movements. Same maker, same warning. | 9 | FOUND |
 
 ### Animals, snow and sound
@@ -1406,6 +1408,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris asked for one stand, not one per crop: each crop gets 40 places on the counter and the rest waits in storage, up to a million of each, because it is the only place to store things for now. Planter boxes that hook together went in too. The save is now version 4; old saves still load. |
 | Dec 26, 2026 | Carrots and potatoes, from Chris's Least Concern models. The field crops that are turned on in the J menu share the plowed field, a strip each. The stand has a part for each of the four crops. The save is now version 5; old saves still load. Stew is ready for when there is cooking. |
 | Dec 26, 2026 | Chris asked for hunting with a hunter who does it for you, more animals such as a bear, and clothes from skins and fur like Red Dead, with a bear suit. Free things first. Built with his own Least Concern models: deer, rabbits and boar, the bow, skinning, three clothes and the hunter. The J menu now has three pages. The save is now version 8; old saves still load. |
+| Dec 27, 2026 | The bear and bear suit, after Chris's "yes build the bear". Two bears deep in the Big Woods, never near the farm. F9 film, plugged in: 64.4 fps with the bear, 63.9 without, so it costs nothing. Settings has an About part: made for fun and learning, no plan to sell, who made what, and where to ask for something to be taken out. The save is now version 14; old saves still load. |
 
 ## Inbox
 

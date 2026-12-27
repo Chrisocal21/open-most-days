@@ -3,7 +3,7 @@
  * `js/entities.js` by maksimsonik07-max (MIT, licenses/popelyshche-LICENSE.txt). Sneaking, standing still, the dark and thick
  * woods all help you; running does not.
  */
-export type You = { x: number; z: number; crouching: boolean; running: boolean; moving: boolean; /** What you wear: how much of you shows, and how much of your footsteps is heard (1 is all). */ shows?: number; sounds?: number };
+export type You = { x: number; z: number; crouching: boolean; running: boolean; moving: boolean; /** What you wear: how much of you shows, and how much of your footsteps is heard (1 is all). */ shows?: number; sounds?: number; /** Dressed as a bear. */ bear?: boolean; /** Looking at your phone, or the game is paused: nothing may attack you. */ busy?: boolean };
 
 /** Sees a person walking upright, in daylight, in the open (m). */
 export const SIGHT = 34;

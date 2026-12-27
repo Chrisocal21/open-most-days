@@ -16,6 +16,7 @@
 | The logo on the start screen, and the logo drafts in the main folder | Drawn for this game with OpenAI's image tool | Made for this game |
 | Deer, from Least Concern. The does' antlers are taken off in code, and grazing and lying down are ours. | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Fishing rod, bluegill and northern pike, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
+| Bear, "Realistic Animated Bear 3D Model" (https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1). Changed by us: fewer movements, one skin, blood taken off, smaller. | WildMesh 3D, on Sketchfab | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Rabbit, wild boar, bow, raw and cooked meat, hide, drying rack and campfire, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | The store worker, the butcher and the smoker, from Project Baja | Model created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |
 | Cooking pot, tripod, stew, bones, jerky and firewood, from Least Concern | Models created with Meshy (https://www.meshy.ai) by Chris O'Connell | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) |

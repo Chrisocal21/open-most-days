@@ -55,9 +55,11 @@ describe('hunting', () => {
   it('makes clothes from furs, once each, and they only help while worn', () => {
     const { hunt } = newGarden();
     expect(make(hunt, 'coat')).toBe(false);
-    for (const g of GARMENTS) { for (const k of KINDS) hunt.furs[k] += CLOTHES[g].needs[k] ?? 0; expect(lacking(hunt, g)).toEqual([]); expect(make(hunt, g)).toBe(true); expect(make(hunt, g)).toBe(false); }
-    expect(hunt.furs).toEqual({ deer: 0, rabbit: 0, boar: 0 });
+    for (const g of GARMENTS.filter((c) => c !== 'suit')) { for (const k of KINDS) hunt.furs[k] += CLOTHES[g].needs[k] ?? 0; expect(lacking(hunt, g)).toEqual([]); expect(make(hunt, g)).toBe(true); expect(make(hunt, g)).toBe(false); }
+    expect(hunt.furs).toEqual({ deer: 0, rabbit: 0, boar: 0, bear: 0 });
     const w = worn(hunt); expect(w.shows).toBeLessThan(1); expect(w.sounds).toBeLessThan(1); expect(w.draw).toBeLessThan(1);
+    hunt.furs.bear = 2; expect(make(hunt, 'suit')).toBe(true); expect(hunt.wear).toEqual(['suit']); expect(worn(hunt).shows).toBeGreaterThan(1); // it goes over everything, and other animals run from it
+    wear(hunt, 'hat', true); expect(hunt.wear).toEqual(['hat']); expect(hunt.made).toHaveLength(GARMENTS.length);
     for (const g of GARMENTS) wear(hunt, g, false);
     expect(worn(hunt)).toEqual({ shows: 1, sounds: 1, draw: 1 });
   });
@@ -67,13 +69,13 @@ describe('hunting', () => {
   });
   it('the hunter leaves the furs for you, and sells only the spare ones, only if told to', () => {
     const g = newGarden(), { hunter } = g.hunt;
-    hunter.game = { deer: 2, rabbit: 1, boar: 0 }; g.hunt.furs.deer = 8;
-    expect(deliver(g)).toBe(0); expect(g.butcher.in).toEqual({ deer: 2, rabbit: 1, boar: 0 }); expect(heft(hunter.game)).toBe(0); expect(g.hunt.furs.deer).toBe(8);
+    hunter.game = { deer: 2, rabbit: 1, boar: 0, bear: 0 }; g.hunt.furs.deer = 8;
+    expect(deliver(g)).toBe(0); expect(g.butcher.in).toEqual({ deer: 2, rabbit: 1, boar: 0, bear: 0 }); expect(heft(hunter.game)).toBe(0); expect(g.hunt.furs.deer).toBe(8);
     hunter.jobs.sell = true; expect(deliver(g)).toBe(2); expect(g.hunt.furs.deer).toBe(SPARE); expect(g.stand.box).toBe(2 * NATURE.deer.price);
   });
   it('is saved, and an older save opens without it', () => {
     const g = newGarden();
-    Object.assign(g.hunt, { game: { deer: 1, rabbit: 0, boar: 2 }, furs: { deer: 1, rabbit: 2, boar: 3 }, dry: { deer: 0, rabbit: 4, boar: 0 }, made: ['coat', 'hat'], wear: ['hat'] }); g.hunt.hunter.jobs.deer = true; g.hunt.hunter.game.deer = 1; g.hunt.cuts.ribs = 3;
+    Object.assign(g.hunt, { game: { deer: 1, rabbit: 0, boar: 2, bear: 0 }, furs: { deer: 1, rabbit: 2, boar: 3, bear: 0 }, dry: { deer: 0, rabbit: 4, boar: 0, bear: 0 }, made: ['coat', 'hat'], wear: ['hat'] }); g.hunt.hunter.jobs.deer = true; g.hunt.hunter.game.deer = 1; g.hunt.cuts.ribs = 3;
     const file = JSON.parse(JSON.stringify(pack(g, new Date()))) as SaveFile;
     expect(unpack(file).hunt).toEqual(g.hunt);
     const { hunt: _, ...old } = file;
@@ -87,7 +89,7 @@ describe('the hunter', () => {
     const { h, man } = set(1), routes = createRoutes((x, z) => h.open(x, z), GROUND);
     expect(h.open(CAMP.x, CAMP.z)).toBe(true);
     for (const n of ['Home garden', 'Home hay', 'Home rabbits', 'Home boar']) { const s = HERDS.find((q) => q.name === n)!; for (const p of [s.feed, s.cover]) if (routes.inside(p)) expect(routes.route(CAMP, p), n).not.toBeNull(); }
-    for (const k of KINDS) expect(man.about(k), k).toBeGreaterThan(0);
+    for (const k of KINDS) if (k !== 'bear') expect(man.about(k), k).toBeGreaterThan(0);
     for (let i = 0; i + 1 < HAUL_WAY.length; i++) for (let t = 0; t <= 1; t += 0.02) { const a = HAUL_WAY[i], b = HAUL_WAY[i + 1], x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; expect(place.wallPush(x, z, 0.3), `${x}, ${z}`).toBeNull(); }
   });
   it('does nothing until he is told to', () => { const { man, did } = set(1); for (let i = 0; i < 2000; i++) man.update(0.05); expect(did).toEqual([]); expect(man.doing).toBe('Waiting for a job'); });

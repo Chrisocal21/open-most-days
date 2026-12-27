@@ -1,6 +1,7 @@
 /** Hunting by hand: drawing the bow, the arrows in the air, and picking up what you shot. It also keeps the hunter going. The bow and arrows began in Chris's Least Concern, player/archery.ts. */
 import { Group, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Animal, Herds } from '../animals/herds';
+import { BEAR } from '../animals/bears';
 import { NATURE } from '../animals/kinds';
 import type { Gardening, Special } from './gardening';
 import { GAME_BAG, heft, named, shoulder, worn } from './hunt';
@@ -13,7 +14,7 @@ const DRAWN = 0.95, SPEED = 52, FALL = 5, STUCK = 20;
 /** Drawn less than this it does not go through. */
 const ENOUGH = 0.5;
 /** Seconds to dress one, by its size, and how near you must be (m). */
-const SKIN = { deer: 3, rabbit: 1.4, boar: 3 }, NEAR = 2.3;
+const SKIN = { deer: 3, rabbit: 1.4, boar: 3, bear: 6 }, NEAR = 2.3;
 type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
 export type Hunting = { object: Group; hunter: Hunter; /** The hunter's day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
@@ -60,6 +61,12 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
     work(dt) { if (dt > 0 && routes.prepare(90)) hunter.update(dt); },
     update(dt, camera, walking) {
       eye.copy(camera.position); saidFor -= dt; sound -= dt;
+      // you hear a bear well before you see it, and from which side
+      for (const { what, at } of herds.told) if (what !== 'hit') {
+        const dx = at.x - eye.x, dz = at.z - eye.z, d = Math.hypot(dx, dz) || 1, m = camera.matrixWorld.elements;
+        sounds.play(what, Math.max(0, 1 - d / (what === 'huff' ? BEAR.heard : 130)) ** 1.6, 1, 0.8 * ((dx * m[0] + dz * m[2]) / d));
+        if (what === 'growl' && d < 60) tell('A bear. Back away slowly');
+      }
       if (busy && sound <= 0) { sound = 0.55; sounds.play('plant', 0.5, 1.5); }
       if (!busy) cut = 0;
       busy = false;
@@ -88,7 +95,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
             const { x, y, z } = s.at, a = herds.hit(x, y, z);
             if (a) {
               s.mesh.visible = false; herds.scare({ x, z }, 40);
-              if (s.power >= ENOUGH) { herds.kill(a); tell(`You got a ${NATURE[a.kind].name}. Walk up to it`); sounds.play('plant', 1.3, 0.7); } else tell('It bounced off. Draw all the way');
+              if (s.power >= ENOUGH) { if (!herds.strike(a, s.power)) { tell('You hit it. Here it comes'); sounds.play('plant', 1.3, 0.8); } else { tell(`You got a ${NATURE[a.kind].name}. Walk up to it`); sounds.play('plant', 1.3, 0.7); } } else tell('It bounced off. Draw all the way');
               break;
             }
             const floor = ground.heightAt(x, z);

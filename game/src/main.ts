@@ -5,12 +5,13 @@ import { fpsMeter } from './fps';
 import { elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
 import { Footsteps } from './player/footsteps';
+import { Knocked } from './player/knocked';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
-import { worn } from './farm/hunt';
+import { dropHalf, worn } from './farm/hunt';
 import { MARKET_YARD } from './farm/stand';
 import { createHunting, type Hunting } from './farm/hunting';
 import { createFishing } from './farm/fishingView';
@@ -240,6 +241,15 @@ async function main() {
   playButton.addEventListener('click', () => void playFilm());
   document.addEventListener('visibilitychange', () => film?.rec.skip());
 
+  // a bear got you: you go down, it goes dark, and you wake up at home without half of what you carried
+  const knock = new Knocked(), dark = $('dark'), words = dark.querySelector('p')!;
+  const wakeUp = () => {
+    const { animals: a, cuts: c } = dropHalf(gardening.garden.hunt), lost = [a && `${a} animal${a === 1 ? '' : 's'}`, c && `${c} cut${c === 1 ? '' : 's'} of meat`].filter(Boolean).join(' and ');
+    goTo(0);
+    words.textContent = `You wake up at home. ${lost ? `The bear got ${lost}` : 'You still have everything'}.`;
+    gardening.changed();
+    void gardening.save();
+  };
   const turn = { yaw: 0, pitch: 0 }; // mouse movement since the last frame, for flying
   const keys = new Set<string>(), playing = () => document.pointerLockElement === canvas;
   window.addEventListener('keydown', (e) => {
@@ -252,7 +262,7 @@ async function main() {
     if (e.code === 'KeyM' && !e.repeat) return openMap();
     if (e.code === 'Space') e.preventDefault();
     keys.add(e.code);
-    if (e.repeat) return;
+    if (e.repeat || knock.on) return;
     const n = /^Digit(\d)$/.exec(e.code);
     if (n) goTo((Number(n[1]) + 9) % 10);
     if (e.code === 'KeyF') toggleFly();
@@ -264,7 +274,7 @@ async function main() {
   window.addEventListener('wheel', (e) => { if (playing() && !fly && e.deltaY) gardening.turn(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   window.addEventListener('mousedown', (e) => { if (playing() && e.button === 0) gardening.press(true); });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) gardening.press(false); });
-  document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else player.look(e.movementX * LOOK, e.movementY * LOOK); } });
+  document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else if (!knock.lying) player.look(e.movementX * LOOK, e.movementY * LOOK); } });
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
     gardening.press(false);
@@ -324,6 +334,10 @@ async function main() {
       if (canvas.width) map.render(dt);
       return;
     }
+    if (knock.on) {
+      if (knock.update(dt)) wakeUp();
+      dark.style.opacity = film ? '0' : `${knock.dark}`;
+    }
     // C to crouch, not Ctrl: Ctrl and W together would close the tab
     const forward = axis('KeyW', 'KeyS'), strafe = axis('KeyD', 'KeyA'), fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
     if (film && pose) {
@@ -337,23 +351,25 @@ async function main() {
       fly.update(dt, { move: { x: strafe / n, y: Math.max(-1, Math.min(1, up)), z: forward / n }, look: { ...turn }, fast, toggleWalk: false }, valley);
       fly.apply(camera);
     } else {
-      player.update(dt, { forward, strafe, run: fast, crouch: keys.has('KeyC'), jump: keys.has('Space') });
-      camera.position.set(player.x, player.eyeY, player.z);
-      camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+      const up = !knock.lying, { over } = knock;
+      player.update(dt, { forward: up ? forward : 0, strafe: up ? strafe : 0, run: fast, crouch: up && keys.has('KeyC'), jump: up && keys.has('Space') });
+      camera.position.set(player.x, player.eyeY - over * 1.25, player.z);
+      camera.rotation.set(player.pitch + (0.35 - player.pitch) * over, player.yaw, over * 1.1, 'YXZ');
       steps.update(dt, player);
     }
     turn.yaw = turn.pitch = 0;
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     farm.update(dt, camera);
-    herds.update(dt, land.clock.hour, camera.position, fly || film ? null : { x: player.x, z: player.z, crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2, ...worn(gardening.garden.hunt) });
+    herds.update(dt, land.clock.hour, camera.position, fly || film || knock.on ? null : { x: player.x, z: player.z, busy: !playing(), bear: gardening.garden.hunt.wear.includes('suit'), crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2, ...worn(gardening.garden.hunt) });
+    if (herds.told.some((t) => t.what === 'hit')) { event('a bear knocked the player down'); words.textContent = 'The bear knocked you down.'; knock.start(); }
     animals.update(dt, camera);
     land.update(dt);
-    gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film ? null : { speed: player.speed });
-    fishing.update(dt, camera, !fly && !film);
+    gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film || knock.lying ? null : { speed: player.speed });
+    fishing.update(dt, camera, !fly && !film && !knock.lying);
     hunting.work(film ? 0 : dt);
-    hunting.update(dt, camera, !fly && !film);
-    gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'));
+    hunting.update(dt, camera, !fly && !film && !knock.lying);
+    gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'), gardening.garden.hunt.wear.includes('suit'));
     help.update(film ? 0 : dt, camera);
     ambience.update(dt);
     if (canvas.width === 0) return;

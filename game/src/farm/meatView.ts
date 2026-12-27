@@ -47,7 +47,7 @@ function carcass(): BufferGeometry {
 }
 
 /** One hide's color over the leather picture, raw and dried. */
-export const FUR: Record<Kind, [number, number, number]> = { deer: [1.5, 1.3, 1.05], rabbit: [2.1, 2.15, 2.2], boar: [0.62, 0.62, 0.62] };
+export const FUR: Record<Kind, [number, number, number]> = { deer: [1.5, 1.3, 1.05], rabbit: [2.1, 2.15, 2.2], boar: [0.62, 0.62, 0.62], bear: [0.5, 0.39, 0.3] };
 export type Look = { geometry: BufferGeometry; material: MeshStandardNodeMaterial };
 export type Meats = Record<'backstrap' | 'meat' | 'ground' | 'ribs' | 'belly' | 'rabbit' | 'ribplate' | 'burger' | 'stew' | 'jerky' | 'parcel' | 'bag' | 'bones' | 'side', Look> & { pelt: BufferGeometry; folded: BufferGeometry; fur(k: Kind, dry: boolean): MeshStandardNodeMaterial };
 

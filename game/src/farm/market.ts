@@ -25,7 +25,7 @@ export const SECTIONS: Section[] = [
   { id: 'meat', name: 'Meat', kind: 'fridge', x: -1.6, wide: 2.3, products: ['backstrap', 'belly', 'chop', 'roast', 'ribs', 'rabbit', 'meat', 'ground'] },
   { id: 'fish', name: 'Fish', kind: 'fridge', x: 0.35, wide: 1.4, products: ['bluegill', 'pike'] },
   { id: 'smoked', name: 'Smoked', kind: 'shelf', x: 2.15, wide: 2, products: ['jerky', 'smokedroast', 'bacon', 'rabbitjerky', 'smokedchop', 'smokedribs', 'smokedbluegill', 'smokedpike'] },
-  { id: 'hides', name: 'Hides', kind: 'shelf', x: -3.95, wide: 1.9, products: ['drydeer', 'dryrabbit', 'dryboar', 'deerhide', 'rabbitfur', 'boarhide'] },
+  { id: 'hides', name: 'Hides', kind: 'shelf', x: -3.95, wide: 1.9, products: ['drybear', 'drydeer', 'dryrabbit', 'dryboar', 'bearhide', 'deerhide', 'rabbitfur', 'boarhide'] },
   { id: 'hot', name: 'Hot food', kind: 'counter', x: 3.3, wide: 2.1, products: ['roastcorn', 'roastpotato', 'salad', 'grilledbluegill', 'grilledpike', 'steak', 'ribplate', 'burger', 'stew'] },
 ];
 

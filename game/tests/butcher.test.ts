@@ -17,7 +17,7 @@ const staffed = () => { const g = newGarden(); g.stand.cash = 500; hire(BUTCHERY
 
 describe('the butcher shop', () => {
   it('takes an animal apart a step at a time: the hide first, and every cut once', () => {
-    const g = newGarden(); g.hunt.game = { deer: 1, rabbit: 0, boar: 0 };
+    const g = newGarden(); g.hunt.game = { deer: 1, rabbit: 0, boar: 0, bear: 0 };
     expect(drop(g, g.hunt.game)).toBe(1); expect(g.hunt.game).toEqual(noFurs()); expect(begin(g.butcher)).toBe('deer'); expect(nextPart(g.butcher)).toEqual({ part: 'hide', step: 0, of: BUTCHERY.steps.deer.length });
     expect(cutUp(g, 0.6).came).toEqual([]); expect(cutUp(g, 0.6).came).toEqual([{ part: 'hide', kind: 'deer' }]); expect(g.hunt.furs.deer).toBe(1);
     let n = 1; for (let i = 0; i < 400; i++) n += cutUp(g, 0.1).came.length;
@@ -32,12 +32,12 @@ describe('the butcher shop', () => {
     for (const k of KINDS) expect(FOOD[RAW[k]].price).toBe(NATURE[k].price);
   });
   it('dries hides for twice the money, and loses none', () => {
-    const g = newGarden(); g.hunt.furs = { deer: 5, rabbit: 4, boar: 0 };
+    const g = newGarden(); g.hunt.furs = { deer: 5, rabbit: 4, boar: 0, bear: 0 };
     while (hang(g)); expect(g.butcher.rack.filter(Boolean).length).toBe(HOOKS); expect(sum(g.hunt.furs)).toBe(3);
     pass(g, DRYING / 2); expect(takeDown(g, () => {})).toBe(0); pass(g, DRYING); expect(g.butcher.rack.every(isDry)).toBe(true);
     const got = noFurs(); expect(takeDown(g, (k) => { got[k]++; })).toBe(HOOKS); expect(sum(got) + sum(g.hunt.furs)).toBe(9); expect(g.butcher.rack.every((h) => h === null)).toBe(true);
     for (const k of KINDS) expect(FOOD[DRIED[k]].price).toBe(2 * FOOD[RAW[k]].price);
-    g.hunt.furs = { deer: SPARE, rabbit: 0, boar: 0 }; expect(hang(g, SPARE)).toBeNull();
+    g.hunt.furs = { deer: SPARE, rabbit: 0, boar: 0, bear: 0 }; expect(hang(g, SPARE)).toBeNull();
   });
   it('can be run by somebody you pay once, and costs nothing you do not have', () => {
     const g = newGarden(); g.stand.cash = BUTCHERY.fee - 1;
@@ -49,7 +49,7 @@ describe('the butcher shop', () => {
     g.butcher.works = false; g.butcher.in.boar = 1; passButcher(g, 5); expect(g.butcher.in.boar).toBe(1);
   });
   it('one long wait makes and earns the same as many short ones, and nothing sells before it was cut', () => {
-    const run = (go: (g: Garden) => void) => { const g = staffed(); g.butcher.in = { deer: 12, rabbit: 5, boar: 9 }; go(g); return g; };
+    const run = (go: (g: Garden) => void) => { const g = staffed(); g.butcher.in = { deer: 12, rabbit: 5, boar: 9, bear: 0 }; go(g); return g; };
     const a = run((g) => away(g, 200)), b = run((g) => { for (let i = 0; i < 20_000; i++) away(g, 0.01); });
     for (const g of [a, b]) { expect(sum(g.butcher.used)).toBe(26); expect(CUT_IDS.every((c) => g.kitchen.sold[c] === g.butcher.made[c] && !g.kitchen.out[c])).toBe(true); expect(busy(g)).toBe(false); }
     expect(a.stand.box).toBe(b.stand.box); expect(a.butcher.made).toEqual(b.butcher.made);
@@ -88,8 +88,8 @@ describe('cooking the cuts', () => {
 
 describe('selling hides', () => {
   it('the store worker takes dried hides and spare raw ones, but keeps enough for clothes', () => {
-    const g = newGarden(); g.hunt.furs = { deer: SPARE + 3, rabbit: 2, boar: 0 }; g.hunt.dry.boar = 4;
-    expect(carrying(g)).toBe(7); expect(handOver(g).goods).toBe(7); expect(g.hunt.furs).toEqual({ deer: SPARE, rabbit: 2, boar: 0 }); expect(g.kitchen.out).toMatchObject({ deerhide: 3, dryboar: 4 });
+    const g = newGarden(); g.hunt.furs = { deer: SPARE + 3, rabbit: 2, boar: 0, bear: 0 }; g.hunt.dry.boar = 4;
+    expect(carrying(g)).toBe(7); expect(handOver(g).goods).toBe(7); expect(g.hunt.furs).toEqual({ deer: SPARE, rabbit: 2, boar: 0, bear: 0 }); expect(g.kitchen.out).toMatchObject({ deerhide: 3, dryboar: 4 });
     expect(putOut(g, 'rabbitfur')).toBe(2); expect(onYou(g, 'rabbitfur')).toBe(0); // by hand you can sell the lot
   });
 });
@@ -122,7 +122,7 @@ describe('saves with the butcher shop', () => {
     delete file.butcher; delete file.kitchen.pot; delete file.kitchen.sold; file.version = 10; file.kitchen.out = { meat: 6, steak: 2 }; file.kitchen.since = {}; file.stand.held = ['meat'];
     file.hunt = { meat: 7, furs: { deer: 2, rabbit: 0, boar: 1 }, made: ['hat'], wear: ['hat'], hunter: { jobs: { deer: true, rabbit: false, boar: false, sell: true }, meat: 5, furs: { deer: 1, rabbit: 0, boar: 0 } } };
     const old = unpack(file as unknown as SaveFile);
-    expect(old.hunt.cuts.meat).toBe(7); expect(old.kitchen.out).toMatchObject({ meat: 11, steak: 2, backstrap: 0 }); expect(old.hunt.furs).toEqual({ deer: 3, rabbit: 0, boar: 1 });
+    expect(old.hunt.cuts.meat).toBe(7); expect(old.kitchen.out).toMatchObject({ meat: 11, steak: 2, backstrap: 0 }); expect(old.hunt.furs).toEqual({ deer: 3, rabbit: 0, boar: 1, bear: 0 });
     expect(old.hunt.hunter).toEqual({ jobs: { deer: true, rabbit: false, boar: false, sell: true }, game: noFurs() }); expect(old.hunt.made).toEqual(['hat']); expect(old.stand).toMatchObject({ cash: 77, held: ['meat'] }); expect(old.butcher).toEqual(newGarden().butcher);
     expect(again(old).version).toBe(VERSION);
   });

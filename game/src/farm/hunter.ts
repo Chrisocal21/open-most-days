@@ -3,11 +3,10 @@
  * dresses it, and carries it down to the butcher shop. He uses the same animals and the same shop as you.
  */
 import type { Animal, Herds } from '../animals/herds';
-import { KINDS } from '../animals/kinds';
 import type { Pt } from '../land/valley/types';
 import { WAY } from './farmhand';
 import type { Garden } from './garden';
-import { deliver, heft } from './hunt';
+import { HUNT_JOBS, deliver, heft } from './hunt';
 import { RAIL, SHOP } from './stand';
 import type { Area, Routes } from './route';
 
@@ -47,7 +46,7 @@ export class Hunter {
   constructor(private readonly g: Garden, private readonly herds: Herds, private readonly routes: Routes, private readonly did: (d: HunterDid) => void) {}
 
   get hunting() { return this.prey?.kind ?? null; }
-  private get wants() { const { jobs } = this.g.hunt.hunter; return (a: Animal) => jobs[a.kind]; }
+  private get wants() { const { jobs } = this.g.hunt.hunter; return (a: Animal) => a.kind !== 'bear' && jobs[a.kind]; }
   /** How many of what he is after are about, near enough to hunt. */
   about(kind: Animal['kind']) { return this.herds.animals.filter((a) => a.kind === kind && a.state !== 'dead' && this.routes.inside(a)).length; }
 
@@ -60,7 +59,7 @@ export class Hunter {
       case 'camp': {
         this.move = this.t % 14 > 9 ? 'brow' : 'idle';
         if (this.t < 2) return;
-        if (!this.next()) this.doing = KINDS.some((k) => load.jobs[k]) ? 'Waiting for the woods to settle' : 'Waiting for a job';
+        if (!this.next()) this.doing = HUNT_JOBS.some((k) => k !== 'sell' && load.jobs[k]) ? 'Waiting for the woods to settle' : 'Waiting for a job';
         return;
       }
       case 'stalk': {

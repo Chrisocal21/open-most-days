@@ -6,7 +6,7 @@
 import { KINDS } from '../animals/kinds';
 import { BUTCHERY, BUTCHER_NAME, HOOKS, cutsReady, isDry } from './butcher';
 import type { Garden } from './garden';
-import { SPARE, carriedCuts, named } from './hunt';
+import { HUNT_JOBS, SPARE, carriedCuts, named } from './hunt';
 import { CUT_IDS, DRIED, FOOD, HIDE_IDS, RAW, SMOKED, type FoodId, type SmokedId } from './kitchen';
 import { nameOf } from './market';
 import { HANGERS, SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from './smokehouse';
@@ -24,7 +24,7 @@ const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('
 export const SHOP_GOODS: FoodId[] = [...CUT_IDS, ...HIDE_IDS, ...SMOKED];
 
 export function supplyLine(g: Garden): SupplyLine {
-  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = KINDS.some((q) => hunt.hunter.jobs[q]), yours = sum(hunt.game), his = sum(hunt.hunter.game), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
+  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = HUNT_JOBS.some((q) => q !== 'sell' && hunt.hunter.jobs[q]), yours = sum(hunt.game), his = sum(hunt.hunter.game), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
   const furs = KINDS.reduce((n, q) => n + Math.max(0, hunt.furs[q] - SPARE), 0), onYou = carriedCuts(hunt) + sum(hunt.dry) + bagged(g.smoke), here = SHOP_GOODS.reduce((n, f) => n + k.out[f], 0), held = SHOP_GOODS.filter((f) => k.out[f] && stand.held.includes(f));
 
   const woods: Stop = { id: 'woods', name: 'The woods', in: ['On you', yours], out: ['On the hunter', his], tone: yours ? 'stuck' : hunting ? 'going' : 'idle',
