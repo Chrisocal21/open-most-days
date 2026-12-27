@@ -7,7 +7,7 @@
 > OPEN MOST DAYS
 > If nobody's here, leave money in the box.
 
-Modern day, small-town Midwest. You grow it, catch it, hunt it and build it, all by hand. You carry it to a roadside stand, and it sells on its own. One world, one save, and it keeps getting bigger. Free forever.
+Modern day, small-town Midwest. You grow it, catch it, hunt it and build it by hand, while your farmhand works the big fields. You carry it to a roadside stand, and it sells on its own. One world, one save, and it keeps getting bigger. Free forever.
 
 ---
 
@@ -54,7 +54,7 @@ If any answer is bad, stop and bring it back to the planning chat.
 
 ## The game
 
-**Open Most Days.** A free first-person farming game in the browser, by Probably Fine Studios. Modern day Midwest. Everything is planted and picked by hand, one at a time. A roadside stand sells it while you do something else. One map that expands. Calm, warm, a little worn out. No monsters.
+**Open Most Days.** A free first-person farming game in the browser, by Probably Fine Studios. Modern day Midwest. The garden is planted and picked by hand, one at a time. A farmhand works the big fields. A roadside stand sells it while you do something else. One map that expands. Calm, warm, a little worn out. No monsters.
 
 It is built from Chris's own games and from free, openly licensed parts, joined by our own code.
 
@@ -110,7 +110,7 @@ Do not upgrade, add or swap a library without asking Chris.
 ## Hard rules
 
 1. **Build only the current phase.** No parked code for later phases.
-2. **The hands rule.** Gear can move water, light and air. It never plants or picks.
+2. **The hands rule.** You plant and pick the garden yourself. Your farmhand works the big fields with the tractor, once you give them the job. Changed by Chris, Dec 26.
 3. **Nothing is lost for good.** Dry crops pause. Rabbits nibble. No wipeouts.
 4. **Old saves always load.** Land that exists never moves, changes shape or gets a new seed.
 5. **The laptop is the judge.** At least 60 fps there. Run F9 before and after anything visual. If it fails, make it lighter or take it out.
@@ -151,17 +151,20 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 # Part 2: The Tasks
 
 **Updated:** Dec 26, 2026
-**Game build:** 1% (1/110). Another 9 are built or partly built and waiting for Chris to look.
-**Now:** Wild deer are in (14.5). Chris looks at them, the mountains and the title screen.
+**Game build:** 1% (1/119). Another 9 are built or partly built and waiting for Chris to look.
+**Now:** Farming comes first. The world building is on hold.
+
+**The early game (Chris, Dec 26):** plant, grow, farm and sell, with the money coming in on its own. You do the garden by hand. Your farmhand works the fields.
 
 **Next up, in Chris's order.** One at a time, stop after each so he can look.
 
-1. Utah mountains (2.11). Built.
-2. F9 trailer (2.12)
-3. The ski hill you can visit (12.1 to 12.3)
-4. Strip malls with empty stores (13.1)
-5. Animals on the farms (14.1 to 14.5), then hunting areas (9.6 to 9.8)
-6. Back to Phase 0 and the first tomato (Phase 1). That is the game itself.
+1. The first tomatoes: dig, plant, water, grow, pick (1.1 to 1.6)
+2. Sell them at the stand (1.7 and 1.8)
+3. The farmhand, the tractor and the job menu (Phase 16)
+4. Planters and hydroponics that hook together (Phase 7)
+5. Hunting, skinning and butchering (Phase 9), then fishing (Phase 8)
+
+**On hold until the farm is fun:** F9 trailer (2.12), ski hill (Phase 12), strip malls (Phase 13), farm animals (Phase 14).
 
 | Phase | Done | Built, waiting for a look | Percent |
 |---|---|---|---|
@@ -172,15 +175,16 @@ Give Chris a short summary he can paste into his planning chat: done, broken, fp
 | Phase 4: Building | 0/7 |  | 0% |
 | Phase 5: More land | 0/7 |  | 0% |
 | Phase 6: The train stop | 0/5 |  | 0% |
-| Phase 7: Better ways to grow | 0/6 |  | 0% |
+| Phase 7: Better ways to grow | 0/7 |  | 0% |
 | Phase 8: Fishing | 0/5 |  | 0% |
-| Phase 9: Hunting | 0/8 |  | 0% |
+| Phase 9: Hunting | 0/9 |  | 0% |
 | Phase 10: The second square mile | 0/4 |  | 0% |
 | Phase 11: Give it away | 0/5 |  | 0% |
 | Phase 12: The ski hill | 0/7 |  | 0% |
 | Phase 13: Town shops | 0/5 |  | 0% |
 | Phase 14: Animals | 0/7 | 1 | 0% |
 | Phase 15: The look and the sound | 0/5 |  | 0% |
+| Phase 16: The farmhand and the fields | 0/7 |  | 0% |
 
 **Tick a box only when it works in the game and Chris has seen it.**
 
@@ -263,7 +267,7 @@ Claim a task by putting your tag on it. Do one, then stop. Phase 0 and 1 are wri
 
 ## Phase 1: One crop, the whole loop
 
-Do not start until Phase 0 passes.
+**Moved ahead of the rest of Phase 0 by Chris, Dec 26.**
 
 ### [ ] 1.1 Hands and a hoe
 - **Who:** Claude Code
@@ -383,6 +387,7 @@ Do not start until Phase 0 passes.
 - [ ] 7.4 Simple power: solar, and the Old Mill
 - [ ] 7.5 Hydroponic channels and mixing plant food
 - [ ] 7.6 Towers and grow lights
+- [ ] 7.7 Planters hook together, so a row shares water, plant food and power and looks after itself
 
 ## Phase 8: Fishing
 
@@ -402,6 +407,7 @@ Do not start until Phase 0 passes.
 - [ ] 9.6 Hunting areas with trails, signs and a gate
 - [ ] 9.7 Hunting blinds and tree stands you can climb into
 - [ ] 9.8 Gravel spots to park by each hunting area, with trucks in them
+- [ ] 9.9 Skin and butcher what you hunt, for meat and hides to sell
 
 ## Phase 10: The second square mile
 
@@ -460,6 +466,20 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.4 Animal, town and ski hill sounds
 - [ ] 15.5 Photo mode
 
+## Phase 16: The farmhand and the fields
+
+Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right after Phase 1.
+
+- [ ] 16.1 Field rules, with tests: plow, sow, grow, harvest, and what each crop earns
+- [ ] 16.2 The tractor, with a plow, a seeder and a trailer
+- [ ] 16.3 The tractor drives a field row by row, and the field changes behind it
+- [ ] 16.4 The farmhand: a person who walks out, climbs in and drives
+- [ ] 16.5 The job menu: pick a field, a crop and a buyer, then start the job
+- [ ] 16.6 The farmhand hauls the harvest to that buyer, and the money arrives
+- [ ] 16.7 Review by Codex: money and crops always add up, even after a reload in the middle of a job
+
+**Stop and look:** does the farm earn on its own while you garden?
+
 ## Everything that has to be made
 
 One list of the things themselves. "Free" means the part is already in Part 6.
@@ -468,7 +488,7 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 |---|---|---|---|
 | Land, roads, fields, woods, town, docks, camps | Built | 2 | In the game |
 | Utah mountains | Free, USGS maps | 2 | In the game |
-| Trailer camera | We build it | 2 | Next |
+| Trailer camera | We build it | 2 | On hold |
 | Mountain with ski runs, chairlift | We build them | 12 | To do |
 | Lodge and rental shop | Free buildings (B2), reworked | 12 | To do |
 | Skis, snowboard, groomer | We build them | 12 | To do |
@@ -487,6 +507,8 @@ One list of the things themselves. "Free" means the part is already in Part 6.
 | Crops you pick | Free (G1) | 1, 3, 5 | To do |
 | Watering can, baskets, crates, hand tools | Free (G3) | 1 | To do |
 | Hoe, scythe, wheelbarrow, the stand | We build them | 1, 3, 5 | To do |
+| Tractor, plow, seeder, tipping trailer | Free, same source as the barn (threejs-worldgen) | 16 | To do |
+| The farmhand | Chris's own fisherman from Least Concern. Walks, runs and stands idle. | 16 | To do |
 | Fish and fishing | Chris's own (C1, M3) and free (F1, F2) | 8 | To do |
 | Bow and pheasant | Chris's own (C1) and free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
@@ -651,7 +673,7 @@ Each step takes away one chore and gives you a more interesting one.
 - **Loves hydroponics:** lettuce, herbs, strawberries, tomatoes, peppers, cucumbers
 - **Needs real ground:** corn, carrots, potatoes, grain, grapes, apples
 
-You still plant and pick every single one by hand.
+Planters hook together in a row and share water, plant food and power, so they look after themselves.
 
 Power is one number. Solar panels and the mill add to it, pumps and lights use it.
 
@@ -717,7 +739,7 @@ These are a yes, but not in the first version. The parts are already in Part 6.
 
 ## Never
 
-- Conveyor belts, or machines that plant and pick
+- Conveyor belts
 - Monsters, raids or losing your farm
 - Paying real money for anything
 
@@ -1182,7 +1204,7 @@ Plain-language guide, not legal advice.
 ## Decided by Chris
 
 - The name is Open Most Days. Funny in a dry, grown-up way, like something off a hand-painted sign.
-- First person, open world. All planting and picking by hand.
+- First person, open world. Garden planting and picking by hand.
 - Selling is passive. Farming is the game.
 - Modern day, with Midwestern buildings, rivers, lakes and bridges
 - One map that expands. No separate maps, no starting over.
@@ -1199,14 +1221,17 @@ Plain-language guide, not legal advice.
 - Re-skinning comes later
 - Snow-capped, wooded mountains around the map, red Utah mountains to the north, and a fly mode to look around
 - A ski and snowboard hill, strip malls with stores you can use, farm animals, and hunting areas with blinds and parking
+- The garden is by hand. A farmhand with a tractor does the big fields: you start the job in a menu, pick the buyer, and they grow it and deliver it.
+- Early game goal: planting, growing, farming and selling, with money coming in on its own
+- Planters and hydroponics hook together and look after themselves
+- Hunting includes skinning and butchering
 - Use as many good free parts as we can, as long as they fit the look, the license and the 60 fps rule
 
 ## Decided by the Forge
 
 Chris can change any of these.
 
-- The hands rule: gear can move water, light and air. It never plants or picks.
-- No conveyor belts, tractors or hired help
+- No conveyor belts
 - The first map is one square mile, cut into 16 pieces
 - Broken bridges are what hold you back, not invisible walls
 - The depot starts out closed. Trains roll past until you fix it.
@@ -1222,6 +1247,7 @@ Chris can change any of these.
 ## Still open
 
 - [ ] Which Meshy plan made each of Chris's models? Needed for task 0.4.
+- [ ] Do hooked-together planters also pick themselves, or only water, feed and light? Needed for 7.7.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
 
@@ -1298,6 +1324,7 @@ For each vinish.dev model, use a line like this:
 | Dec 26, 2026 | Chris wanted land that other people already farm, businesses, docks and a hunting camp, with every building on a road. Then he asked for the south side to be Pacific Northwest mountains, with a small mountain town and thick woods around Home. All built. |
 | Dec 26, 2026 | Chris asked for Utah mountains, strip malls, a ski hill, an F9 trailer, animals and hunting areas, and for as many free parts as possible. Phases 12 to 15 and the list of everything to make were added. The mountains were traced from USGS maps. |
 | Dec 26, 2026 | The map logo went on the title screen. Chris asked for the deer from Least Concern before the F9 trailer. He wants all his own assets and free assets used and reused. |
+| Dec 26, 2026 | Chris put the trailer, ski hill, strip malls and farm animals on hold to work on farming. New: a farmhand who drives a tractor and delivers to a buyer you choose, planters that hook together, and skinning and butchering. The start screen now shows the farm while it loads, with the keys behind a Settings button. |
 
 ## Inbox
 

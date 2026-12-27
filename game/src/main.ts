@@ -17,7 +17,11 @@ const STAGES: Record<LoadStage, string> = {
 };
 const LOOK = 0.0022;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('view'), cover = $('cover'), say = $('say'), place = $('place');
+const canvas = $<HTMLCanvasElement>('view'), cover = $('cover'), say = $('say'), place = $('place'), settings = $<HTMLDialogElement>('settings');
+$('open-settings').addEventListener('click', (e) => {
+  e.stopPropagation(); // a click on the cover starts the game
+  settings.showModal();
+});
 
 const picked = new URLSearchParams(location.search).get('tier');
 const tier: Tier = picked === 'medium' || picked === 'high' ? picked : 'low';
@@ -106,7 +110,7 @@ async function main() {
   cover.addEventListener('click', enter);
 
   const axis = (plus: string, minus: string) => Number(keys.has(plus)) - Number(keys.has(minus));
-  let last = performance.now();
+  let last = performance.now(), drawn = 0;
   goTo(0);
   camera.position.set(player.x, player.eyeY, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
@@ -143,6 +147,7 @@ async function main() {
     ambience.update(dt);
     if (canvas.width === 0) return;
     land.render();
+    if (++drawn === 3) $('still').classList.add('gone'); // the real view is on screen: fade the photo out
     pace.frame(dt, t0);
   });
   cover.classList.add('ready');

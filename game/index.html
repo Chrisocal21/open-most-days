@@ -8,10 +8,16 @@
   </head>
   <body>
     <canvas id="view"></canvas>
+    <img id="still" src="/assets/title-view.webp" alt="" fetchpriority="high" />
     <div id="place"></div>
     <div id="cover">
       <h1><img src="/assets/title-logo.webp" alt="Open Most Days" width="1200" height="614" /></h1>
       <p id="say">Loading...</p>
+      <button id="open-settings" type="button">Settings</button>
+    </div>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <h3>Keys</h3>
       <ul class="keys">
         <li><b>W A S D</b>walk</li>
         <li><b>Shift</b>run</li>
@@ -22,7 +28,8 @@
         <li><b>F</b>fly</li>
         <li><b>F9</b>speed test</li>
       </ul>
-    </div>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

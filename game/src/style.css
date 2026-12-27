@@ -1,15 +1,26 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; color: #e5ddd0; font: 16px/1.5 Georgia, serif; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4vh 16px; box-sizing: border-box; overflow-y: auto; background: #2b2720; }
-#cover.ready { background: #1b1813a6; cursor: pointer; }
+/* A photo of the first view, until the real one is ready. Same height-to-view as the camera, so the two line up. */
+#still { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s; pointer-events: none; }
+#still.gone { opacity: 0; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4vh 16px; box-sizing: border-box; overflow-y: auto; background: #1b1813a6; }
+#cover.ready { cursor: pointer; }
 #cover.gone { display: none; }
 #cover h1 { margin: 0 0 auto; }
 #cover h1 img { display: block; width: min(380px, 70vw, 50vh); height: auto; }
 #cover p { margin: 0.5rem 0 0; }
 #cover #say { font-size: 1.25rem; }
-#cover .keys { display: grid; grid-template-columns: repeat(4, 9.5rem); gap: 0.6rem 1rem; margin: 1.25rem 0 0; padding: 0; list-style: none; font: 14px/1.4 system-ui, sans-serif; }
-#cover .keys b { display: block; color: #fff; }
-@media (max-width: 720px) { #cover .keys { grid-template-columns: repeat(2, 9.5rem); } }
+#cover button, #settings button { padding: 0.45rem 1.4rem; border: 1px solid #e5ddd066; border-radius: 4px; background: #1b1813b3; color: #e5ddd0; font: 15px/1.4 system-ui, sans-serif; cursor: pointer; }
+#cover button { margin-top: 1rem; }
+#cover button:hover, #settings button:hover { background: #7a2e2a; }
+#settings { color-scheme: dark; box-sizing: border-box; width: min(440px, 92vw); padding: 1.25rem 1.75rem 1.5rem; border: 1px solid #e5ddd033; border-radius: 6px; background: #2b2720; color: #e5ddd0; }
+#settings::backdrop { background: #0008; }
+#settings h2 { margin: 0; font-weight: normal; }
+#settings h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+#settings form { margin-top: 1.25rem; text-align: center; }
+.keys { margin: 0; padding: 0; list-style: none; font: 15px/1.4 system-ui, sans-serif; }
+.keys li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid #e5ddd01f; }
+.keys b { color: #fff; }
 #place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
 #place.show { animation: place 3s; }
 @keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
