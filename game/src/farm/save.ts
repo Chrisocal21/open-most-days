@@ -11,13 +11,14 @@ import { GAME_BAG, GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type
 import { PRODUCT_IDS, type ProductId } from './market';
 import { FIREBOX, HANGERS, SMOKE_BAG, SMOKING, WOODPILE, newSmokehouse, type Smokehouse } from './smokehouse';
 import { SILO_HOLDS, newSilos, type Silos } from './silos';
+import { KEPT, STORAGE_HOLDS, VISITS, newStorage, type Storage } from './storage';
 import { JOBS, newHand, type Grain, type Job } from './needs';
 import { settle } from './machines';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 17, SQUARE = '0,0';
+export const VERSION = 18, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -42,6 +43,8 @@ export type SaveFile = {
   built: BuildId[];
   /** Since version 17. */
   silos: Silos;
+  /** Since version 18. */
+  storage: Storage;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -54,7 +57,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), pot: g.kitchen.pot && { done: round(g.kitchen.pot.done) }, sold: { ...g.kitchen.sold }, out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: { ...structuredClone(g.butcher), part: round(g.butcher.part), rack: g.butcher.rack.map((h) => h && { kind: h.kind, done: round(h.done) }) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
-  built: [...g.built], silos: { ...g.silos },
+  built: [...g.built], silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) },
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -86,6 +89,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 15) f = { ...f, version: 15, hand: { ...f.hand, grain: newHand().grain, jobs: { ...f.hand?.jobs, harvest: f.hand?.jobs?.pick === true } } }; // the harvester came in: whoever picked the field now cuts it
   if (f.version < 16) f = { ...f, version: 16, built: [] }; // the home base came in
   if (f.version < 17) f = { ...f, version: 17, silos: newSilos() }; // the grain silos came in
+  if (f.version < 18) f = { ...f, version: 18, storage: newStorage() }; // the farm storage came in
   return f;
 };
 
@@ -125,6 +129,10 @@ export function unpack(file: SaveFile): Garden {
   for (const m of GARMENTS) if (h?.wear?.includes(m)) wear(hunt, m, true);
   g.built = BUILD_IDS.filter((id) => Array.isArray(f.built) && f.built.includes(id));
   g.silos = { corn: whole(f.silos?.corn, SILO_HOLDS), keep: f.silos?.keep !== false, sold: whole(f.silos?.sold, 1e9), earned: whole(f.silos?.earned, 1e9) };
+  const store = f.storage;
+  Object.assign(g.storage, { keep: store?.keep !== false, next: num(store?.next, 0, VISITS, VISITS), sold: whole(store?.sold, 1e9), earned: whole(store?.earned, 1e9) });
+  let left = STORAGE_HOLDS;
+  for (const c of KEPT) { left -= g.storage.loose[c] = whole(store?.loose?.[c], left); g.storage.crates[c] = whole(store?.crates?.[c], ROOM); }
   g.clerk.works = f.clerk?.works !== false;
   for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {

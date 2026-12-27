@@ -3,19 +3,23 @@ import { Vector3, type Object3D } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { pushOutOf } from '../world/farmyard';
 import type { Buildings } from '../world/buildings';
-import { BUILDS, BUILD_IDS, HATCH, RAISING, has, raise, type BuildId } from './base';
-import { createBaseView } from './baseView';
-import { BASKET, carried } from './garden';
+import { BENCH, BUILDS, BUILD_IDS, HATCH, PALLETS, VEG_BIN, RAISING, has, raise, type BuildId } from './base';
+import { createBaseView, type Produce } from './baseView';
+import { BASKET, CROP_NAME, carried } from './garden';
+import { SHED } from './machines';
 import type { Gardening, Special } from './gardening';
 import { boxAhead } from './reach';
 import { SILO_HOLDS, hatch, roomInSilos } from './silos';
+import { CRATEFUL, STORAGE_HOLDS, bin, crateMoney, crateWorth, held, nextCrate, packCrate, roomInStorage, storable, waiting } from './storage';
 
 export type HomeBase = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(): void; ready(on: boolean): void };
 const REACH = 4;
+/** Seconds you hold to pack one crate. */
+const PACKING = 1.4;
 
-export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>): HomeBase {
-  const view = createBaseView(valley.heightAt, farm), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
-  let part = 0, on: BuildId | null = null, knock = 0;
+export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): HomeBase {
+  const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
+  let part = 0, on: BuildId | null = null, knock = 0, packed = 0;
   view.update(garden);
   const hold = (id: BuildId, dt: number) => {
     if (on !== id) { on = id; part = 0; knock = 0; }
@@ -32,10 +36,35 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
     if (!corn) return { hint: 'The silos are empty', ok: false };
     return carried(garden) < BASKET ? { hint: `Click to fill your basket with corn. The silos hold ${inside}`, ok: true, act } : { hint: `Your basket is full. The silos hold ${inside}`, ok: false };
   };
+  /** In front of the farm storage: the bin, the packing bench and the crates that are waiting. */
+  const atStorage = (eye: Vector3, ahead: Vector3, dt: number): Special | null => {
+    if (!has(garden, 'storage') || Math.abs(eye.x - SHED.x) > 20 || Math.abs(eye.z - SHED.z) > 14) return null;
+    local.set(eye.x - SHED.x, eye.y - valley.heightAt(SHED.x, SHED.z), eye.z - SHED.z).applyAxisAngle(up, -SHED.yaw); look.copy(ahead).applyAxisAngle(up, -SHED.yaw);
+    const seen = (b: { out: number; wide: number; deep: number }, x: number, tall: number) => boxAhead(local, look, REACH, x, tall / 2, b.out, b.wide, tall, b.deep) !== null, s = garden.storage, all = held(garden), n = (k: number) => k.toLocaleString('en-US'), inside = `${n(all)} of ${n(STORAGE_HOLDS)}`;
+    if (seen(BENCH, BENCH.x, BENCH.tall + 0.5)) {
+      const c = nextCrate(garden);
+      if (!c) { packed = 0; return { hint: all ? `A crate takes ${CRATEFUL} of one thing. There is not enough of any` : `Nothing to pack. Put some vegetables in the bin first`, ok: false }; }
+      return { hint: packed > 0 ? `Packing ${CROP_NAME[c][1]}, ${Math.round(packed * 100)}%` : `Hold to pack ${CRATEFUL} ${CROP_NAME[c][1]} in a crate. It sells for $${crateWorth(c)}`, ok: true, hold: true, act: () => {
+        if ((knock -= dt) <= 0) { knock = 0.35; sounds.play('pick', 0.7, 0.9); }
+        if ((packed += dt / PACKING) < 1) return;
+        packed = 0;
+        if (packCrate(garden)) { sounds.play('hoe', 1, 1.5); changed(); }
+      } };
+    }
+    packed = 0;
+    if (seen(VEG_BIN, VEG_BIN.x, VEG_BIN.tall + 0.3)) {
+      const mine = storable(garden.basket), act = () => { if (bin(garden)) { sounds.play('pick', 0.9, 0.8); changed(); } };
+      if (mine) return roomInStorage(garden) ? { hint: `Click to put away your ${mine} vegetables and berries. The storage holds ${inside}`, ok: true, act } : { hint: `The storage is full: ${inside}`, ok: false };
+      if (!all) return { hint: garden.basket.corn ? 'Corn goes in the silos. This is for the rest' : 'The storage is empty', ok: false };
+      return carried(garden) < BASKET ? { hint: `Click to fill your basket. The storage holds ${inside}`, ok: true, act } : { hint: `Your basket is full. The storage holds ${inside}`, ok: false };
+    }
+    if (PALLETS.x.some((x) => seen(PALLETS, x, 1.5))) { const w = waiting(garden), h = Math.max(1, Math.ceil(s.next)); return { hint: w ? `${n(w)} crate${w === 1 ? '' : 's'}, worth $${n(crateMoney(garden))}. The store picks up in ${h} hour${h === 1 ? '' : 's'}` : 'Packed crates wait here for the store in town', ok: false }; }
+    return null;
+  };
   return {
     object: view.object,
     special(eye, ahead, dt) {
-      const open = atHatch(eye, ahead);
+      const open = atHatch(eye, ahead) ?? atStorage(eye, ahead, dt);
       if (open) return open;
       for (const id of BUILD_IDS) {
         const { sign: s, name, price } = BUILDS[id];
@@ -51,10 +80,11 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
     },
     push(x, z, r) {
       for (const id of BUILD_IDS) {
-        const { sign: s, posts, thick, yaw, round = [] } = BUILDS[id], up = has(garden, id), t = up ? thick / 2 : 0;
+        const { sign: s, posts, thick, yaw, round = [], walls = [] } = BUILDS[id], up = has(garden, id), t = up ? thick / 2 : 0;
         if (!up) { const p = pushOutOf({ ...s, solid: { box: [-0.95, -0.12, 0.95, 0.06] } }, x, z, r); if (p) return p; continue; }
         for (const q of posts) { const p = pushOutOf({ ...q, yaw, solid: { box: [-t, -t, t, t] } }, x, z, r); if (p) return p; }
         for (const q of round) { const p = pushOutOf({ ...q, yaw: 0, solid: { round: q.r } }, x, z, r); if (p) return p; }
+        for (const w of walls) { const p = pushOutOf(w, x, z, r); if (p) return p; }
       }
       return null;
     },

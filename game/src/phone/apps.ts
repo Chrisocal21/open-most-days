@@ -3,7 +3,7 @@ import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
 import type { Farmhand } from '../farm/farmhand';
-import { total } from '../farm/garden';
+import { CROP_NAME, total } from '../farm/garden';
 import type { Gardening } from '../farm/gardening';
 import { CLOTHES, GARMENTS, HUNT_JOBS, SPARE, lacking, make as sew, named, wear, type HuntJob } from '../farm/hunt';
 import type { Hunter } from '../farm/hunter';
@@ -13,13 +13,14 @@ import { JOBS, needs, report, type Job } from '../farm/needs';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
 import { SILO_HOLDS, market, offer, sellCorn } from '../farm/silos';
 import { HELP } from '../farm/stand';
+import { CRATEFUL, KEPT, STORAGE_HOLDS, crateMoney, held, waiting } from '../farm/storage';
 import { hire, sum } from '../farm/supply';
 import { createSupplyPage } from '../farm/supplyPage';
 import { SUNRISE, SUNSET, clockText, dollars, sales, weather, type AppId } from './home';
 import { MOON, SUN } from './icons';
 import { button, make, set, type App } from './phone';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', cook: 'Cook meals' };
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', pack: 'Pack crates', cook: 'Cook meals' };
 const HUNTS: Record<HuntJob, string> = { deer: 'Hunt deer', rabbit: 'Hunt rabbits', boar: 'Hunt boar', sell: 'Sell spare furs' };
 /** Ears in one lot for the grain buyer. */
 const LOT = 1000;
@@ -59,6 +60,19 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       const count = numbers(corn, ['Ears in them', 'Price for 100', 'Next price']), says = make('p', corn, 'small'), did = () => { gardening.changed(); fill(); };
       const keep = toggle(corn, 'Keep the corn from the field', (on) => { garden.silos.keep = on; did(); }), sells = make('div', corn, 'row');
       const some = button(sells, '', '', () => { if (sellCorn(garden, LOT)) did(); }), rest = button(sells, '', '', () => { if (sellCorn(garden, SILO_HOLDS)) did(); });
+      const shed = make('div', into); make('h3', shed, '', 'The farm storage');
+      const crates = numbers(shed, ['Stored', 'Crates packed', 'Crates worth']), about = make('p', shed, 'small'), stores = make('p', shed, 'small');
+      const save = toggle(shed, 'Keep vegetables and berries', (on) => { garden.storage.keep = on; did(); }), packer = toggle(shed, 'The farmhand packs crates', (on) => { garden.hand.jobs.pack = on; did(); });
+      function storage() {
+        shed.hidden = !has(garden, 'storage');
+        if (shed.hidden) return;
+        const { storage: s } = garden, h = Math.max(1, Math.ceil(s.next)), all = held(garden);
+        crates(all.toLocaleString('en-US'), waiting(garden).toLocaleString('en-US'), dollars(crateMoney(garden)));
+        set(about, `The store in town picks up every crate in ${h} hour${h === 1 ? '' : 's'}, and pays you right away. Loose vegetables have to be packed first, ${CRATEFUL} to a crate.`);
+        set(stores, all ? `Inside: ${KEPT.filter((c) => s.loose[c]).map((c) => `${s.loose[c].toLocaleString('en-US')} ${CROP_NAME[c][s.loose[c] === 1 ? 0 : 1]}`).join(', ')}.` : `It is empty. It holds ${STORAGE_HOLDS.toLocaleString('en-US')}.`);
+        set(save.need, s.keep ? 'What the farmhand picks and harvests goes here. He keeps the market stocked from it' : 'Turned off. It goes to the market. What is stored stays there'); save.tick.checked = s.keep;
+        set(packer.need, garden.hand.jobs.pack ? 'He packs when nothing else needs doing' : 'Turned off. You pack them at the bench'); packer.tick.checked = garden.hand.jobs.pack;
+      }
       function silos() {
         corn.hidden = !has(garden, 'silos');
         if (corn.hidden) return;
@@ -68,7 +82,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(keep.need, s.keep ? 'The harvest goes into the silos. When they are full it goes to the market' : 'Turned off. The harvest goes to the market. What is in the silos stays there'); keep.tick.checked = s.keep;
         set(some, `Sell ${LOT.toLocaleString('en-US')}, ${dollars(offer(garden, LOT))}`); some.hidden = s.corn <= LOT; set(rest, s.corn ? `Sell all of it, ${dollars(offer(garden, s.corn))}` : 'No corn to sell yet'); rest.disabled = !offer(garden, s.corn);
       }
-      function fill() { silos(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
+      function fill() { silos(); storage(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },

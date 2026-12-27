@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 44 | 29% |
-| Still to do | 105 | 70% |
+| Built or partly built, waiting for you to look | 45 | 30% |
+| Still to do | 104 | 69% |
 | **All** | **150** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
@@ -43,6 +43,7 @@ Say yes to one and its tasks get ticked.
 | 16 | **The trailer:** a funny video that plays before the title and can be shared | 15.6 |
 | 17 | **The machinery cover:** the first home base building, built from a sign for $500 | 18.1 |
 | 18 | **The grain silos:** keep corn and sell it to a grain buyer when the price is good, $1,500 | 18.2 |
+| 19 | **The farm storage:** keep vegetables and berries, and pack crates that a store in town buys, $1,000 | 18.3 |
 
 ## Next, in Chris's order
 
@@ -50,7 +51,7 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1) and the grain silos (18.2) are built, waiting for a look. Next up: 18.3, farm storage |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2) and the farm storage (18.3) are built, waiting for a look. Next up: 18.4, the garage |
 | 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |

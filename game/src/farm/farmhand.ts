@@ -4,18 +4,19 @@
  */
 import type { Pt } from '../land/valley/types';
 import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
-import { DRY, has } from './base';
+import { BENCH, DRY, VEG_BIN, has } from './base';
 import { kitchenWork, workKitchen } from './kitchen';
 import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
-import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, cutLegs, drainLegs, drivePath, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
+import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, atShed, bringLegs, cutLegs, drainLegs, drivePath, haulLegs, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
 import { FIELD, GARDEN, cropFor, needs, sowing, type FieldCrop, type Job } from './needs';
 import { keeping, store } from './silos';
+import { marketWants, nextCrate, packCrate, putAway, restock, roomInStorage, runningOut, saving, storable } from './storage';
 import { unload, type Barrel } from './planters';
 import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
-export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut'; x: number; z: number; bed?: Bed; n?: number };
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut' | 'packed'; x: number; z: number; bed?: Bed; n?: number };
 
 /** Walking with a full basket, and jogging back with it empty (m/s). */
 export const WALK = 2, RUN = 3.6;
@@ -31,6 +32,8 @@ export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5,
 const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
 /** Where he stands to cook, and how near he must be to do it before anything else. */
 const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
+/** At the farm storage: where he stands at the bin and at the bench, and the ways in, past the front of the barn or up the drive. */
+const BIN_AT = atShed(VEG_BIN.x, 10.1), BENCH_AT = atShed(BENCH.x, 10.15), BY_BARN: Pt = { x: -199, z: -124 }, UP_DRIVE: Pt[] = [WAY[2], { x: -180.5, z: -108 }];
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
   let best: T | undefined, least = Infinity;
@@ -43,6 +46,10 @@ export function walkTo(from: Pt, to: Pt): Pt[] {
   const among = (p: Pt) => { const { west, south } = inYard(p); return west > 11 && west < 60 && south > 3 && south < 20; };
   if (among(from) !== among(to)) return among(to) ? [...walkTo(from, GAP), to] : [GAP, ...walkTo(GAP, to)];
   if (among(to)) return [to];
+  const stored = (p: Pt) => p.x > -181 && p.z < -100, walked = (p: Pt) => p.z < -88 || p.x < -236;
+  if (stored(from) && stored(to)) return [to];
+  if (stored(from)) return walked(to) ? [BY_BARN, to] : [...[...UP_DRIVE].reverse(), ...walkTo(UP_DRIVE[0], to)];
+  if (stored(to)) return walked(from) ? [BY_BARN, to] : [...walkTo(from, UP_DRIVE[0]), UP_DRIVE[1], to];
   const spot = (p: Pt) => (p.z < -88 || p.x < -236 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
   if (!a && !b) return [to];
   return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
@@ -69,7 +76,7 @@ export class Farmhand {
   private task: Task | null = null;
   private acting = -1;
   private done = false;
-  private drive: { what: 'plow' | 'seed' | 'cut' | 'truck' | 'tow' | 'store' | 'drain'; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
+  private drive: { what: 'plow' | 'seed' | 'cut' | 'truck' | 'tow' | 'store' | 'drain' | 'bring' | 'haul'; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
   private rest = 0;
 
   constructor(private readonly g: Garden, private readonly did: (d: Did) => void) {}
@@ -142,6 +149,8 @@ export class Farmhand {
     } });
     const pickable = jobs.pick && !full ? n.ripe : [], crates = jobs.pick && !full ? n.crates.filter((c) => total(c.crate) >= CRATEFUL) : [];
     const fits = CROP_IDS.reduce((s, c) => s + Math.min(g.hand.load[c], STORE - g.stand.shelf[c]), 0);
+    // what is worth keeping goes to the storage, unless the market is short of it
+    if (jobs.stand && saving(g) && storable(g.hand.load) && !marketWants(g, g.hand.load) && (load >= HAUL || !(pickable.length || crates.length))) return set({ job: 'stand', text: 'Taking the harvest to the storage', path: walkTo(this, BIN_AT), face: atShed(VEG_BIN.x, VEG_BIN.out), move: 'plant', seconds: 2, hit: 0.5, still: () => jobs.stand && saving(g), act: () => { const n = putAway(g, g.hand.load); if (n) this.did({ what: 'stocked', ...BIN_AT, n }); } });
     if (jobs.stand && load && fits >= Math.min(load, ROOM) && (load >= HAUL || !(pickable.length || crates.length))) return set(visit('Taking the harvest to the stand'));
     // while he is down at the stand he cooks before he goes; otherwise only when nothing else wants doing
     const food = jobs.cook ? kitchenWork(g) : null, by = far(this, STOVE) < BY;
@@ -158,6 +167,10 @@ export class Farmhand {
     if (jobs.harvest && keeping(g)) {
       if (grain.truck.corn) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('store', storeLegs()); this.doing = 'Putting the corn in the silos'; }));
       if (grain.trailer.corn) return set(climb('Walking to the trailer', CLIMB.trailer, () => { this.go('drain', drainLegs()); this.doing = 'Putting the corn in the silos'; }));
+    }
+    if (jobs.harvest && saving(g)) {
+      if (storable(grain.truck)) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('bring', bringLegs()); this.doing = 'Driving the harvest to the storage'; }));
+      if (storable(grain.trailer)) return set(climb('Walking to the tractor', { x: PARK.x + 0.4, z: PARK.z + 1.9 }, () => { this.go('haul', haulLegs()); Object.assign(this.tractor, { driving: true, hauling: true }); this.doing = 'Hauling the trailer to the storage'; }));
     }
     if (jobs.harvest && sells(grain.truck)) return set(climb('Walking to the grain truck', CLIMB.truck, () => { this.go('truck', truckLegs()); this.doing = 'Driving the harvest to the market'; }));
     if (jobs.harvest && sells(grain.trailer)) return set(climb('Walking to the tractor', { x: PARK.x + 0.4, z: PARK.z + 1.9 }, () => { this.go('tow', towLegs()); Object.assign(this.tractor, { driving: true, hauling: true }); this.doing = 'Hauling the trailer to the market'; }));
@@ -183,18 +196,20 @@ export class Farmhand {
       }, () => ripeCount(p) > 0));
     }
     if (jobs.dig && (s = at(n.patch))) { const d = s; return set(work('dig', 'Digging beds', d, 'hoe', 2, 0.5, () => { if (dig(g, d.x, d.z)) this.did({ what: 'dug', ...middleOf(d) }); }, () => !g.beds.has(bedKey(d.x, d.z)))); }
+    if (jobs.stand && !load && runningOut(g).length) return set({ job: 'stand', text: 'Fetching more for the market', path: walkTo(this, BIN_AT), face: atShed(VEG_BIN.x, VEG_BIN.out), move: 'plant', seconds: 2, hit: 0.5, still: () => jobs.stand && runningOut(g).length > 0, act: () => { const n = restock(g, g.hand.load); if (n) this.did({ what: 'stocked', ...BIN_AT, n }); } });
     if (jobs.stand && g.stand.box >= 20 && !load) return set(visit('Fetching the cash from the stand'));
     if (food && !load) {
       if (food.off + food.on + food.salads) return set(kitchen());
       if (by && g.kitchen.grill.some(Boolean)) { this.stand(); this.doing = 'Minding the grill'; return null; }
     }
+    if (jobs.pack && !load && nextCrate(g)) return set({ job: 'pack', text: 'Packing crates', path: walkTo(this, BENCH_AT), face: atShed(BENCH.x, BENCH.out), move: 'plant', seconds: 3, hit: 0.7, still: () => jobs.pack && nextCrate(g) !== null, act: () => { if (packCrate(g)) this.did({ what: 'packed', ...BENCH_AT }); } });
     if (far(this, HOME) > 1) return { job: 'home', text: '', path: walkTo(this, HOME), face: { x: HOME.x + 5, z: HOME.z + 9 }, move: 'brow', seconds: 5, hit: 1, act: () => {}, still: () => true };
     this.stand();
     return null;
   }
 
   private go(what: NonNullable<Farmhand['drive']>['what'], legs: Leg[], strips: number[] = []) {
-    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' || what === 'store' ? this.truck : what === 'drain' ? { ...CLIMB.trailer, yaw: TRAILER.yaw - Math.PI / 2, speed: 0 } : this.tractor, legs, at: 0, stopped: 0, strips };
+    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' || what === 'store' || what === 'bring' ? this.truck : what === 'drain' ? { ...CLIMB.trailer, yaw: TRAILER.yaw - Math.PI / 2, speed: 0 } : this.tractor, legs, at: 0, stopped: 0, strips };
   }
   private driving(dt: number) {
     const d = this.drive!, { m, what } = d, leg = d.legs[0], { path } = leg, end = path.length - 1;
@@ -202,7 +217,7 @@ export class Farmhand {
     if (d.at < end) {
       const i = Math.min(end - 1, Math.floor(d.at)), a = path[i], b = path[i + 1], ahead = path[Math.min(end, i + 6)], back = path[Math.max(0, i - 6)];
       // slower round a bend, and gently to a stop
-      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), fast = leg.top * (d.what !== 'plow' && d.what !== 'seed' && d.what !== 'tow' && has(this.g, 'cover') ? DRY : 1), top = Math.min(fast, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
+      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), fast = leg.top * (d.what !== 'plow' && d.what !== 'seed' && d.what !== 'tow' && d.what !== 'haul' && has(this.g, 'cover') ? DRY : 1), top = Math.min(fast, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
       m.speed = Math.min(top, m.speed + (fast - m.speed) * Math.min(1, dt * 1.2));
       d.at = Math.min(end, d.at + (m.speed * dt) / 0.25); // the points are about a quarter metre apart
       const j = Math.min(end - 1, Math.floor(d.at)), p = path[j], q = path[j + 1], k = d.at - j, turn = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) + (leg.back ? Math.PI : 0) : m.yaw;
@@ -220,7 +235,7 @@ export class Farmhand {
     d.legs.shift(); d.at = d.stopped = 0; this.flow = null;
     if (d.legs.length) return;
     if (what === 'cut') { Object.assign(m, HARVESTER); this.x = CLIMB.harvester.x; this.z = CLIMB.harvester.z; }
-    else if (what === 'truck' || what === 'store') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
+    else if (what === 'truck' || what === 'store' || what === 'bring') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
     else if (what !== 'drain') { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
     this.drive = this.task = null; this.acting = -1; this.rest = 0;
   }
@@ -241,7 +256,7 @@ export class Farmhand {
     const from = what === 'pipe' ? grain.tank : what === 'tip' ? grain.truck : grain.trailer, into = what !== 'pipe' ? null : d.legs.length > 1 ? 'truck' : 'trailer';
     // it takes a moment to swing the pipe out or tip the bed, then it runs, then a moment to put it back
     const LEAD = 2, RUNS = 6, BACK = 1.6;
-    const silos = d.what === 'store' || d.what === 'drain', load = () => (silos ? (keeping(g) ? from.corn : 0) : total(from));
+    const silos = d.what === 'store' || d.what === 'drain', shed = d.what === 'bring' || d.what === 'haul', load = () => (silos ? (keeping(g) ? from.corn : 0) : shed ? Math.min(storable(from), roomInStorage(g)) : total(from));
     if (!d.stopped && !load()) return false;
     d.stopped += dt;
     const left = LEAD + RUNS - d.stopped;
@@ -250,6 +265,7 @@ export class Farmhand {
       const n = left <= 0 ? Infinity : Math.ceil((load() * dt) / (left + dt)), was = total(from);
       if (into) pour(from, grain[into], n, into);
       else if (silos) from.corn -= store(g, Math.min(n, from.corn));
+      else if (shed) putAway(g, from, n);
       else { let k = n; for (const c of CROP_IDS) { const put = stock(g.stand, c, Math.min(k, from[c])); from[c] -= put; k -= put; } }
       if (!into && was !== total(from)) this.did({ what: 'stocked', x: this.x, z: this.z, n: was - total(from) });
     }

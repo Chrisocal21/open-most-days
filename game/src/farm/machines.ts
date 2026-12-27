@@ -1,6 +1,7 @@
 /** The farm's machines, with nothing about how they look: where they are parked, the ways they drive, and what they hold. The farmhand drives them (farmhand.ts). */
 import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
+import { toWorld } from '../world/farmyard';
 import { ROADS } from '../world/plan';
 import { STRIPS, WEST, eastOf, short, stripBeds } from './field';
 import { CROP_IDS, bedKey, total, type Goods } from './garden';
@@ -36,6 +37,12 @@ export const GRATE = { x: -177.8, z: 1, wide: 2.8, deep: 1.7 };
 
 /** The two pits the silos fill from: one the truck backs up to, outside the east end, and one under the parked trailer. */
 export const PITS = [yard(3.2, LANE), yard(TRAILER_AT, LANE - 0.5)];
+
+/** The farm storage, east of the lane by the red barn, with its front looking west at it. Places there are in its own metres: to the south, and out from its middle. */
+export const SHED: Pose = { x: -157, z: -128, yaw: -Math.PI / 2 };
+export const atShed = (x: number, out: number): Pt => toWorld(SHED, x, out);
+/** The grate in front of it. The truck backs up to it from the lane, and the trailer drives over it. */
+export const HOPPER = atShed(0, 13);
 
 /** How many each holds. Between them, more than the whole field can give. */
 export const HOLDS = { truck: 4000, trailer: 7000 };
@@ -117,6 +124,24 @@ const TIPPING = yard(7.5, LANE);
 export const storeLegs = (): Leg[] => [{ path: smooth([TRUCK, TIPPING]), top: 1.6, back: true, stop: 'tip' }, { path: smooth([TIPPING, TRUCK]), top: 2.5 }];
 export const drainLegs = (): Leg[] => [{ path: [CLIMB.trailer, CLIMB.trailer], top: 1, stop: 'chute' }];
 
+/** To the farm storage: up the drive and past it, back to the grate, tip, and home the same way. */
+const TURN_IN = [P(-236, -64.4), P(-215, -64), P(-196, -64.4), P(-187, -67), P(-182.6, -74), P(-182, -90)], GO_HOME = [P(-182, -90), P(-182.6, -72), P(-187, -65.5), P(-196, -63.8), P(-215, -64), P(-236, -64.4)];
+const PASSED = P(-178.4, -138), TIPPED = P(HOPPER.x - 4.6, HOPPER.z);
+export const bringLegs = (): Leg[] => [
+  { path: smooth([TRUCK, yard(24.5, 7), yard(31, 1.8), yard(38, -1), yard(46, -2.5), yard(51, -7.5), yard(48.5, -13), yard(41.5, -13.5), yard(32, -7), yard(23, -1.2), yard(14, 0), ...TURN_IN, P(-181.6, -112), P(-179.6, -125), PASSED]), top: 8 },
+  { path: smooth([PASSED, P(-178.2, -134), P(-177.2, -130), TIPPED]), top: 1.4, back: true, stop: 'tip' },
+  { path: smooth([TIPPED, P(-178.6, -127), P(-181.4, -122), P(-182, -112), ...GO_HOME, yard(5, 3.4), yard(11, LANE - 0.6), yard(15, LANE), TRUCK]), top: 8 },
+];
+/** The trailer goes round in a ring, over the grate. */
+const OVER = P(HOPPER.x, HOPPER.z - BAR - EYE);
+export const haulLegs = (): Leg[] => {
+  const [there, back, , , home] = towLegs();
+  return [there, back,
+    { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...TURN_IN, P(-181.4, -104), P(-178, -110.5), P(-172.5, -114.5), P(HOPPER.x, -120.5), OVER]), top: 6, stop: 'chute' },
+    { path: smooth([OVER, P(-170.6, -138), P(-174.2, -141.6), P(-178.4, -139.6), P(-180.6, -133), P(-181.8, -120), P(-182, -106), ...GO_HOME, yard(12, 0), yard(20, 0.2), yard(27, 4), yard(33, LANE), yard(38, LANE + 0.2), yard(BEFORE, LANE)]), top: 6, stop: 'unhitch' },
+    home];
+};
+
 let track: Set<string> | null = null;
 /** Is this square where a machine drives, works or stands? Nothing solid may be put there. */
 export function onTrack(x: number, z: number): boolean {
@@ -124,7 +149,7 @@ export function onTrack(x: number, z: number): boolean {
     track = new Set();
     const add = (p: Pt, r: number) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) track!.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j)); };
     for (const way of [STRIPS, STRIPS.slice(1), ...STRIPS.map((z) => [z])]) { for (const p of drivePath(way)) add(p, 2); for (const { path } of cutLegs(way)) for (const p of path) add(p, 3); }
-    for (const { path } of [...truckLegs(), ...towLegs(), ...storeLegs()]) for (const p of path) add(p, 2);
+    for (const { path } of [...truckLegs(), ...towLegs(), ...storeLegs(), ...bringLegs(), ...haulLegs()]) for (const p of path) add(p, 2);
     for (const p of [TRUCK, TRAILER, HARVESTER]) for (let d = -4; d <= 4; d++) add(P(p.x + along.x * d, p.z + along.z * d), 2);
     for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
   }

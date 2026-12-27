@@ -41,7 +41,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt)]);
-  const base = createHomeBase(gardening, valley, ui.farm);
+  const base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose });
   view.object.add(base.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); };
@@ -53,6 +53,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud && performance.now() - snip > 260) { snip = performance.now(); sounds.play('pick', loud, 0.7); } }
     if (d.what === 'planted' && loud) sounds.play('plant', loud);
     if (d.what === 'picked') { if (d.bed) gardening.view.shake(d.bed); if (loud) sounds.play('pick', loud); }
+    if (d.what === 'packed' && loud) sounds.play('hoe', loud, 1.5);
     if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
     gardening.changed();
   });
