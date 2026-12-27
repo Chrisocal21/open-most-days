@@ -8,6 +8,7 @@ import { KINDS } from '../animals/kinds';
 import { BUILD_IDS, type BuildId } from './base';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
+import { COLLECTS, CRATE_HOLDS, LONG, ROWS, newHydro, type Hydro } from './hydro';
 import { ROUND, newShed, type HuntShed } from './huntShed';
 import { GAME_BAG, GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
 import { PRODUCT_IDS, type ProductId } from './market';
@@ -21,7 +22,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 21, SQUARE = '0,0';
+export const VERSION = 22, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -54,6 +55,8 @@ export type SaveFile = {
   shed: HuntShed;
   /** Since version 21. */
   fishShed: FishShed;
+  /** Since version 22. */
+  hydro: Hydro;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -67,6 +70,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), pot: g.kitchen.pot && { done: round(g.kitchen.pot.done) }, sold: { ...g.kitchen.sold }, out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
+  hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
   built: [...g.built], silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
@@ -103,6 +107,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 19) f = { ...f, version: 19, tuned: [] }; // the garage came in
   if (f.version < 20) f = { ...f, version: 20, shed: newShed() }; // the hunting shed came in
   if (f.version < 21) f = { ...f, version: 21, fishShed: newFishShed() }; // the fishing shed came in, and fillets with it
+  if (f.version < 22) f = { ...f, version: 22, hydro: newHydro() }; // the hydroponic house came in
   return f;
 };
 
@@ -139,6 +144,11 @@ export function unpack(file: SaveFile): Garden {
   fs.on = FISH.find((id) => id === w?.on) ?? null; if (fs.on) { fs.part = num(w.part, 0, 1, 0); cold--; }
   for (const id of FISH) cold -= fs.ice[id] = whole(w?.ice?.[id], cold);
   for (const id of FILLET_IDS) { cold -= fs.out[id] = whole(w?.out?.[id], cold); load -= fs.bag[id] = whole(w?.bag?.[id], load); fs.made[id] = whole(w?.made?.[id], 1e9); }
+  const { hydro } = g, y = f.hydro;
+  Object.assign(hydro, { send: y?.send !== false, next: num(y?.next, 0, COLLECTS, COLLECTS), sold: whole(y?.sold, 1e9), earned: whole(y?.earned, 1e9) });
+  let space = CRATE_HOLDS;
+  for (const c of ROWS) space -= hydro.crate[c] = whole(y?.crate?.[c], space);
+  if (Array.isArray(y?.rows) && y.rows.length === ROWS.length) hydro.rows = ROWS.map((crop, r) => Array.from({ length: LONG }, (_, i) => { const p = y.rows[r]?.[i]; return { crop, planted: num(p?.planted, 0, 1e9, 0), grown: num(p?.grown, 0, 1e9, 0), set: Array.from({ length: CROPS[crop].spots }, (_, k) => num(p?.set?.[k], 0, 1e9, DRY_HOURS)) }; }));
   const { smoke } = g, s = f.smoke;
   smoke.wood = whole(s?.wood, WOODPILE); smoke.fire = num(s?.fire, 0, FIREBOX, 0);
   for (const id of SMOKED) { smoke.bag[id] = whole(s?.bag?.[id], SMOKE_BAG); smoke.made[id] = whole(s?.made?.[id], 1e9); }

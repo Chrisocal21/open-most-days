@@ -50,7 +50,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Elk | Free (H4) | 9 | Waiting on Chris to download it |
 | Pheasant | Free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
-| Hydroponics | We build it | 7 | To do |
+| Hydroponic house, its channels, tank, lamps and packing table | Built in code. The plants are the ones we had | 18 | In the game, waiting for a look |
 | Plant houses | Free greenhouse (B5) and ours | 7 | To do |
 | Supply drop crate | Chris's own supply case from Least Concern, made with Meshy | 7 | To do |
 | Snap-together building pieces | Chris's own (C3) and ours | 4 | To do |

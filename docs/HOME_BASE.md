@@ -29,7 +29,7 @@ Prices are small to start and get set when each one is built. Placing pieces you
 | 18.4 | **Garage** and a workbench | By the driveway | Park your pickup. It comes with an old one you can drive (9.15) | Our own code, or the machine shed again |
 | 18.5 | **Hunting shed:** hanging rail, skinning table, hide rack | Near the hunter's camp, where a truck can reach | Skin and cut up animals at home, using the butcher shop's rules | Our own code, and the rack and table we have |
 | 18.6 | **Fishing shed:** cleaning table, ice chest, rod rack | By the driveway | Clean fish into fillets, which sell for more than whole fish, and keep them on ice | Our own code, and the fish we have |
-| 18.7 | **Hydroponic house** | The empty pasture east of the farmhouse | Lettuce, strawberries and tomatoes in water channels. It waters and picks itself | Greenhouse from KonstruktJS (B5 in the parts list) once its license is checked, or our own code |
+| 18.7 | **Hydroponic house** | The empty pasture east of the farmhouse | Lettuce, strawberries and tomatoes in water channels. It waters and picks itself | Our own code, and the plants we have |
 | 18.8 | **Chicken coop:** yard, feeder, water, nest boxes, five hens | The coop already standing there | Feed them, collect eggs, sell eggs | The coop we have. Hens: the old chicken file if Chris can say where it came from, else a new one from the short Meshy list. |
 
 Exact spots get checked against the roads, the workers' paths and the machines' turning room when each one is built.

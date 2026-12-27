@@ -62,7 +62,7 @@ All model sources below are Chris's existing creations. Where this repo records 
 | Greenhouse, gates, fences, raised beds, rain barrels, trellises, water wheel | Candidate: KonstruktJS, `PARTS_LIST.md` B5 | **Found, not verified imported.** Check exact free license and reuse the smallest part before implementing. |
 | Seeder and tipping trailer | Candidate: threejs-worldgen, `PARTS_LIST.md`; inspect exact files, source/license first | **Found / not built.** Park until required. |
 | Feeder, waterer, nest boxes | Existing/free parts or simple original game geometry, not new Meshy files | **Needed for approved coop yard.** Verify provenance and availability; the concept picture is not the asset. |
-| Hydroponic channels, tanks, towers | Original game geometry per `PARTS_LIST.md` | **Planned.** No paid assets; reuse existing plants and watering systems. |
+| Hydroponic house, channels, tank | Original game geometry per `PARTS_LIST.md` | **In the game (18.7).** No outside assets; the plants are the existing ones. Towers are not made. |
 | Garden hand tools, crates, buckets, spade, trowel | Poly Haven candidates in `PARTS_LIST.md` G3 | **Found/listed.** Inspect exact licenses and existing props first. |
 
 Full credit sources for the world, textures, sounds, code, and models stay in [CREDITS.md](../CREDITS.md) and the asset-local credit files. Keep this registry focused on the asset work and duplicates.

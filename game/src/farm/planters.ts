@@ -51,17 +51,17 @@ export function takeBarrel(g: Garden, x: number, z: number): boolean {
   return !!b && !total(b.crate) && g.barrels.delete(k);
 }
 /** Move what is in a crate into a basket, as much as fits. Returns how many. */
-export function unload(b: Barrel, into: Goods): number {
+export function unload(b: Pick<Barrel, 'crate'>, into: Goods): number {
   let all = 0;
   for (const c of CROP_IDS) { const n = Math.min(b.crate[c], BASKET - total(into)); b.crate[c] -= n; into[c] += n; all += n; }
   return all;
 }
 
-/** After `hours` of growing, put what has hung long enough in the crate. One long step and many short ones come to the same thing, while there is room. */
-export function selfPick(p: Plant, crate: Goods, hours: number): void {
-  const { ripening, rest } = CROPS[p.crop];
+/** After `hours` of growing, put what has hung long enough in the crate, which holds `holds`. The next one sets `rest` hours later, or never. One long step and many short ones come to the same thing, while there is room. */
+export function selfPick(p: Plant, crate: Goods, hours: number, holds = CRATE, rest = CROPS[p.crop].rest): void {
+  const { ripening } = CROPS[p.crop];
   for (let i = 0; i < p.set.length; i++) {
-    for (let due = p.set[i] + ripening + HANG; due <= p.grown && total(crate) < CRATE; due = p.set[i] + ripening + HANG) {
+    for (let due = p.set[i] + ripening + HANG; due <= p.grown && total(crate) < holds; due = p.set[i] + ripening + HANG) {
       crate[p.crop]++;
       p.set[i] = rest === null ? GONE : Math.max(due, p.grown - hours) + rest; // what waited for room does not come all at once
     }

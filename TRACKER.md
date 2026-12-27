@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 48 | 32% |
-| Still to do | 101 | 67% |
+| Built or partly built, waiting for you to look | 49 | 33% |
+| Still to do | 100 | 67% |
 | **All** | **150** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
@@ -47,6 +47,7 @@ Say yes to one and its tasks get ticked.
 | 20 | **The garage:** your old pickup, and a workbench that makes your hoe, watering can and knife work faster, $750 | 18.4 |
 | 21 | **The hunting shed:** hang, skin and cut animals by the woods, with six more hooks to dry hides, $600 | 18.5 |
 | 22 | **The fishing shed:** clean fish into fillets that sell for more, and keep up to 60 on ice, $450 | 18.6 |
+| 23 | **The hydroponic house:** lettuce, strawberries and tomatoes that grow, pick and sell themselves, $1,200 | 18.7 |
 
 ## Next, in Chris's order
 
@@ -54,7 +55,7 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5) and the fishing shed (18.6) are built, waiting for a look. Next up: 18.7, the hydroponic house |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6) and the hydroponic house (18.7) are built, waiting for a look. Next up: 18.8, the chicken coop |
 | 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
@@ -98,7 +99,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
-| Now | 18. The home base | `▒▒▒▒▒▒▒░░░` | 0 | 6 | 3 | 67% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒▒░░` | 0 | 7 | 2 | 78% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |

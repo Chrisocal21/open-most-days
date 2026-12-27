@@ -13,7 +13,7 @@ import { createRootView } from './rootView';
 import { SOIL, createPlanterView } from './planterView';
 import { FIELDS } from '../world/plan';
 import { createSprinklerView } from './sprinklerView';
-import { MOST_BEDS, SPOTS, bedKey, middleOf, ripeness, sizeOf, type Bed, type Garden } from './garden';
+import { MOST_BEDS, SPOTS, bedKey, middleOf, ripeness, sizeOf, type Bed, type Garden, type Plant } from './garden';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 /** How high a bed stands over the ploughed soil (m). */
@@ -50,7 +50,11 @@ export const hash = (x: number, z: number, k = 0) => Math.abs(Math.sin(x * 12.98
 
 /** One tomato, ear, carrot or potato in the world, for aiming at. */
 export type Hanging = { bed: Bed; spot: number; x: number; y: number; z: number; r: number; ripe: number };
+/** Draws plants that stand somewhere other than the garden, with the same leaves and fruit. Between `begin` and `end`, add each one; what is near enough to pick goes in `hanging`. */
+export type Painter = { meshes: Mesh[]; hanging: Hanging[]; begin(): void; add(b: Bed, p: Plant, x: number, root: number, z: number, eye: Vector3, lit: Hanging | null): void; end(): void; glow(h: Hanging | null): void };
 export type GardenView = {
+  /** For up to `most` beds' worth of tomatoes, lettuce, onions and strawberries, all inside `within`. */
+  painter(most: number, within: Sphere): Promise<Painter>;
   object: Group;
   /** The shape of one tomato, 1 m across. */
   fruit: BufferGeometry;
@@ -118,20 +122,6 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     leafMat.emissiveNode = vec3(0.3, 0.26, 0.08).mul(varying(pb.z));
   }
   const [corn, roots, greens] = await Promise.all([createCornView(`${BASE}garden/corn.glb`, leafMat), createRootView(`${BASE}garden/roots.glb`, leafMat), createGreensView(`${BASE}garden/greens.glb`, leafMat)]);
-  const plants = baked.stages.flatMap((stage) => stage.shapes.map((g, far) => {
-    const m = new Mesh(g, leafMat);
-    m.castShadow = !far;
-    return { stage, far, g, m, a: stream(g, 'at', MOST_BEDS), b: stream(g, 'how', MOST_BEDS) };
-  }));
-  const steps = [...new Set(baked.stages.map((q) => q.growth))];
-  const stake = new InstancedBufferGeometry(), post = new BoxGeometry(0.024, 1.3, 0.024).translate(0, 0.65, 0);
-  for (const k of ['position', 'normal'] as const) stake.setAttribute(k, post.getAttribute(k));
-  stake.setIndex(post.getIndex()); stake.instanceCount = 0;
-  const stakeAt = stream(stake, 'at', MOST_BEDS), stakeMat = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.9 });
-  stakeMat.positionNode = positionGeometry.add(vec3(pa.w.mul(positionGeometry.y), 0, 0)).add(pa.xyz);
-  stakeMat.colorNode = vec4(mix(vec3(0.24, 0.16, 0.09), vec3(0.42, 0.31, 0.19), mx_noise_float(positionGeometry.mul(vec3(90, 7, 90)).add(pa.xyz)).mul(0.5).add(0.5)), 1);
-  const stakes = new Mesh(stake, stakeMat);
-  stakes.castShadow = true;
 
   // ---------- tomatoes ----------
   const fruitMat = new MeshStandardNodeMaterial({ metalness: 0 }), fa = attribute('at', 'vec4') as V4, fb = attribute('how', 'vec4') as V4; // middle and radius; the plant's x and z, rustle, ripeness
@@ -146,11 +136,64 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     fruitMat.emissiveNode = vec3(0.55, 0.16, 0.06).mul(aimed).mul(isSkin.select(float(1), float(0)));
     fruitMat.roughnessNode = isSkin.select(float(0.32), float(0.8));
   }
-  const fruits = baked.fruit.map((g, i) => {
-    const most = i ? FRUITS : CLOSE_FRUITS, m = new Mesh(g, fruitMat);
-    m.castShadow = !i;
-    return { g, m, most, n: 0, a: stream(g, 'at', most), b: stream(g, 'how', most), c: stream(g, 'foot', most) };
-  });
+  const stakeMat = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.9 });
+  stakeMat.positionNode = positionGeometry.add(vec3(pa.w.mul(positionGeometry.y), 0, 0)).add(pa.xyz);
+  stakeMat.colorNode = vec4(mix(vec3(0.24, 0.16, 0.09), vec3(0.42, 0.31, 0.19), mx_noise_float(positionGeometry.mul(vec3(90, 7, 90)).add(pa.xyz)).mul(0.5).add(0.5)), 1);
+  /** The tomato plants, their stakes and their fruit, for up to so many of each. */
+  const tomatoes = (most: number, close: number, distant: number) => {
+    /** The same shape again, with its own places to stand. */
+    const own = (from: InstancedBufferGeometry) => { const g = new InstancedBufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, from.getAttribute(k)); g.setIndex(from.getIndex()); g.instanceCount = 0; return g; };
+    const plants = baked.stages.flatMap((stage) => stage.shapes.map((shape, far) => {
+      const g = own(shape), m = new Mesh(g, leafMat);
+      m.castShadow = !far;
+      return { stage, far, g, m, a: stream(g, 'at', most), b: stream(g, 'how', most) };
+    }));
+    const steps = [...new Set(baked.stages.map((q) => q.growth))];
+    const stake = new InstancedBufferGeometry(), post = new BoxGeometry(0.024, 1.3, 0.024).translate(0, 0.65, 0);
+    for (const k of ['position', 'normal'] as const) stake.setAttribute(k, post.getAttribute(k));
+    stake.setIndex(post.getIndex()); stake.instanceCount = 0;
+    const stakeAt = stream(stake, 'at', most);
+    const stakes = new Mesh(stake, stakeMat);
+    stakes.castShadow = true;
+
+    const fruits = baked.fruit.map((shape, i) => {
+      const g = own(shape), many = i ? distant : close, m = new Mesh(g, fruitMat);
+      m.castShadow = !i;
+      return { g, m, many, n: 0, a: stream(g, 'at', many), b: stream(g, 'how', many), c: stream(g, 'foot', many) };
+    });
+    let posts = 0;
+    return {
+      meshes: [stakes, ...plants.map((p) => p.m), ...fruits.map((f) => f.m)],
+      begin() { posts = 0; for (const p of plants) p.g.instanceCount = 0; for (const f of fruits) f.n = 0; },
+      add(b: Bed, p: Plant, x0: number, root: number, z0: number, eye: Vector3, hit: number, hanging: Hanging[]) {
+        const away = Math.hypot(x0 - eye.x, z0 - eye.z), size = sizeOf(p), turn = hash(b.x, b.z) * 6.283, big = 0.88 + 0.2 * hash(b.x, b.z, 1);
+        stakeAt.setXYZW(posts++, x0 + 0.05, root - 0.12, z0 - 0.05, (hash(b.x, b.z, 2) - 0.5) * 0.06);
+        // the shape for this size, stretched so it grows without jumps
+        const want = Math.max(0.03, size), step = steps.reduce((best, g) => (Math.abs(Math.log(g / want)) < Math.abs(Math.log(best / want)) ? g : best)), s = (big * want) / step;
+        const choice = plants.filter((q) => q.stage.growth === step && q.far === Number(away > FULL)), draw = choice[Math.floor(hash(b.x, b.z, 3) * choice.length)], { stage } = draw;
+        const i = draw.g.instanceCount++;
+        draw.a.setXYZW(i, x0, root, z0, turn); draw.b.setXYZW(i, s, hit, 0, 1);
+        if (!stage.spots.length || away > FRUIT_FAR) return;
+        const c = Math.cos(turn), k = Math.sin(turn);
+        for (let j = 0; j < SPOTS && j < stage.spots.length; j++) {
+          const ripe = ripeness(p, j);
+          if (ripe <= 0) continue;
+          const [sx, sy, sz, sr] = stage.spots[j], r = sr * s * (0.22 + 0.78 * Math.min(1, ripe / 0.62)), x = x0 + (sx * c + sz * k) * s, yy = root + sy * s + (sr * s - r) * 0.9, z = z0 + (sz * c - sx * k) * s;
+          const near = Math.hypot(x - eye.x, yy - eye.y, z - eye.z);
+          const f = fruits[near < FRUIT_NEAR && fruits[0].n < close ? 0 : 1];
+          if (f.n >= f.many) continue;
+          f.a.setXYZW(f.n, x, yy, z, r); f.b.setXYZW(f.n, x0, z0, hit, ripe); f.c.setXYZW(f.n, root, 0, 0, 0); f.n++;
+          if (near < 4) hanging.push({ bed: b, spot: j, x, y: yy, z, r, ripe });
+        }
+      },
+      end() {
+        stake.instanceCount = posts; flush(stakeAt, posts); stakes.visible = posts > 0;
+        for (const p of plants) { flush(p.a, p.g.instanceCount); flush(p.b, p.g.instanceCount); p.m.visible = p.g.instanceCount > 0; }
+        for (const f of fruits) { f.g.instanceCount = f.n; flush(f.a, f.n); flush(f.b, f.n); flush(f.c, f.n); f.m.visible = f.n > 0; }
+      },
+    };
+  };
+  const toms = tomatoes(MOST_BEDS, CLOSE_FRUITS, FRUITS);
 
   const one = new BufferGeometry(); // the same tomato without the many places, for your hands
   for (const k of ['position', 'normal', 'color']) one.setAttribute(k, baked.fruit[0].getAttribute(k));
@@ -174,7 +217,7 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   const m4 = new Matrix4(), spinQ = new Quaternion(), scale = new Vector3(), up = new Vector3(0, 1, 0), dir = new Vector3();
 
   const sprinklers = createSprinklerView(heightAt);
-  const all = [...bedMeshes, ...sprinklers.meshes, stakes, ...plants.map((p) => p.m), ...corn.meshes, ...roots.meshes, ...greens.meshes, ...fruits.map((f) => f.m), ...planters.meshes, outline, crumb, bead];
+  const all = [...bedMeshes, ...sprinklers.meshes, ...toms.meshes, ...corn.meshes, ...roots.meshes, ...greens.meshes, ...planters.meshes, outline, crumb, bead];
   // every plant's place is worked out in the shader, so say where they can be: anywhere on the garden's soil. Out of view, none of it is drawn
   const soils = FIELDS.filter((f) => f.crop === 'garden'), x0 = Math.min(...soils.map((f) => f.x0)), x1 = Math.max(...soils.map((f) => f.x1)), z0 = Math.min(...soils.map((f) => f.z0)), z1 = Math.max(...soils.map((f) => f.z1));
   const whole = new Sphere(new Vector3((x0 + x1) / 2, heightAt((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 8), planted = new Set<Mesh>(all.filter((m) => m !== outline && m.geometry instanceof InstancedBufferGeometry && !(m instanceof InstancedMesh)));
@@ -185,50 +228,37 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
 
   const foot = (b: Bed) => { let h = heights.get(b); if (h === undefined) { const m = middleOf(b); h = heightAt(m.x, m.z); heights.set(b, h); } return h; };
   const redraw = () => {
-    let posts = 0;
     for (const m of mounds) m.n = 0;
-    for (const p of plants) p.g.instanceCount = 0;
-    for (const f of fruits) f.n = 0;
-    corn.begin(); roots.begin(); greens.begin();
+    toms.begin(); corn.begin(); roots.begin(); greens.begin();
     hanging.length = 0;
     for (const b of garden.beds.values()) {
       const m = middleOf(b), y = foot(b) + (b.box ? SOIL : 0), away = Math.hypot(m.x - eye.x, m.z - eye.z), p = b.plant;
       const mound = mounds[Number(away > CRUMBLY)];
       mound.at.setXYZW(mound.n++, m.x, y, m.z, b.wet);
       if (!p) continue;
-      const root = y + MOUND - 0.015, size = sizeOf(p), turn = hash(b.x, b.z) * 6.283, hit = shaken.get(b) ?? -99, big = 0.88 + 0.2 * hash(b.x, b.z, 1);
+      const root = y + MOUND - 0.015, hit = shaken.get(b) ?? -99;
       if (p.crop === 'corn') { corn.add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }
       if (p.crop !== 'tomato') { (p.crop === 'carrot' || p.crop === 'potato' ? roots : greens).add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }
-      stakeAt.setXYZW(posts++, m.x + 0.05, root - 0.12, m.z - 0.05, (hash(b.x, b.z, 2) - 0.5) * 0.06);
-      // the shape for this size, stretched so it grows without jumps
-      const want = Math.max(0.03, size), step = steps.reduce((best, g) => (Math.abs(Math.log(g / want)) < Math.abs(Math.log(best / want)) ? g : best)), s = (big * want) / step;
-      const choice = plants.filter((q) => q.stage.growth === step && q.far === Number(away > FULL)), draw = choice[Math.floor(hash(b.x, b.z, 3) * choice.length)], { stage } = draw;
-      const i = draw.g.instanceCount++;
-      draw.a.setXYZW(i, m.x, root, m.z, turn); draw.b.setXYZW(i, s, hit, 0, 1);
-      if (!stage.spots.length || away > FRUIT_FAR) continue;
-      const c = Math.cos(turn), k = Math.sin(turn);
-      for (let j = 0; j < SPOTS && j < stage.spots.length; j++) {
-        const ripe = ripeness(p, j);
-        if (ripe <= 0) continue;
-        const [sx, sy, sz, sr] = stage.spots[j], r = sr * s * (0.22 + 0.78 * Math.min(1, ripe / 0.62)), x = m.x + (sx * c + sz * k) * s, yy = root + sy * s + (sr * s - r) * 0.9, z = m.z + (sz * c - sx * k) * s;
-        const near = Math.hypot(x - eye.x, yy - eye.y, z - eye.z);
-        const f = fruits[near < FRUIT_NEAR && fruits[0].n < CLOSE_FRUITS ? 0 : 1];
-        if (f.n >= f.most) continue;
-        f.a.setXYZW(f.n, x, yy, z, r); f.b.setXYZW(f.n, m.x, m.z, hit, ripe); f.c.setXYZW(f.n, root, 0, 0, 0); f.n++;
-        if (near < 4) hanging.push({ bed: b, spot: j, x, y: yy, z, r, ripe });
-      }
+      toms.add(b, p, m.x, root, m.z, eye, hit, hanging);
     }
-    corn.end(); roots.end(); greens.end();
+    toms.end(); corn.end(); roots.end(); greens.end();
     planters.draw(garden, (s) => { const m = middleOf(s); return heightAt(m.x, m.z); });
-    stake.instanceCount = posts; flush(stakeAt, posts);
     mounds.forEach((m, i) => { m.g.instanceCount = m.n; flush(m.at, m.n); bedMeshes[i].visible = m.n > 0; });
     sprinklers.place(garden);
-    for (const p of plants) { flush(p.a, p.g.instanceCount); flush(p.b, p.g.instanceCount); p.m.visible = p.g.instanceCount > 0; }
-    for (const f of fruits) { f.g.instanceCount = f.n; flush(f.a, f.n); flush(f.b, f.n); flush(f.c, f.n); f.m.visible = f.n > 0; }
-    stakes.visible = posts > 0;
   };
 
   return {
+    async painter(most, within) {
+      const t = tomatoes(most, 40, most * SPOTS), l = await createGreensView(`${BASE}garden/greens.glb`, leafMat, most), meshes = [...t.meshes, ...l.meshes], hanging: Hanging[] = [];
+      for (const m of meshes) { m.geometry.boundingSphere = within; m.receiveShadow = true; m.visible = false; }
+      return {
+        meshes, hanging,
+        begin() { hanging.length = 0; t.begin(); l.begin(); },
+        add(b, p, x, root, z, eye, lit) { if (p.crop === 'tomato') t.add(b, p, x, root, z, eye, -99, hanging); else l.add(b, p, x, root, z, eye, -99, lit, hanging, true); },
+        end() { t.end(); l.end(); },
+        glow(h) { if (h) lit.value.set(h.x, h.y, h.z); },
+      };
+    },
     object, hanging, fruit: one, loose: { corn: corn.cob, carrot: roots.carrot, potato: roots.potato, ...greens.loose },
     touch() { dirty = true; },
     shake(bed) { shaken.set(bed, clock); dirty = true; },

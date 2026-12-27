@@ -12,6 +12,7 @@ import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
 import { inStock, nameOf, sellFur } from '../farm/market';
 import { JOBS, needs, report, type Job } from '../farm/needs';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
+import { CRATE_HOLDS, ROWS, crateValue, crated } from '../farm/hydro';
 import { SILO_HOLDS, market, offer, sellCorn } from '../farm/silos';
 import { HELP } from '../farm/stand';
 import { CRATEFUL, KEPT, STORAGE_HOLDS, crateMoney, held, waiting } from '../farm/storage';
@@ -74,6 +75,16 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(save.need, s.keep ? 'What the farmhand picks and harvests goes here. He keeps the market stocked from it' : 'Turned off. It goes to the market. What is stored stays there'); save.tick.checked = s.keep;
         set(packer.need, garden.hand.jobs.pack ? 'He packs when nothing else needs doing' : 'Turned off. You pack them at the bench'); packer.tick.checked = garden.hand.jobs.pack;
       }
+      const glass = make('div', into); make('h3', glass, '', 'The hydroponic house');
+      const greens = numbers(glass, ['In the crates', 'Worth', 'Sold so far']), inside = make('p', glass, 'small'), send = toggle(glass, 'The store in town comes for it', (on) => { garden.hydro.send = on; did(); });
+      function hydro() {
+        glass.hidden = !has(garden, 'hydro');
+        if (glass.hidden) return;
+        const { hydro: s } = garden, h = Math.max(1, Math.ceil(s.next)), n = crated(garden);
+        greens(`${n} of ${CRATE_HOLDS}`, dollars(crateValue(garden)), dollars(s.earned));
+        set(inside, n ? `Packed: ${ROWS.filter((c) => s.crate[c]).map((c) => `${s.crate[c]} ${CROP_NAME[c][s.crate[c] === 1 ? 0 : 1]}`).join(', ')}. Take some yourself at the table by the door.` : 'Nothing is packed yet. What gets ripe is picked for you.');
+        set(send.need, s.send ? `It picks up in ${h} hour${h === 1 ? '' : 's'}, and pays you right away` : 'Turned off. It waits in the crates for you'); send.tick.checked = s.send;
+      }
       const bench = make('div', into); make('h3', bench, '', 'The workbench'); make('p', bench, 'small', 'It is in the garage. Hold at the bench to do the next one. Each lasts for good.');
       const jobs = TUNE_IDS.map((id) => { const row = make('div', bench, 'line'), words = make('span', row); make('b', words, '', TUNES[id].name); make('small', words, '', `${TUNES[id].about}.`); return { id, cost: make('span', row) }; });
       function workbench() { bench.hidden = !has(garden, 'garage'); for (const { id, cost } of jobs) set(cost, tuned(garden, id) ? 'Done' : dollars(TUNES[id].price)); }
@@ -86,7 +97,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(keep.need, s.keep ? 'The harvest goes into the silos. When they are full it goes to the market' : 'Turned off. The harvest goes to the market. What is in the silos stays there'); keep.tick.checked = s.keep;
         set(some, `Sell ${LOT.toLocaleString('en-US')}, ${dollars(offer(garden, LOT))}`); some.hidden = s.corn <= LOT; set(rest, s.corn ? `Sell all of it, ${dollars(offer(garden, s.corn))}` : 'No corn to sell yet'); rest.disabled = !offer(garden, s.corn);
       }
-      function fill() { silos(); storage(); workbench(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
+      function fill() { silos(); storage(); hydro(); workbench(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },

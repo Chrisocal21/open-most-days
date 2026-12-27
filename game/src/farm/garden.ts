@@ -6,6 +6,7 @@
 import type { BuildId } from './base';
 import { newShed, passShed, shedBusy, type HuntShed } from './huntShed';
 import { newFishShed, type FishShed } from './fishShed';
+import { collectCrate, newHydro, passHydro, type Hydro } from './hydro';
 import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
 import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
@@ -75,9 +76,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The hydroponic house. */ hydro: Hydro; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), hydro: newHydro(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -99,15 +100,18 @@ export function dig(g: Garden, x: number, z: number): boolean {
   return true;
 }
 
-export function plant(g: Garden, x: number, z: number, crop: CropId): boolean {
-  const b = g.beds.get(bedKey(x, z));
-  if (!b || b.plant || (b.box && !BOXED.includes(crop))) return false;
-  // the low ones set first, the top ones last, each a little off so they do not all turn at once
-  const { spots, first, last } = CROPS[crop], set = Array.from({ length: spots }, (_, i) => {
+/** When each spot on a new plant sets: the low ones first, the top ones last, each a little off so they do not all turn at once. */
+export function freshSet(crop: CropId, x: number, z: number): number[] {
+  const { spots, first, last } = CROPS[crop];
+  return Array.from({ length: spots }, (_, i) => {
     const off = Math.abs(Math.sin((x * 12.9898 + z * 78.233 + i * 37.719) * 0.731) * 43758.5453) % 1;
     return Math.round((first + (last - first) * (0.7 * (i / (spots - 1)) + 0.3 * off)) * 100) / 100;
   });
-  b.plant = { crop, planted: g.hours, grown: 0, set };
+}
+export function plant(g: Garden, x: number, z: number, crop: CropId): boolean {
+  const b = g.beds.get(bedKey(x, z));
+  if (!b || b.plant || (b.box && !BOXED.includes(crop))) return false;
+  b.plant = { crop, planted: g.hours, grown: 0, set: freshSet(crop, x, z) };
   return true;
 }
 
@@ -130,6 +134,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
   passShed(g, hours);
   passSmoke(g, hours);
   passStorage(g, hours);
+  passHydro(g, hours, growing);
   cook(g, hours);
   sprinkle(g);
   const hooked = hookups(g), on = g.sprinklers.some(Boolean);
@@ -143,7 +148,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
 /** What the market, the butcher shop, the smokehouse and the store that buys crates did while the game was closed or asleep. The garden waits for you. While either has work it goes in short steps, so nothing is sold before it was made. */
 export function away(g: Garden, hours: number): void {
   const sales = (h: number) => { sell(g.stand, h * pace(g)); sellFood(g.kitchen, g.stand, h * pace(g)); };
-  if (hours > 0) passStorage(g, hours);
+  if (hours > 0) { passStorage(g, hours); collectCrate(g, hours); }
   for (let i = 0; i < 20_000 && hours > 0 && (busy(g) || shedBusy(g) || smokeBusy(g)); i++) { const h = Math.min(hours, 0.1); passButcher(g, h); passShed(g, h); passSmoke(g, h); sales(h); hours -= h; }
   if (hours > 0) sales(hours);
 }

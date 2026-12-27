@@ -5,7 +5,7 @@ import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
 import { toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
-export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing';
+export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro';
 export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
@@ -31,6 +31,13 @@ export const FISH_SHED = { x: -172.5, z: -74, yaw: -Math.PI / 2, floor: 0.05, ha
 export const atFishShed = (x: number, out: number) => toWorld(FISH_SHED, x, out);
 export const CLEAN = { x: -0.95, z: -1.35, wide: 1.9, deep: 0.8, tall: 0.92 }, ICE = { x: 1.72, z: -2.7, wide: 1.95, deep: 0.85, tall: 0.86 }, RODS = { x: -1.55, z: -3.02, wide: 1.9, deep: 0.36 };
 const { half: FW, back: FB, front: FF } = FISH_SHED, inFish = (x: number, z: number, wide: number, deep: number) => ({ x: FISH_SHED.x, z: FISH_SHED.z, yaw: FISH_SHED.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
+/** The hydroponic house: a glass house east of the farmhouse, looking west at it. In its own metres, with the door in the middle of its front: a wide channel of lettuce on the left, strawberries down the middle, tomatoes on the right, then the packing table and the water tank by the door. The plants start `first` out and go back a metre at a time. */
+export const GLASS = { x: -137, z: -91, yaw: -Math.PI / 2, floor: 0.05, half: 3.1, back: -5.5, front: 5.5, eaves: 2.35, rise: 1.45, sill: 0.55, door: { wide: 1.7, tall: 2.15 }, first: 2.3, /** How far out the gravel runs. */ lane: 8.6 };
+export const atGlass = (x: number, out: number) => toWorld(GLASS, x, out);
+/** Each channel: how wide, and how high its top is. In the order of `ROWS` in hydro.ts. */
+export const CHANNELS = [{ x: -2.4, wide: 1.02, tall: 0.72 }, { x: 0, wide: 0.42, tall: 0.86 }, { x: 2.5, wide: 0.44, tall: 0.36 }], CHANNEL = { back: -5.2, front: 2.8 };
+export const PACK = { x: -2.45, z: 4.15, wide: 0.82, deep: 1.75, tall: 0.86 }, TANK = { x: 2.4, z: 4.25, r: 0.5, tall: 1.35 };
+const inGlass = (x: number, z: number, wide: number, deep: number) => ({ x: GLASS.x, z: GLASS.z, yaw: GLASS.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
@@ -67,6 +74,13 @@ export const BUILDS: Record<BuildId, Build> = {
     posts: [atFishShed(-FW, FF), atFishShed(FW, FF)], thick: 0.18, yaw: FISH_SHED.yaw,
     walls: [inFish(0, FB, 2 * FW, 0.14), ...[-FW, FW].map((x) => inFish(x, (FB - 0.7) / 2, 0.14, -0.7 - FB)), inFish(CLEAN.x, CLEAN.z, CLEAN.wide, CLEAN.deep), inFish(ICE.x, ICE.z, ICE.wide, ICE.deep), inFish(RODS.x, RODS.z, RODS.wide, RODS.deep)],
   },
+  hydro: {
+    name: 'Hydroponic house', price: 1200, about: 'Lettuce, strawberries and tomatoes that grow in water. They water and pick themselves, and the store in town comes for them', where: 'East of the farmhouse, on the grass',
+    sign: { ...atGlass(0, 7.6), yaw: GLASS.yaw }, corners: [atGlass(-GLASS.half, GLASS.back), atGlass(GLASS.half, GLASS.back), atGlass(-GLASS.half, GLASS.front), atGlass(GLASS.half, GLASS.front)],
+    posts: [], thick: 0, yaw: GLASS.yaw, round: [{ ...atGlass(TANK.x, TANK.z), r: TANK.r }],
+    walls: [inGlass(0, GLASS.back, 2 * GLASS.half + 0.14, 0.14), ...[-1, 1].flatMap((e) => [inGlass(e * GLASS.half, 0, 0.14, GLASS.front - GLASS.back), inGlass((e * (GLASS.half + GLASS.door.wide / 2)) / 2, GLASS.front, GLASS.half - GLASS.door.wide / 2, 0.14)]),
+      ...CHANNELS.map((c) => inGlass(c.x, (CHANNEL.back + CHANNEL.front) / 2, c.wide, CHANNEL.front - CHANNEL.back)), inGlass(PACK.x, PACK.z, PACK.wide, PACK.deep)],
+  },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
 /** The ground under each, cleared before it is built: nothing grows or lies there. */
@@ -74,7 +88,7 @@ export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(
   const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
-CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 });
+CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 });
 /** Seconds you hold to put one up. */
 export const RAISING = 2.4;
 /** How much faster the machines run once they are kept under the cover. */

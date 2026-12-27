@@ -3,7 +3,7 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, LIFT, PALLETS, PICKUP, RODS, SILOS, TIRES, VEG_BIN, WORKBENCH, atFishShed, atGarage, atHuntShed, has, type BuildId } from './base';
+import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, TIRES, VEG_BIN, WORKBENCH, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
 import { BERRY, CARROT, HEAD as LETTUCE, ONION, SPUD, tomatoSkin } from './held';
@@ -279,7 +279,57 @@ function fishing(k: Kit, heightAt: Height): Sign[] {
   const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atFishShed(px, pz), y: y + py, yaw, w, h: hi, style });
   return [board('FISHING SHED', 0, eaves + 0.36, F + 0.05, 2.9, 0.46, 'board'), board('ON ICE', c.x, L + 1.95, B + 0.1, 1, 0.24, 'paint')];
 }
-const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing };
+/** The hydroponic house: a white frame on a low wall, three channels on stands, a tank and its pipes, and a table where the crates are packed. The glass, the water, the lamps and what grows are drawn by hydroView.ts. */
+function hydro(k: Kit, heightAt: Height): Sign[] {
+  const { x, z, yaw, half: W, back: B, front: F, floor: L, eaves, rise, sill, door, lane } = GLASS, y = heightAt(x, z), long = F - B, mid = (B + F) / 2, D = door.wide / 2, ground = (px: number, pz: number) => { const p = atGlass(px, pz); return heightAt(p.x, p.z) - y; };
+  const paint: Look = { layer: 'plain', tint: [0.7, 0.71, 0.68], rough: 0.6 }, pipe: Look = { layer: 'plain', tint: [0.62, 0.63, 0.62], rough: 0.45 }, trough: Look = { layer: 'plain', tint: [0.66, 0.68, 0.67], rough: 0.4 }, moss: Look = { layer: 'plain', tint: [0.05, 0.13, 0.09], rough: 0.5 };
+  k.at(x, y, z, yaw);
+  const lie = (px: number, pz: number): [number, number, number] => [px, ground(px, pz) + 0.03, pz], stones: Look = { layer: 'concrete', tint: [1, 0.96, 0.9], rough: 1 };
+  for (const [a, b] of [[-1.7, 0], [0, 1.7]]) k.face([lie(a, lane), lie(b, lane), lie(b, F), lie(a, F)], stones);
+  k.box(0, L - 0.5, mid, W * 2 + 0.3, 0.5, long + 0.3, concrete);
+  // the low wall, and the frame that stands on it
+  for (const e of [-1, 1]) {
+    k.box(e * W, L, mid, 0.14, sill, long + 0.14, white).box(e * W, L + sill, mid, 0.2, 0.05, long + 0.2, paint).box(e * W, eaves - 0.08, mid, 0.1, 0.12, long + 0.1, paint);
+    k.box((e * (W + D)) / 2, L, F, W - D, sill, 0.14, white).box((e * (W + D)) / 2, L + sill, F, W - D, 0.05, 0.2, paint);
+    k.post(e * D, L, F, 0.09, door.tall + 0.06, paint);
+    // the door is slid open along the front, on its rail
+    if (e > 0) { const dx = D + 0.95; for (const q of [-0.8, 0.8]) k.box(dx + q, L + 0.05, F + 0.13, 0.07, door.tall - 0.05, 0.04, paint); for (const q of [0.05, 0.8, door.tall - 0.07]) k.box(dx, L + q, F + 0.13, 1.66, 0.07, 0.04, paint); k.box(dx - 0.7, L + 0.98, F + 0.17, 0.03, 0.2, 0.03, dark); }
+  }
+  k.box(0, L, B, W * 2, sill, 0.14, white).box(0, L + sill, B, W * 2, 0.05, 0.2, paint).box(0, L + door.tall, F, W * 2, 0.09, 0.1, paint).box(0.5, L + door.tall + 0.1, F + 0.13, 3.6, 0.04, 0.05, bar);
+  const up = (px: number) => eaves + rise * (1 - Math.abs(px) / W), n = 10;
+  for (let i = 0; i <= n; i++) {
+    const q = B + (long * i) / n, thick = i % n ? 0.05 : 0.09;
+    for (const e of [-1, 1]) k.box(e * W, L + sill, q, thick, eaves - sill - 0.1, thick, paint).beam([e * W, eaves, q], [0, eaves + rise, q], thick, thick, paint);
+    if (i % 2 === 0) k.box(0, eaves - 0.05, q, W * 2, 0.05, 0.05, paint);
+  }
+  k.box(0, eaves + rise - 0.03, mid, 0.1, 0.1, long + 0.12, paint); for (const e of [-1, 1]) k.box(e * W * 0.5, eaves + rise * 0.5 - 0.02, mid, 0.05, 0.05, long, paint);
+  for (const q of [B, F]) for (const px of [-2.1, -D, D, 2.1]) k.box(px, q === F && Math.abs(px) === D ? L + door.tall : L + sill, q, 0.05, up(px) - (q === F && Math.abs(px) === D ? L + door.tall : L + sill), 0.05, paint);
+  // the channels: a wide raft of lettuce, a narrow gutter of strawberries, and a low one of tomatoes
+  const at = (CHANNEL.back + CHANNEL.front) / 2, run = CHANNEL.front - CHANNEL.back;
+  for (const c of CHANNELS) {
+    const deep = c.wide > 0.6 ? 0.24 : 0.17, top = L + c.tall;
+    k.box(c.x, top - deep, at, c.wide, 0.03, run, trough);
+    for (const e of [-1, 1]) k.box(c.x + e * (c.wide / 2 - 0.015), top - deep, at, 0.03, deep, run, trough).box(c.x, top - deep, at + e * (run / 2 - 0.015), c.wide, deep, 0.03, trough);
+    const legs = 5; for (let i = 0; i < legs; i++) { const q = CHANNEL.back + 0.25 + ((run - 0.5) * i) / (legs - 1); for (const e of [-1, 1]) k.box(c.x + e * (c.wide / 2 - 0.05), L, q, 0.045, c.tall - deep, 0.045, bar); k.box(c.x, L + (c.tall - deep) * 0.45, q, c.wide - 0.1, 0.035, 0.035, bar); }
+    // a pipe in at the front end, up from the one along the floor
+    k.drum([c.x, L + 0.05, CHANNEL.front + 0.14], [c.x, top + 0.05, CHANNEL.front + 0.14], 0.025, 8, pipe).drum([c.x, top + 0.04, CHANNEL.front + 0.16], [c.x, top + 0.04, CHANNEL.front - 0.12], 0.025, 8, pipe);
+  }
+  k.drum([CHANNELS[0].x, L + 0.05, CHANNEL.front + 0.14], [TANK.x, L + 0.05, CHANNEL.front + 0.14], 0.03, 8, pipe).drum([TANK.x, L + 0.05, CHANNEL.front + 0.14], [TANK.x, L + 0.05, TANK.z], 0.03, 8, pipe);
+  // strings for the tomatoes hang from a wire
+  const t = CHANNELS[2]; k.box(t.x, L + 2.12, at, 0.015, 0.015, run, bar);
+  // the tank with its lid and bands, the pump beside it, and two jugs of plant food
+  k.drum([TANK.x, L, TANK.z], [TANK.x, L + TANK.tall, TANK.z], TANK.r, 24, moss).drum([TANK.x, L + TANK.tall, TANK.z], [TANK.x, L + TANK.tall + 0.09, TANK.z], TANK.r * 0.96, 24, moss, TANK.r * 0.4).drum([TANK.x, L + TANK.tall + 0.09, TANK.z], [TANK.x, L + TANK.tall + 0.14, TANK.z], 0.16, 16, dark);
+  for (const q of [0.3, 0.7, 1.1]) k.drum([TANK.x, L + q, TANK.z], [TANK.x, L + q + 0.04, TANK.z], TANK.r + 0.012, 24, moss);
+  k.box(TANK.x - 0.05, L, TANK.z - 0.78, 0.36, 0.22, 0.24, { layer: 'plain', tint: [0.1, 0.2, 0.36], rough: 0.5 }).drum([TANK.x - 0.05, L + 0.22, TANK.z - 0.78], [TANK.x - 0.05, L + 0.34, TANK.z - 0.78], 0.07, 12, iron);
+  // the packing table, three crates and a scale
+  const p = PACK; for (const i of [-1, 1]) for (const j of [-1, 1]) k.post(p.x + i * (p.wide / 2 - 0.07), L, p.z + j * (p.deep / 2 - 0.07), 0.08, p.tall - 0.05, gray);
+  k.box(p.x, L + p.tall - 0.05, p.z, p.wide, 0.05, p.deep, pine).box(p.x, L + 0.24, p.z, p.wide - 0.1, 0.04, p.deep - 0.15, pine);
+  for (const i of [-1, 0, 1]) crate(k, p.x + 0.04, L + p.tall, p.z + i * 0.56);
+  for (const q of [0, 0.31]) crate(k, p.x, L + 0.28 + q, p.z - 0.45); crate(k, p.x, L + 0.28, p.z + 0.4);
+  const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atGlass(px, pz), y: y + py, yaw, w, h: hi, style });
+  return [board('HYDROPONICS', 0, eaves + 0.42, F + 0.09, 2.5, 0.42, 'board')];
+}
+const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing, hydro };
 
 /** What lies on top of a crate of each: how wide one is (m), and how many show. */
 const TOPS: Record<Exclude<CropId, 'corn'>, { size: number; n: number }> = { potato: { size: SPUD, n: 12 }, carrot: { size: CARROT, n: 12 }, onion: { size: ONION, n: 12 }, tomato: { size: 0.09, n: 12 }, lettuce: { size: LETTUCE, n: 4 }, strawberry: { size: BERRY * 1.4, n: 24 } };

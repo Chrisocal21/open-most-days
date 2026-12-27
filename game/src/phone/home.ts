@@ -10,6 +10,7 @@ import { CLOTHES, GARMENTS, lacking } from '../farm/hunt';
 import { kitchenWork } from '../farm/kitchen';
 import { PRODUCT_IDS, inStock, nameOf, priceOf, selling, soldOf, type ProductId } from '../farm/market';
 import { needs } from '../farm/needs';
+import { CRATE_HOLDS, crated } from '../farm/hydro';
 import { roomInSilos } from '../farm/silos';
 import { roomInStorage } from '../farm/storage';
 import { supplyLine, type Tone } from '../farm/supplyLine';
@@ -38,6 +39,7 @@ export function notes(g: Garden): Note[] {
   if ((n.ripe.length || n.crated) && !jobs.pick) stuck('jobs', `${ripe + n.crated} ready to pick`, 'Pick them, or turn on Pick what is ripe.');
   if (has(g, 'silos') && g.silos.keep && !roomInSilos(g)) stuck('base', 'The silos are full', 'Sell some corn to the grain buyer. Until then it goes to the market.');
   if (has(g, 'storage') && g.storage.keep && !roomInStorage(g)) stuck('base', 'The farm storage is full', 'Pack some crates. Until then the rest goes to the market.');
+  if (has(g, 'hydro') && !g.hydro.send && crated(g) >= CRATE_HOLDS) stuck('base', 'The hydroponic crates are full', 'Empty them into your basket, or let the store in town come for them.');
   const can = GARMENTS.find((c) => !g.hunt.made.includes(c) && !lacking(g.hunt, c).length);
   if (can) stuck('clothes', 'You have the furs for new clothes', `${CLOTHES[can].name}: ${CLOTHES[can].about}.`);
   if (!n.planted) out.push({ app: 'jobs', tone: 'wait', title: 'Nothing is growing', detail: 'Dig and plant, or put the farmhand to work.' });
@@ -47,10 +49,10 @@ export function notes(g: Garden): Note[] {
 export const nextUp = (all: Note[]): Omit<Note, 'app'> & { app?: AppId } => all[0] ?? { tone: 'going', title: 'All good', detail: 'Nothing needs you right now.' };
 export const dots = (all: Note[]) => new Set(all.filter((n) => n.tone === 'stuck').map((n) => n.app));
 
-export type Sales = { cash: number; box: number; earned: number; sold: number; /** What is out for sale now, and what it will bring. */ out: number; worth: number; lines: { id: ProductId | 'silos' | 'crates'; name: string; sold: number; earned: number }[] };
+export type Sales = { cash: number; box: number; earned: number; sold: number; /** What is out for sale now, and what it will bring. */ out: number; worth: number; lines: { id: ProductId | 'silos' | 'crates' | 'hydro'; name: string; sold: number; earned: number }[] };
 /** What sold, the best earner first. */
 export function sales(g: Garden): Sales {
-  const lines = [{ id: 'silos' as const, name: 'corn to the grain buyer', sold: g.silos.sold, earned: g.silos.earned }, { id: 'crates' as const, name: 'crates to the store in town', sold: g.storage.sold, earned: g.storage.earned }, ...PRODUCT_IDS.map((id) => ({ id, name: nameOf(id), sold: soldOf(g, id), earned: soldOf(g, id) * priceOf(id) }))].filter((l) => l.sold).sort((a, b) => b.earned - a.earned), out = PRODUCT_IDS.filter((id) => selling(g, id));
+  const lines = [{ id: 'silos' as const, name: 'corn to the grain buyer', sold: g.silos.sold, earned: g.silos.earned }, { id: 'crates' as const, name: 'crates to the store in town', sold: g.storage.sold, earned: g.storage.earned }, { id: 'hydro' as const, name: 'greens to the store in town', sold: g.hydro.sold, earned: g.hydro.earned }, ...PRODUCT_IDS.map((id) => ({ id, name: nameOf(id), sold: soldOf(g, id), earned: soldOf(g, id) * priceOf(id) }))].filter((l) => l.sold).sort((a, b) => b.earned - a.earned), out = PRODUCT_IDS.filter((id) => selling(g, id));
   return {
     cash: g.stand.cash, box: g.stand.box, lines, earned: lines.reduce((n, l) => n + l.earned, 0), sold: lines.reduce((n, l) => n + l.sold, 0),
     out: out.reduce((n, id) => n + inStock(g, id), 0), worth: out.reduce((n, id) => n + inStock(g, id) * priceOf(id), 0),
