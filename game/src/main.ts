@@ -1,6 +1,6 @@
 /** Open Most Days: load the first square mile and walk around it. */
 import { errors, event, events } from './report/log'; // first, so it hears every error
-import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, remember, stored, viewpointPose, type LoadStage, type Tier } from './land';
+import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacing, remember, stored, viewpointPose, type LoadStage, type Tier, type Viewpoint } from './land';
 import { fpsMeter } from './fps';
 import { elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
@@ -18,6 +18,7 @@ import { LENGTH, SHOTS, STARTS, filmAt } from './report/film';
 import { Recorder, summarize } from './report/recorder';
 import { fileName, write, type Report } from './report/report';
 import { createShow, download } from './report/show';
+import { createMap } from './map/map';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -132,14 +133,13 @@ async function main() {
     void place.offsetWidth; // restart the fade
     place.classList.add('show');
   };
-  const goTo = (i: number) => {
-    const v = SQUARE_0_0.viewpoints[i];
-    if (!v) return;
+  const visit = (v: Viewpoint) => {
     const pose = viewpointPose(v, valley);
     player.place(v.pos.x, v.pos.z, pose.yaw, pose.pitch);
     if (fly) fly = new FreeFly({ x: v.pos.x, y: player.eyeY + 12, z: v.pos.z }, pose.yaw, pose.pitch);
     sign(v.name);
   };
+  const goTo = (i: number) => { const v = SQUARE_0_0.viewpoints[i]; if (v) visit(v); };
   /** Flying: a camera that goes anywhere, for looking the place over. F again lands you where you are, or back where you left if that is deep water. */
   const toggleFly = () => {
     if (!fly) {
@@ -157,7 +157,7 @@ async function main() {
   const meter = fpsMeter({ tier, canvas, scale: () => pace.scale, chip: known.chip });
   const watch = choice === 'auto' && known.pick ? new Watch(known.pick, WORLD_QUALITY[tier].minScale) : null;
   const settle = (pick: Pick) => {
-    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up;
+    const slower = pick.tooHeavy !== known.pick!.tooHeavy, waiting = !playing() && !film && !settings.open && !show.up && !map.open;
     known.pick = pick;
     remember('omd.autoGraphics', pick);
     event(`automatic graphics: ${pick.tier} next time (${pick.why})`);
@@ -172,6 +172,7 @@ async function main() {
     if (film || opening) return;
     opening = true;
     if (settings.open) settings.close();
+    closeMap(false);
     if (playing()) document.exitPointerLock();
     void ambience.resume();
     show.begin('Getting the film ready...');
@@ -196,6 +197,21 @@ async function main() {
     known.film = { length: LENGTH, watched: Math.min(t, LENGTH), summary, frames: rec.frames };
     show.result(summary, t < LENGTH);
   };
+  // the M map: the mouse is let go to use it, and taken back when it closes
+  const closeMap = (back = true) => {
+    if (!map.open) return;
+    map.hide();
+    pace.reset();
+    cover.classList.toggle('gone', back); // straight back to the farm, without the title flashing up
+    if (back) void canvas.requestPointerLock()?.catch?.(() => cover.classList.remove('gone')); // refused: the cover is there to click
+  };
+  const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap });
+  const openMap = () => {
+    const at = fly ? { x: fly.pos.x, z: fly.pos.z, yaw: fly.yaw } : { x: player.x, z: player.z, yaw: player.yaw };
+    event('the map opened');
+    void map.show(at).catch((e) => { console.warn('map: could not be drawn', e); closeMap(); });
+    document.exitPointerLock();
+  };
   const playButton = $<HTMLButtonElement>('play-film');
   playButton.disabled = false;
   playButton.addEventListener('click', () => void playFilm());
@@ -206,7 +222,9 @@ async function main() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F9') { e.preventDefault(); if (!e.repeat) { if (e.shiftKey) meter.test(); else void playFilm(); } return; }
     if (e.code === 'Escape' && (film || opening)) { e.preventDefault(); endFilm(); return; }
+    if (map.open) { if ((e.code === 'KeyM' || e.code === 'Escape') && !e.repeat) { e.preventDefault(); closeMap(); } return; }
     if (!playing()) return;
+    if (e.code === 'KeyM' && !e.repeat) return openMap();
     if (e.code === 'Space') e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
@@ -265,6 +283,12 @@ async function main() {
     }
     const pose = film && filmAt(film.t, valley);
     meter.frame(now);
+    if (map.open) { // the farm goes on growing, but only the map is drawn
+      land.clock.update(dt);
+      gardening.update(dt, camera, land.clock.hours, null);
+      if (canvas.width) map.render(dt);
+      return;
+    }
     // C to crouch, not Ctrl: Ctrl and W together would close the tab
     const forward = axis('KeyW', 'KeyS'), strafe = axis('KeyD', 'KeyA'), fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
     if (film && pose) {
@@ -306,7 +330,7 @@ async function main() {
   cover.classList.add('ready');
   doing('');
   say.textContent = 'Click to walk';
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, known, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

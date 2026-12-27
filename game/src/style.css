@@ -81,3 +81,32 @@ body:has(#cover:not(.gone)) :is(#dot, #hint, #tools) { visibility: hidden; }
 .filming :is(#cover, #still, .fps) { display: none; }
 body:has(#still:not(.gone)) .fps { visibility: hidden; }
 .filming :is(#dot, #hint, #tools, #place) { visibility: hidden; }
+/* The M map. The model is drawn on the game's own canvas; this is what lies on top of it. */
+#map { position: fixed; inset: 0; font: 15px/1.4 system-ui, sans-serif; color: #f3e9d2; }
+#map[hidden], #map .card[hidden] { display: none; }
+#map > * { position: absolute; }
+#map .drag { inset: 0; cursor: grab; touch-action: none; box-shadow: inset 0 0 180px #050b14; }
+#map .drag:active { cursor: grabbing; }
+#map .pins { inset: 0; overflow: hidden; pointer-events: none; }
+#map .pin { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
+#map .pin span { padding: 6px 10px; border: 1.5px solid #f3e9d2; border-radius: 5px; background: #16304cf0; white-space: nowrap; box-shadow: 0 2px 8px #0008; }
+#map .pin i { width: 2px; height: 16px; background: #f3e9d2; }
+#map .pin.yours span { background: #a5372cf5; }
+#map .pin:hover, #map .pin.on { z-index: 1; }
+#map .pin:is(:hover, .on, :focus-visible) span { background: #f3e9d2; color: #16304c; }
+#map .you { position: absolute; left: 0; top: 0; z-index: 2; }
+#map .you svg { position: absolute; left: -15px; top: -17px; width: 30px; height: 34px; overflow: visible; filter: drop-shadow(0 1px 3px #000); }
+#map .you path { fill: #ffcf40; stroke: #4a1a12; stroke-width: 2; stroke-linejoin: round; }
+#map .you span { position: absolute; top: 18px; transform: translateX(-50%); font-weight: 700; font-size: 13px; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+#map .head { left: 28px; top: 20px; font: 1.9rem/1.2 Georgia, serif; text-shadow: 0 2px 8px #000; pointer-events: none; }
+#map .help { left: 0; right: 0; bottom: 18px; text-align: center; color: #f3e9d2c0; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#map :is(.close, .go) { padding: 0.45rem 1.2rem; border: 1px solid #f3e9d280; border-radius: 4px; background: #16304ce6; color: #f3e9d2; font: inherit; cursor: pointer; }
+#map .go { border-color: #f3e9d2; background: #a5372c; font-weight: 600; }
+#map :is(.close, .go):hover { background: #7a2e2a; }
+#map .close { right: 28px; top: 24px; }
+#map .card { left: 28px; bottom: 56px; width: min(300px, 80vw); box-sizing: border-box; padding: 18px 20px 20px; border: 1.5px solid #f3e9d2; border-radius: 6px; background: #101d2ef0; box-shadow: 0 6px 24px #000a; }
+#map .card h2 { margin: 0; font: 1.4rem/1.2 Georgia, serif; }
+#map .card p { margin: 6px 0 14px; }
+#map .wait { display: none; inset: 0; background: #101d2e; align-items: center; justify-content: center; font: 1.4rem Georgia, serif; }
+#map.making .wait { display: flex; }
+body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #place, .fps) { visibility: hidden; }
