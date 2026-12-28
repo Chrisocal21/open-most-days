@@ -60,7 +60,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
         if ((cut += dt * pace(garden, 'knife')) < SKIN[a.kind]) return;
         cutting = null; cut = 0; a.taken = true;
         shoulder(hunt, a.kind);
-        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to ${has(garden, 'hunting') ? 'your hunting shed, or ' : ''}the butcher shop, past the grill`); gardening.changed();
+        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to ${has(garden, 'hunting') ? 'your hunting shed, or ' : ''}the butcher shop, on the highway east of the market`); gardening.changed();
       } };
     }
     if (saidFor > 0 && draw <= 0) return { hint: said, ok: false };

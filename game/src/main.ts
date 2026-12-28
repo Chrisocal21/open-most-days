@@ -13,7 +13,7 @@ import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
 import { Pace } from './farm/time';
 import { dropHalf, worn } from './farm/hunt';
-import { MARKET_YARD } from './farm/stand';
+import { MARKET_YARD, SHOP_YARD, SMOKE_YARD } from './farm/stand';
 import { createDriving, type Driving } from './farm/driving';
 import { createHunting, type Hunting } from './farm/hunting';
 import { createFishing } from './farm/fishingView';
@@ -103,7 +103,7 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const tier = (known.tier = await chooseTier());
   if (choice === 'auto') quality.options[0].textContent = `Automatic (${tier})`;
-  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD, ...CLEARED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
+  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD, SHOP_YARD, SMOKE_YARD, ...CLEARED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
   known.renderer = land.renderer;
   known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;

@@ -64,7 +64,7 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
         set(need, job === 'sell' ? `Keeps ${SPARE} of each for clothes${n ? `. ${n} to sell on the next trip` : ''}` : n ? `${n} in the woods behind the farm` : 'None about just now. They come back');
         tick.checked = jobs[job]; row.classList.toggle('now', job !== 'sell' && man?.hunting === job);
       }
-      set(where, `${them} waits at the camp at the edge of the woods, behind the garden. ${!has(garden, 'hunting') ? 'What is shot goes to the butcher shop, past the grill. Build the hunting shed and it goes there instead.' : `What is shot goes to your hunting shed, and is skinned and cut there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
+      set(where, `${them} waits at the camp at the edge of the woods, behind the garden. ${!has(garden, 'hunting') ? 'What is shot goes to the butcher shop, on the highway east of the market. Build the hunting shed and it goes there instead.' : `What is shot goes to your hunting shed, and is skinned and cut there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
       set(says, `Right now: ${man?.doing ?? 'on the way over'}${sum(game) ? `. Carrying ${named(game)}` : ''}`);
     }
     return { fill };
@@ -242,7 +242,7 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
       const { smoke, stand } = garden, count = numbers(into, ['Smoking', 'Ready', 'Wood split']), says = make('p', into, 'small'), did = () => { gardening.changed(); fill(); };
       const man = toggle(into, `${SMOKER_NAME} works at the smokehouse`, (on) => { smoke.works = on; did(); }), take = button(man.row, '', `Hire, ${dollars(SMOKERY.fee)}`, () => { if (hire(SMOKERY, smoke, stand)) did(); });
       const what = make('h3', into, '', `What ${SMOKER_NAME} smokes`), rows = SMOKABLE.map((f) => ({ f, ...toggle(into, `${cap(nameOf(SMOKES[f]))}, $${FOOD[SMOKES[f]].price}`, (on) => { smoke.skip = smoke.skip.filter((s) => s !== f); if (!on) smoke.skip.push(f); did(); }) }));
-      make('p', into, 'small', 'By hand: carry cuts or fish to the shed past the hide racks, hang them up, and put split wood in the firebox. Nothing burns.');
+      make('p', into, 'small', 'By hand: carry cuts or fish to the smokehouse, on the highway past the butcher shop, hang them up, and put split wood in the firebox. Nothing burns.');
       function fill() {
         const h = hanging(smoke), poor = stand.cash < SMOKERY.fee, m = Math.max(1, Math.ceil(h.next)), bag = bagged(smoke);
         count(`${h.left}`, `${h.done}`, `${smoke.wood}`);

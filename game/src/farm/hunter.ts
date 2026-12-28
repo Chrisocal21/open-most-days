@@ -20,7 +20,7 @@ export const CAMP: Pt = { x: -228, z: -157 };
 export const GROUND: Area = { x0: -345, z0: -372, x1: 4, z1: -152 };
 /** Under the rail, past the end of the table. */
 const COUNTER: Pt = { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + RAIL.z + 0.75 };
-export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + 2.2 }, COUNTER];
+export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + 3.4 }, COUNTER];
 /** Where he comes out of the woods by the hunting shed; from there to its rail; from the rail to the table; and from the table back out. */
 export const SHED_GATE: Pt = { x: -186, z: -166 };
 export const SHED_IN: Pt[] = [SHED_GATE, atHuntShed(4, 3), atHuntShed(-1.2, 1), atHuntShed(-1.2, -1.1)], TO_TABLE: Pt[] = [atHuntShed(-1.2, -0.4), atHuntShed(TABLE.x, -0.6)], SHED_OUT: Pt[] = [atHuntShed(TABLE.x, 1), atHuntShed(4, 3), SHED_GATE];

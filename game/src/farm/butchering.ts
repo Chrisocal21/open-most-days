@@ -13,7 +13,7 @@ import { MEAT_BAG, carriedCuts, named } from './hunt';
 import { CUT_IDS, FOOD } from './kitchen';
 import type { Meats } from './meatView';
 import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
-import { BUTCHERS, FLOOR, SHOP, SHOP_HALF } from './stand';
+import { BUTCHERS, FLOOR, SHOP } from './stand';
 import { boxAhead, type Box } from './reach';
 import { begin, sum } from './supply';
 
@@ -84,7 +84,7 @@ export async function createButchering({ garden, changed }: Pick<Gardening, 'gar
         ];
         const best = spots.filter((q) => q[0] !== null).sort((a, b) => a[0]! - b[0]!)[0];
         if (best) return best[1]();
-        return saidFor > 0 && local.z < 1.5 && Math.abs(local.x) < SHOP_HALF ? { hint: said, ok: false } : null;
+        return saidFor > 0 && local.z < 2 && Math.abs(local.x) < 3.3 ? { hint: said, ok: false } : null;
       },
       /** True if you cut since it was last asked. */
       update(dt: number) { saidFor -= dt; sound -= dt; const cut = busy; busy = false; return cut; },

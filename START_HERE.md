@@ -1,6 +1,6 @@
 # Start here
 
-**Where we left off: Dec 27, 2026, after the crew learned to keep the market stocked (19.14) and every placeholder sound came out. All of it is on GitHub and live, with the El Cajon (9.15), two more hunters (19.4), the whole home field (18.10) and sun through the crop leaves (15.9). Chris looks later: he asked to keep building, with little testing, in the order Claude suggests. Next: move the butcher shop and the smokehouse (19.10, 19.11), then the farmers market to its own large site (19.12).**
+**Where we left off: Dec 27, 2026, after the butcher shop and the smokehouse moved into buildings of their own on the highway (19.10, 19.11). Before that, the crew learned to keep the market stocked (19.14) and every placeholder sound came out. All of it is on GitHub and live, with the El Cajon (9.15), two more hunters (19.4), the whole home field (18.10) and sun through the crop leaves (15.9). Chris looks later: he asked to keep building, with little testing, in the order Claude suggests. Next: the farmers market on its own large site (19.12).**
 
 This was a safe place to stop: nothing is half done. All checks pass.
 
@@ -39,7 +39,7 @@ Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using th
 - The first steps for a new player (15.8) are built. Pushed.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then open Property on the phone (J) to buy them. The small wooden signs at Home mark the spots.
 - **The El Cajon (9.15) is built, waiting for a look.** It stands beside the drive at Home. Click the driver's door, drive with W A S D, Space to brake, E to get out. A script drove it from Home to the market road and back with real keys. The F9 film has not been run with it: Chris's own Chrome was using the graphics chip. At one spot, showing and hiding it made no difference that could be measured.
-- Checks on the last build: types clean, 642 tests pass, the site builds. The save is version 26 and old saves load.
+- Checks on the last build: types clean, 644 tests pass, the site builds. The save is version 26 and old saves load.
 - A field full of grown plants is slower than before: 53 fps at its edge against 60, and 41 in the middle of it against 48, on low, before the last trim. The F9 film has not been run since: it uses an empty field, and another program was using the graphics chip.
 - **Still to measure: what the sun in the leaves (15.9) costs.** It should be close to nothing, because it is worked out per corner of a leaf. It could not be timed: a Chrome window of Chris's had been using 98% of the graphics chip. Close other Chrome windows first, then time a full field on low, and run the F9 film. It was not run before the push of Dec 27: Chris asked to push without it.
 - Loading takes about half as long: 54 and 42 seconds, against 99 and 84 before, on the laptop on low, two loads each of the built site, one after the other.
@@ -57,14 +57,14 @@ Chris gave Claude the wheel on the order: build one thing, stop for a look and a
 **The order right now** (Chris said yes to Claude's order, Dec 27):
 
 1. The El Cajon, step one (9.15), and the crew keeping the market stocked (19.14). Built, waiting for a look.
-   Then the butcher shop and the smokehouse (19.10, 19.11) and the farmers market (19.12) in proper places of their own.
+   The butcher shop and the smokehouse in buildings of their own (19.10, 19.11): built, waiting for a look. Next, the farmers market on its own large site (19.12).
 2. Photography and a wildlife journal (9.20), together with photo mode (15.5)
 3. Camping (9.19), which needs the El Cajon
 4. More equipment for the workers (19.9), with dust behind the machines (15.10). Suggested first: a truck for the hunters, a boat for fishing, a delivery van for the market. Chris has not picked.
 5. Bumps on the people you stand next to (15.11), judged on the gaming PC
 6. Later: your own fields (18.11)
 
-**New from Chris, Dec 27, and next in the order:** move the butcher shop (19.10) and the smokehouse (19.11) into proper buildings somewhere else, and move the farmers market to its own large site (19.12), with room for furniture making and more trades (19.13).
+**New from Chris, Dec 27, and next in the order:** move the farmers market to its own large site (19.12), with room for furniture making and more trades (19.13).
 
 **Least Concern was checked for graphics worth reusing.** The list is at the end of [docs/GRAPHICS.md](docs/GRAPHICS.md). The best two are rain and cheaper light on the grass. Chris has not said yes to either.
 

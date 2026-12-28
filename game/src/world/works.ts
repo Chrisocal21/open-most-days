@@ -6,7 +6,7 @@ import type { Valley } from '../land/valley/valley';
 import type { Building } from './farmyard';
 import { BIN, FRIDGE, SECTIONS, trays } from '../farm/market';
 import { COOLER, RAIL, TABLE } from '../farm/cutPlace';
-import { AISLE, BACK, BLOCK, BOARD, CASH, FIRE, FLOOR, HALF, KITCHEN, PILE, POT, RACKS, SHED, SHOP, SHOP_BACK, SHOP_HALF, SMOKE, STAND } from '../farm/stand';
+import { AISLE, BACK, BLOCK, BOARD, CASH, FIRE, FLOOR, HALF, KITCHEN, PILE, POT, RACKS, SHED, SHOP, SHOP_DOOR, SHOP_GLASS, SHOP_WALLS, SMOKE, STAND, STORE_ROOM, WOOD_YARD } from '../farm/stand';
 import { Kit, type Look } from './kit';
 import { FIELDS, HIGHWAY_Z, RAIL_Z, ROADS } from './plan';
 import type { Sign } from './signs';
@@ -300,18 +300,27 @@ export function createWorks(valley: Valley): Works {
 
   // ---------- the butcher shop ----------
   {
-    // open at the front like the market: a rail for animals, a cutting table, a cooler for finished cuts, and hide racks outside. Where each stands is in farm/stand.ts.
-    const { x, z } = SHOP, y = ground(x, z), k = at(x, z, 0, y + FLOOR), W = SHOP_HALF, B = SHOP_BACK, F = 0.6, white = paint(0.8, 0.81, 0.79, 0.45), red: Look = { layer: 'red' }, block: Look = { layer: 'planks', tint: [1.05, 0.95, 0.78] };
-    const roof = (q: number) => 2.95 + (q - F) * 0.105, mid = (B + F) / 2;
-    k.box(0, -0.5, mid + 0.1, W * 2 + 0.2, 0.5, F - B + 0.4, concrete); decks.push({ x, z: z + mid + 0.1, yaw: 0, half: [W + 0.1, (F - B) / 2 + 0.2], y: y + FLOOR });
-    for (const i of [-W, W]) k.post(i, 0, F, 0.14, roof(F) - 0.08, gray).post(i, 0, B, 0.12, roof(B) - 0.06, gray);
-    k.box(0, 0, B, W * 2, roof(B) - 0.08, 0.05, red).box(0, 0, B + 0.035, W * 2 - 0.1, 1.5, 0.01, white); wall(x, z, 0, W * 2, 0.14, 0, B);
-    for (const e of [-1, 1]) {
-      const deep = -0.6 - B;
-      k.box(e * W, 0, (B - 0.6) / 2, 0.05, roof(B) - 0.08, deep, red).beam([e * W, roof(B) - 0.06, B], [e * W, roof(F) - 0.06, F], 0.1, 0.14, gray); wall(x, z, 0, 0.14, deep, e * W, (B - 0.6) / 2);
-    }
-    k.beam([-W - 0.3, roof(mid) + 0.04, mid], [W + 0.3, roof(mid) + 0.04, mid], F - B + 0.8, 0.05, tin, [0, 1, -0.105]).box(0, roof(F) - 0.26, F, W * 2 + 0.1, 0.2, 0.09, gray);
-    sign('BUTCHER SHOP', x, y + FLOOR + 3.02, z + F + 0.5, 0, 3, 0.55);
+    // a shop of its own: red boards on a stone foot, a tin roof, boarded inside, an open doorway, a window on the highway and a porch. A rail for animals, a cutting table and a cooler inside, hide racks outside. Where each stands is in farm/stand.ts.
+    const { x, z } = SHOP, y = ground(x, z), k = at(x, z, 0, y + FLOOR), { x0, x1, back: B, front: F, tall: T } = SHOP_WALLS, D = SHOP_DOOR, G = SHOP_GLASS, white = paint(0.8, 0.81, 0.79, 0.45), cream = paint(0.78, 0.74, 0.64, 0.7), lining: Look = { layer: 'planks', tint: [1.05, 0.92, 0.72] }, red: Look = { layer: 'red' }, block: Look = { layer: 'planks', tint: [1.05, 0.95, 0.78] };
+    const wide = x1 - x0, cx = (x0 + x1) / 2, mid = (B + F) / 2, deep = F - B, porch = F + 1.7;
+    k.box(cx, -0.5, (B + porch) / 2, wide + 0.3, 0.5, porch - B + 0.2, concrete); decks.push({ x: x + cx, z: z + (B + porch) / 2, yaw: 0, half: [wide / 2 + 0.15, (porch - B) / 2 + 0.1], y: y + FLOOR });
+    // walls: red outside, bare boards inside, stone round the foot
+    const side = (px: number, pz: number, w: number, d: number, y0 = 0, y1 = T) => { const alongX = w > d, s = alongX ? Math.sign(pz - mid) : Math.sign(px - cx); k.box(px, y0, pz, w, y1 - y0, d, red); if (alongX) k.box(px, y0, pz - s * (d / 2 + 0.008), w, y1 - y0, 0.014, lining); else k.box(px - s * (w / 2 + 0.008), y0, pz, 0.014, y1 - y0, d, lining); if (!y0) { if (alongX) k.box(px, -0.02, pz + s * (d / 2 + 0.03), w + 0.04, 0.5, 0.06, stone); else k.box(px + s * (w / 2 + 0.03), -0.02, pz, 0.06, 0.5, d + 0.04, stone); } };
+    side(cx, B, wide, 0.12); side(x0, mid, 0.12, deep); side(x1, mid, 0.12, deep); wall(x, z, 0, wide + 0.12, 0.16, cx, B); for (const e of [x0, x1]) wall(x, z, 0, 0.16, deep, e, mid);
+    const front = (a: number, b: number, y0 = 0, y1 = T) => side((a + b) / 2, F, b - a, 0.12, y0, y1);
+    front(x0, D.x0); front(D.x1, G.x0); front(G.x1, x1); front(D.x0, D.x1, D.tall); front(G.x0, G.x1, 0, G.y0); front(G.x0, G.x1, G.y1);
+    wall(x, z, 0, D.x0 - x0, 0.16, (x0 + D.x0) / 2, F); wall(x, z, 0, x1 - D.x1, 0.16, (x1 + D.x1) / 2, F);
+    for (const e of [x0, x1]) for (const g of [B, F]) k.box(e, 0, g, 0.18, T, 0.18, cream);
+    // trim round the doorway and the window, the window's bars, and the door folded back against the wall
+    for (const e of [D.x0, D.x1]) k.box(e, 0, F, 0.12, D.tall + 0.1, 0.2, cream); k.box((D.x0 + D.x1) / 2, D.tall, F, D.x1 - D.x0 + 0.24, 0.14, 0.2, cream);
+    for (const e of [G.x0, G.x1, (G.x0 + G.x1) / 2]) k.box(e, G.y0, F, 0.08, G.y1 - G.y0, 0.18, cream); for (const h of [G.y0 - 0.06, G.y1]) k.box((G.x0 + G.x1) / 2, h, F, G.x1 - G.x0 + 0.2, 0.09, 0.24, cream);
+    k.box((x0 + D.x0) / 2 - 0.02, 0.04, F + 0.1, 1.05, D.tall - 0.1, 0.05, { layer: 'planks', tint: [0.5, 0.4, 0.3] });
+    k.gable(cx, T, mid, wide, deep, 1.35, 0.35, tin, red).box(cx, T - 0.04, mid, wide - 0.12, 0.03, deep - 0.12, lining);
+    // the porch: a tin roof on posts, and the big sign over it
+    for (const e of [x0 + 0.1, D.x1 + 0.45, x1 - 0.1]) { k.post(e, 0, porch - 0.15, 0.13, 2.5, cream); wall(x, z, 0, 0.16, 0.16, e, porch - 0.15); }
+    k.box(cx, 2.44, porch - 0.15, wide, 0.14, 0.12, cream).beam([cx, 2.88, F], [cx, 2.6, porch + 0.15], wide + 0.5, 0.05, tin);
+    sign('BUTCHER SHOP', x + cx, y + FLOOR + 3.3, z + F + 0.5, 0, 3.6, 0.66);
+    k.drum([1.6, 0, F + 0.75], [1.6, 0.75, F + 0.75], 0.3, 14, plank, 0.3, gray); solids.push({ x: x + 1.6, z: z + F + 0.75, yaw: 0, solid: { round: 0.3 } });
     // the rail
     for (const e of [-1, 1]) k.post(RAIL.x + e * (RAIL.wide / 2 + 0.05), 0, RAIL.z, 0.07, RAIL.tall + 0.08, steel);
     k.drum([RAIL.x - RAIL.wide / 2 - 0.12, RAIL.tall, RAIL.z], [RAIL.x + RAIL.wide / 2 + 0.12, RAIL.tall, RAIL.z], 0.025, 8, steel);
@@ -323,7 +332,7 @@ export function createWorks(valley: Valley): Works {
     k.box(COOLER.x, 0, COOLER.z, COOLER.wide, COOLER.tall - 0.24, COOLER.deep, white).box(COOLER.x, 0.03, COOLER.z + COOLER.deep / 2 + 0.003, COOLER.wide - 0.1, 0.1, 0.01, black);
     for (const e of [-1, 1]) k.box(COOLER.x + e * (COOLER.wide / 2 - 0.03), COOLER.tall - 0.24, COOLER.z, 0.06, 0.24, COOLER.deep, white).box(COOLER.x, COOLER.tall - 0.24, COOLER.z + e * (COOLER.deep / 2 - 0.03), COOLER.wide, 0.24, 0.06, white);
     wall(x, z, 0, COOLER.wide, COOLER.deep, COOLER.x, COOLER.z);
-    sign('CUTS', x + COOLER.x, y + FLOOR + 1.75, z + B + 0.03, 0, 0.95, 0.24, 'paint'); sign('HANG HERE', x + RAIL.x, y + FLOOR + RAIL.tall + 0.15, z + RAIL.z + 0.04, 0, 1.1, 0.24, 'paint');
+    sign('CUTS', x + COOLER.x, y + FLOOR + 1.75, z + B + 0.09, 0, 0.95, 0.24, 'paint'); sign('HANG HERE', x + RAIL.x, y + FLOOR + RAIL.tall + 0.15, z + RAIL.z + 0.04, 0, 1.1, 0.24, 'paint');
     // a crate for bones and a tub for fat
     k.box(-2.45, 0, -0.7, 0.62, 0.05, 0.5, plank); for (const e of [-1, 1]) k.box(-2.45 + e * 0.3, 0, -0.7, 0.03, 0.36, 0.5, plank).box(-2.45, 0, -0.7 + e * 0.24, 0.62, 0.36, 0.03, plank);
     k.drum([-2.45, 0, -0.05], [-2.45, 0.05, -0.05], 0.21, 16, steel); wall(x, z, 0, 0.65, 1.2, -2.45, -0.4);
@@ -332,7 +341,7 @@ export function createWorks(valley: Valley): Works {
 
   // ---------- the smokehouse ----------
   {
-    // a tight little shed with a firebox on its side and a vent on its roof. The doors, what hangs inside and the smoke are drawn in farm/smokeView.ts. Where each part stands is in farm/stand.ts.
+    // a building of its own: the smoke room in the middle with its vent, a store room on one side and a roofed yard for the fire and the wood on the other. The doors, what hangs inside and the smoke are drawn in farm/smokeView.ts. Where each part stands is in farm/stand.ts.
     const { x, z } = SMOKE, y = ground(x, z), k = at(x, z, 0, y), { half: W, front: F, back: B, tall: T, door: D, high: H } = SHED, mid = (F + B) / 2, deep = F - B, side: Look = { layer: 'planks', tint: [0.62, 0.52, 0.42] }, soot = paint(0.05, 0.042, 0.036, 0.95);
     k.box(0, -0.4, mid, W * 2 + 0.24, 0.5, deep + 0.24, stone).box(0, 0.1, mid, W * 2 - 0.1, 0.02, deep - 0.1, soot);
     k.box(0, 0.1, B, W * 2, T - 0.1, 0.06, side); for (const e of [-1, 1]) k.box(e * W, 0.1, mid, 0.06, T - 0.1, deep, side).box(e * (D + W) / 2, 0.1, F, W - D, T - 0.1, 0.06, side);
@@ -345,12 +354,28 @@ export function createWorks(valley: Valley): Works {
     // the vent on the ridge, where the smoke comes out
     k.box(0, T + 0.5, mid, 0.42, 0.34, 0.5, side).box(0, T + 0.62, mid, 0.44, 0.1, 0.4, black).gable(0, T + 0.84, mid, 0.42, 0.5, 0.16, 0.1, tin, side, true);
     wall(x, z, 0, W * 2 + 0.2, deep + 0.2, 0, mid);
-    sign('SMOKEHOUSE', x, y + T + 0.12, z + F + 0.3, 0, 1.75, 0.34);
+    sign('SMOKEHOUSE', x, y + T + 0.18, z + F + 0.34, 0, 2.3, 0.44);
     // the firebox: stone, open at the front, with a pipe into the shed
     const { x: f, z: g, wide, deep: d, tall } = FIRE;
     for (const e of [-1, 1]) k.box(f + e * (wide / 2 - 0.08), -0.3, g, 0.16, tall + 0.3, d, stone); k.box(f, -0.3, g - d / 2 + 0.08, wide, tall + 0.3, 0.16, stone).box(f, -0.3, g, wide, 0.42, d, stone).box(f, tall, g, wide + 0.08, 0.1, d + 0.08, concrete).box(f, tall - 0.14, g + d / 2 - 0.08, wide, 0.14, 0.16, stone);
     for (const e of [-1, 1]) k.box(f + e * (wide / 2 - 0.165), 0.12, g, 0.01, tall - 0.12, d - 0.1, soot);
     k.drum([W, 0.62, g - 0.1], [f - wide / 2 + 0.05, 0.62, g - 0.1], 0.11, 12, black); wall(x, z, 0, wide + 0.1, d + 0.1, f, g);
+    // the store room: boarded, with a shut door and a small window
+    {
+      const R = STORE_ROOM, w = R.x1 - R.x0, d = R.front - R.back, m = (R.x0 + R.x1) / 2, n = (R.front + R.back) / 2;
+      k.box(m, -0.4, n, w + 0.2, 0.52, d + 0.2, stone).box(m, 0.1, n, w, R.tall - 0.1, d, side); for (const e of [R.x0, R.x1]) for (const g of [R.front, R.back]) k.post(e, 0.1, g, 0.15, R.tall - 0.1, gray);
+      k.box(m + 0.7, 0.12, R.front + 0.03, 1, 2.05, 0.06, dark).box(m + 1.08, 1.05, R.front + 0.08, 0.05, 0.16, 0.05, black); for (const e of [0.16, 1.24]) k.box(m + e, 0.1, R.front + 0.04, 0.09, 2.15, 0.08, gray); k.box(m + 0.7, 2.2, R.front + 0.04, 1.2, 0.1, 0.09, gray);
+      k.box(m - 0.75, 1.15, R.front + 0.02, 0.8, 0.75, 0.04, black); for (const h of [1.1, 1.88]) k.box(m - 0.75, h, R.front + 0.05, 0.96, 0.08, 0.08, gray); for (const e of [-1.19, -0.75, -0.31]) k.box(m + e, 1.12, R.front + 0.05, 0.06, 0.8, 0.06, gray);
+      wall(x, z, 0, w + 0.1, d + 0.1, m, n);
+      k.gable(m - 0.1, R.tall, n, w + 0.1, d, 0.95, 0.25, tin, side);
+    }
+    // the roofed yard: a back and an end wall, posts at the front, and a tin roof that lets the heat out
+    {
+      const R = WOOD_YARD, w = R.x1 - R.x0, m = (R.x0 + R.x1) / 2;
+      k.box(m, 0, R.back, w, R.tall - 0.1, 0.06, side).box(R.x1, 0, (R.back - 1.2) / 2, 0.06, R.tall - 0.05, -1.2 - R.back, side); wall(x, z, 0, w, 0.14, m, R.back); wall(x, z, 0, 0.14, -1.2 - R.back, R.x1, (R.back - 1.2) / 2);
+      for (const e of [R.x0 + 0.08, R.x1]) { k.post(e, -0.3, R.front, 0.14, 3.2, gray); wall(x, z, 0, 0.16, 0.16, e, R.front); } k.post(R.x1, -0.3, R.back, 0.14, R.tall + 0.3, gray).box(m, 2.76, R.front, w + 0.1, 0.16, 0.1, gray);
+      k.beam([m + 0.1, R.tall + 0.02, R.back - 0.3], [m + 0.1, 2.96, R.front + 0.35], w + 0.1, 0.05, tin); for (let i = 0; i < 5; i++) k.beam([R.x0 + 0.2 + (i * (w - 0.25)) / 4, R.tall - 0.08, R.back], [R.x0 + 0.2 + (i * (w - 0.25)) / 4, 2.86, R.front], 0.07, 0.12, gray);
+    }
     // the woodpile's rack, and the chopping block
     for (const e of [-1, 1]) k.post(PILE.x + e * PILE.wide / 2, -0.3, PILE.z, 0.09, 1.55, gray); k.box(PILE.x, 0.1, PILE.z, PILE.wide, 0.06, 0.12, gray); wall(x, z, 0, PILE.wide + 0.1, PILE.deep, PILE.x, PILE.z);
     k.drum([BLOCK.x, -0.1, BLOCK.z], [BLOCK.x, BLOCK.tall, BLOCK.z], BLOCK.round, 14, { layer: 'wood', tint: [0.42, 0.33, 0.25] }, BLOCK.round * 0.94, { layer: 'planks', tint: [1.1, 0.95, 0.72] }); solids.push({ x, z, yaw: 0, solid: { box: [BLOCK.x - 0.27, BLOCK.z - 0.27, BLOCK.x + 0.27, BLOCK.z + 0.27] } });

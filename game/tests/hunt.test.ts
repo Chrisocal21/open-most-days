@@ -22,6 +22,8 @@ import { pushOutOf } from '../src/world/farmyard';
 import { SITES } from '../src/world/sites';
 import { SQUARE_0_0 } from '../src/world/square_0_0';
 import { createWorks } from '../src/world/works';
+import { COOLER, RAIL, TABLE } from '../src/farm/cutPlace';
+import { BLOCK, FIRE, MARKET_YARD, RACKS, SHOP, SHOP_YARD, SMOKE, SMOKE_YARD, STAND, TENDS } from '../src/farm/stand';
 
 let place: Place;
 beforeAll(() => {
@@ -29,6 +31,18 @@ beforeAll(() => {
   place = { ...land, wallPush(x, z, r) { for (const b of walls) if (Math.abs(b.x - x) < 45 && Math.abs(b.z - z) < 45) { const o = pushOutOf(b, x, z, r); if (o) return o; } return null; } };
 });
 const AWAY = { x: 700, z: 700 };
+
+describe('the butcher shop and the smokehouse', () => {
+  it('stand apart from the market and each other, on level open ground, with no tree in the way', () => {
+    for (const [a, b] of [[MARKET_YARD, SHOP_YARD], [SHOP_YARD, SMOKE_YARD]]) expect(b.x0 - a.x1).toBeGreaterThan(2); expect(SHOP.x - STAND.x).toBeGreaterThan(60);
+    for (const y of [SHOP_YARD, SMOKE_YARD]) { const up: number[] = []; for (let x = y.x0; x <= y.x1; x += 0.8) for (let z = y.z0; z <= y.z1 - 1; z += 0.8) { up.push(place.heightAt(x, z)); expect(place.trunksNear(x, z, 0.5).length, `tree at ${x}, ${z}`).toBe(0); } expect(Math.max(...up) - Math.min(...up)).toBeLessThan(0.35); }
+  });
+  it('can be walked into from the highway, to everything you use there', () => {
+    const walk = (way: [number, number][], p: { x: number; z: number }) => { for (let i = 1; i < way.length; i++) for (let t = 0; t <= 1; t += 0.02) { const x = p.x + way[i - 1][0] + (way[i][0] - way[i - 1][0]) * t, z = p.z + way[i - 1][1] + (way[i][1] - way[i - 1][1]) * t; expect(place.wallPush(x, z, 0.3), `${x - p.x}, ${z - p.z}`).toBeNull(); } };
+    const door = RAIL.x + 0.6; walk([[door, 6], [door, 0.4], [RAIL.x, RAIL.z + 0.9]], SHOP); walk([[door, 6], [door, 0.4], [TABLE.x, TABLE.z + 1], [COOLER.x, 0.2], [COOLER.x, COOLER.z + 0.9]], SHOP); for (const r of RACKS) walk([[r.x, 6], [r.x, r.z + 1.2]], SHOP);
+    walk([[0, 6], [0, 0]], SMOKE); walk([[FIRE.x + 0.6, 6], [FIRE.x + 0.4, FIRE.z + 1.4]], SMOKE); walk([[BLOCK.x, 6], [BLOCK.x, BLOCK.z + 0.8]], SMOKE); walk([[BLOCK.x - 0.7, 0], [TENDS.x, TENDS.z]], SMOKE);
+  });
+});
 
 describe('hunting', () => {
   it('an arrow through the body counts, over the back does not', () => {
