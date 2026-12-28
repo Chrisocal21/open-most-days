@@ -1,9 +1,10 @@
 /**
  * STAND-INS: the people and the markets that are still to come (Phase 19). Names, lines, prices and strengths are ChatGPT's, from
- * docs/NEW_WORKERS.md and docs/MILLER_MARKETS.md. Change the words or the colours here and the game follows. Owen, Tess, Reed and Mae are real: they stand here until you hire them, then they work (needs.ts and farmhand.ts, hunt.ts and hunter.ts). The rest do not work, sell or hire out yet.
+ * docs/NEW_WORKERS.md and docs/MILLER_MARKETS.md. Change the words or the colours here and the game follows. Owen, Tess, Reed, Mae and Earl are real: they stand here until you hire them, then they work (needs.ts and farmhand.ts, hunt.ts and hunter.ts, fishers.ts and fisher.ts). The rest do not work, sell or hire out yet.
  */
 import { atBunk } from './base';
 import type { Garden } from './garden';
+import { FISHER_IDS, type FisherId } from './fishers';
 import { HUNTER_IDS, type HunterId } from './hunt';
 import { MATE_IDS, type MateId } from './needs';
 
@@ -31,7 +32,7 @@ export const EXTRAS: Extra[] = [
   { id: 'tess', name: 'Tess Adler', work: 'Farmhand', lines: ['Good to see you.', 'I asked the tomatoes nicely. It worked.', 'One thing at a time.', 'The weeds don\'t respect boundaries.'], yours: { fee: 400, good: 'Plants a little faster' }, tint: [1, 0.84, 0.64], ...atBunk(-3.4, 7), yaw: WEST - 0.2 },
   { id: 'reed', name: 'Reed Calder', work: 'Hunter', lines: ['Hey. Quiet morning.', 'A squirrel just audited my entire route.', 'Good day for a walk.', 'My field notes have field notes.'], yours: { fee: 450, good: 'Finds animals a little quicker' }, tint: [0.95, 0.88, 0.76], coat: 0x46566a, ...atBunk(0.2, 6.3), yaw: WEST + 0.1 },
   { id: 'mae', name: 'Mae Brooks', work: 'Hunter', lines: ['How\'s your day going?', 'That rabbit looks like a Gerald.', 'Nice to get out for a bit.', 'Nature has terrible customer service.'], yours: { fee: 500, good: 'Hauls an animal back a little faster' }, tint: [0.72, 0.72, 0.74], coat: 0x5a5f38, ...atBunk(3, 7.1), yaw: WEST - 0.4 },
-  { id: 'fisher-1', name: 'Earl Finch', work: 'Fishing', lines: ['Afternoon.', 'I told the fish I\'d be reasonable.', 'No hurry out here.', 'My retirement plan was more of this.'], yours: { fee: 350, good: 'The fish bite a little more often' }, tint: [0.76, 0.86, 1], ...atBunk(5.8, 6.4), yaw: WEST },
+  { id: 'earl', name: 'Earl Finch', work: 'Fishing', lines: ['Afternoon.', 'I told the fish I\'d be reasonable.', 'No hurry out here.', 'My retirement plan was more of this.'], yours: { fee: 350, good: 'The fish bite a little more often' }, tint: [0.76, 0.86, 1], ...atBunk(5.8, 6.4), yaw: WEST },
   { id: 'fisher-2', name: 'Micah Torres', work: 'Fishing', lines: ['Hey! Good to see you.', 'That pike and I have history now.', 'What a day, huh?', 'I am extremely popular with mosquitoes.'], yours: { fee: 450, good: 'Brings a few more fish each trip' }, tint: [1, 0.72, 0.62], ...atBunk(7.6, 7.2), yaw: WEST + 0.5 },
   { id: 'miller-town', name: 'Leah Miller', work: 'Runs the market', lines: ['Take your time. I\'ll be right here.', 'Mom says your corn is good. That\'s practically a medal.', 'Fresh fish never hangs around long.', 'We\'re out of jerky again. Personally, I blame the jerky.'], tint: [0.8, 0.88, 1], ...atMarket(TOWN, 0, 0.5), yaw: TOWN.yaw, up: SHOP.floor },
   { id: 'miller-farm', name: 'Marlene Miller', work: 'Runs the market', lines: ['Morning! Good to see you out here.', 'Your tomatoes look good. I reluctantly approve.', 'You\'ve got a little something growing, then?', 'Tell Dean the barn door squeaked again. He\'ll know which squeak.'], tint: [1, 0.78, 0.75], ...atMarket(FARM, 0, 0.5), yaw: FARM.yaw, up: SHOP.floor },
@@ -42,10 +43,11 @@ export const EXTRAS: Extra[] = [
 /** The names on the eight apartments of the bunkhouse. The first four are downstairs. Null: no name yet. */
 export const BEDS: (string | null)[] = ['Eli', 'Dale', null, null, null, null, null, null];
 /** Everybody you can hire who is ready to work, and whether they have been. */
-export type HireId = MateId | HunterId;
-export const HIRE_IDS: HireId[] = [...MATE_IDS, ...HUNTER_IDS];
+export type HireId = MateId | HunterId | FisherId;
+export const HIRE_IDS: HireId[] = [...MATE_IDS, ...HUNTER_IDS, ...FISHER_IDS];
 export const isHunter = (id: string): id is HunterId => (HUNTER_IDS as string[]).includes(id);
-export const hireOf = (g: Garden, id: HireId): { hired: boolean } => (isHunter(id) ? g.hunt.more[id] : g.mates[id]);
+export const isFisher = (id: string): id is FisherId => (FISHER_IDS as string[]).includes(id);
+export const hireOf = (g: Garden, id: HireId): { hired: boolean } => (isHunter(id) ? g.hunt.more[id] : isFisher(id) ? g.fishers[id] : g.mates[id]);
 /** Each one you hire takes one more. */
 export const freeBeds = (g: Garden) => BEDS.filter((b) => !b).length - HIRE_IDS.filter((id) => hireOf(g, id).hired).length;
 /** Not hired yet, so still waiting by the bunkhouse. */

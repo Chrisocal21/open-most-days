@@ -22,15 +22,17 @@ import { firstStep } from './firstSteps';
 import { CROP_NAME, away, total } from './garden';
 import type { Gardening, Special } from './gardening';
 import type { Hunter } from './hunter';
+import type { Fisher } from './fisher';
+import { caught, stacked, type FisherId } from './fishers';
 import { BOWLS, COOK, CUTS, COLUMNS, DEEP, FOOD, GRILLS, canLay, ladle, lay, makeSalad, missing, missingStew, nextToGrill, ready, startStew, stewDone, takeOff } from './kitchen';
-import { createKitchenView, loadFoods } from './kitchenView';
+import { createKitchenView, loadFoods, type Foods3D } from './kitchenView';
 import { onYou, sectionAt } from './market';
 import { createMarketMenu } from './marketMenu';
 import { createMarketView } from './marketView';
 import { createMachineView } from './machineView';
 import { createCargoView, type CargoView } from './cargoView';
 import { sellBasket, crops } from './cargo';
-import { loadMeats } from './meatView';
+import { loadMeats, type Meats } from './meatView';
 import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, SHOP, SMOKE, STAND, TENDS, collect } from './stand';
 import { farmApps, type FarmApps } from '../phone/apps';
 import { clockText, dollars, notes } from '../phone/home';
@@ -40,7 +42,7 @@ import { rateName, type Pace } from './time';
 export type Crew = {
   /** What Hal is doing. */ readonly keeper: string; view: CrewView; /** What stands in your car's bed, and the two pickups. */ cargo: CargoView; hand: Farmhand; /** The farmhands you hired. */ mates: Map<MateId, Farmhand>;
   /** The hunter, once he is here, for his app. */
-  hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>; /** Who is waving at whom. */ greetings: Greetings;
+  hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>; /** Those who fish for you. */ fishers: Map<FisherId, Fisher>; /** The fish and the trays, to draw more of them. */ goods: { fish: Foods3D['fish']; meats: Meats }; /** Who is waving at whom. */ greetings: Greetings;
   /** Takes out your phone, and puts away whichever is open: the phone or the market's menu. */
   readonly open: boolean; show(): void; hide(): void;
   /** `foot`: you are there on foot, so people can greet you. */ update(dt: number, camera: PerspectiveCamera, foot?: boolean): void;
@@ -142,7 +144,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
 
   // ---------- the phone ----------
   const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden), pace: ui.pace },
-    farmApps({ keeper: () => hal.doing, gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
+    farmApps({ keeper: () => hal.doing, gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, fishers: () => self.fishers, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
   let refresh = 0, real = Date.now(), said = '', told = '', step = '', drops = 0;
 
   /** You cannot walk through the store worker. */
@@ -160,6 +162,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     const at = (x: number, z: number) => Math.hypot(x - eye.x, z - eye.z) < SIGHT, list: Greeter[] = [], still = (m: string) => m === 'idle' || m === 'brow', strolls = (m: string) => still(m) || m === 'walk' || m === 'run';
     all.forEach((h, i) => { const load = i ? garden.mates[[...mates.keys()][i - 1]].load : garden.hand.load, empty = total(load) === 0; if (!h.riding && at(h.x, h.z)) list.push({ id: i ? [...mates.keys()][i - 1] : 'eli', x: h.x, z: h.z, yaw: h.yaw, idle: empty && still(h.move), free: empty && strolls(h.move) }); });
     for (const [id, h] of [['dale', self.hunter], ...self.hunters] as [string, Hunter | null][]) if (h && !h.riding && at(h.x, h.z)) list.push({ id, x: h.x, z: h.z, yaw: h.yaw, idle: still(h.move), free: strolls(h.move) });
+    for (const [id, f] of self.fishers) if (at(f.x, f.z)) { const empty = !caught(f.work) && !stacked(f.work); list.push({ id, x: f.x, z: f.z, yaw: f.yaw, idle: empty && still(f.move), free: empty && strolls(f.move) }); }
     // these three nod: see gestures.ts
     if (garden.clerk.works) { const busy = hal.walking || hal.working || talks > 0; list.push({ id: 'hal', x: STAND.x + hal.x, z: STAND.z + hal.z, yaw: hal.yaw, idle: !busy, free: false }); }
     if (garden.butcher.works) list.push({ id: 'walt', x: SHOP.x + BUTCHER_POST.x, z: SHOP.z + BUTCHER_POST.z, yaw: 0, idle: !garden.butcher.on, free: false });
@@ -172,7 +175,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const self: Crew = {
     greetings,
     get keeper() { return hal.doing; },
-    view, cargo, hand, mates, hunter: null, hunters: new Map(),
+    view, cargo, hand, mates, hunter: null, hunters: new Map(), fishers: new Map(), goods: { fish: food.fish, meats },
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },

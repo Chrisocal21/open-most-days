@@ -34,19 +34,19 @@ export function takeTrays(s: FishShed): number {
   return n;
 }
 /** The fish you would clean next: the one on the table, then what you carry, then what is on ice. */
-export function nextFish(g: Garden): FishId | null {
+export function nextFish(g: Garden, /** From your own hands too. */ yours = true): FishId | null {
   const s = g.fishShed;
-  return s.on ?? (roomOnIce(s) ? ORDER.find((f) => g.kitchen.fish[f]) : undefined) ?? ORDER.find((f) => s.ice[f]) ?? null;
+  return s.on ?? (yours && roomOnIce(s) ? ORDER.find((f) => g.kitchen.fish[f]) : undefined) ?? ORDER.find((f) => s.ice[f]) ?? null;
 }
-/** Work at the table for `seconds`. Each fish done is a tray on the ice. Returns how many were finished. */
-export function clean(g: Garden, seconds: number): number {
+/** Work at the table for `seconds`, on what you carry and what is on ice; somebody you hired (not `yours`) only takes what is on ice. Each fish done is a tray on the ice. Returns how many were finished. */
+export function clean(g: Garden, seconds: number, yours = true): number {
   const s = g.fishShed;
   let n = 0;
   while (has(g, 'fishing') && seconds > 1e-9) {
     if (!s.on) {
-      const f = nextFish(g);
+      const f = nextFish(g, yours);
       if (!f) break;
-      if (g.kitchen.fish[f] && roomOnIce(s)) g.kitchen.fish[f]--; else s.ice[f]--;
+      if (yours && g.kitchen.fish[f] && roomOnIce(s)) g.kitchen.fish[f]--; else s.ice[f]--;
       s.on = f; s.part = 0;
     }
     const all = CLEANING[s.on], t = Math.min(seconds, all * (1 - s.part));

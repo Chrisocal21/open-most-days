@@ -10,6 +10,7 @@ import { newCar, type Pose } from './car';
 import { BEDS, newCargo, restow, type Cargo } from './cargo';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
 import { EGG_BASKET, FEEDER_HOLDS, NESTS_HOLD, PER_CORN, EVERY, SACK, newCoop, type Coop } from './coop';
+import { FISHER_IDS, FISHES_WELL, FISH_JOBS, newFishers, type FisherId, type FishWork } from './fishers';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
 import { COLLECTS, CRATE_HOLDS, LONG, ROWS, newHydro, type Hydro } from './hydro';
 import { ROUND, newShed, type HuntShed } from './huntShed';
@@ -25,7 +26,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 27, SQUARE = '0,0';
+export const VERSION = 28, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -68,6 +69,8 @@ export type SaveFile = {
   car: Pose;
   /** Since version 27: what stands in the beds of the car and the two pickups. */
   cargo: Cargo;
+  /** Since version 28: those who fish for you. */
+  fishers: Record<FisherId, FishWork>;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -82,7 +85,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
   hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
-  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, cargo: structuredClone(g.cargo), silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
+  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, cargo: structuredClone(g.cargo), fishers: structuredClone(g.fishers), silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -124,6 +127,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 25) f = { ...f, version: 25, hunt: { ...f.hunt, more: newHunt().more } }; // Reed and Mae came in. The field's strips grew too: the beds in them stay as they are
   if (f.version < 26) f = { ...f, version: 26, car: Array.isArray(f.built) && f.built.includes('garage') ? { ...IN_GARAGE } : newCar() }; // the El Cajon came in: in the garage if you have one
   if (f.version < 27) f = { ...f, version: 27, cargo: newCargo() }; // the pickups came in
+  if (f.version < 28) f = { ...f, version: 28, fishers: newFishers() }; // Earl came in
   return f;
 };
 
@@ -163,6 +167,14 @@ export function unpack(file: SaveFile): Garden {
   fs.on = FISH.find((id) => id === w?.on) ?? null; if (fs.on) { fs.part = num(w.part, 0, 1, 0); cold--; }
   for (const id of FISH) cold -= fs.ice[id] = whole(w?.ice?.[id], cold);
   for (const id of FILLET_IDS) { cold -= fs.out[id] = whole(w?.out?.[id], cold); load -= fs.bag[id] = whole(w?.bag?.[id], load); fs.made[id] = whole(w?.made?.[id], 1e9); }
+  for (const id of FISHER_IDS) {
+    const m = g.fishers[id], was = f.fishers?.[id];
+    let left = FISHES_WELL[id].holds, stack = TRAYS;
+    m.hired = was?.hired === true;
+    for (const j of FISH_JOBS) if (typeof was?.jobs?.[j] === 'boolean') m.jobs[j] = was.jobs[j];
+    for (const k of FISH) left -= m.fish[k] = whole(was?.fish?.[k], left);
+    for (const k of FILLET_IDS) stack -= m.trays[k] = whole(was?.trays?.[k], stack);
+  }
   const { hydro } = g, y = f.hydro;
   Object.assign(hydro, { send: y?.send !== false, next: num(y?.next, 0, COLLECTS, COLLECTS), sold: whole(y?.sold, 1e9), earned: whole(y?.earned, 1e9) });
   let space = CRATE_HOLDS;

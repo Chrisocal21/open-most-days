@@ -12,8 +12,8 @@ describe('the crew', () => {
   it('has each person once, with a name of their own', () => {
     expect(new Set(PEOPLE.map((p) => p.id)).size).toBe(PEOPLE.length); expect(new Set(PEOPLE.map((p) => p.name)).size).toBe(PEOPLE.length);
   });
-  it('starts with three who came with the farm, and six to hire', () => {
-    const g = newGarden(); expect(roster(g, doing).filter((p) => !p.hired).map((p) => [p.id, p.fee])).toEqual([['owen', 300], ['tess', 400], ['reed', 450], ['mae', 500], ['butcher', BUTCHERY.fee], ['smoker', SMOKERY.fee]]);
+  it('starts with three who came with the farm, and seven to hire', () => {
+    const g = newGarden(); expect(roster(g, doing).filter((p) => !p.hired).map((p) => [p.id, p.fee])).toEqual([['owen', 300], ['tess', 400], ['reed', 450], ['mae', 500], ['earl', 350], ['butcher', BUTCHERY.fee], ['smoker', SMOKERY.fee]]);
   });
   it('takes the price once, and never twice or when you are short', () => {
     for (const [id, fee] of [['butcher', BUTCHERY.fee], ['smoker', SMOKERY.fee]] as const) {

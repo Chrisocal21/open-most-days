@@ -16,6 +16,7 @@ import { dropHalf, worn } from './farm/hunt';
 import { MARKET_LOTS, MARKET_SITE, MARKET_YARD, SHOP_YARD, SMOKE_YARD } from './farm/stand';
 import { createDriving, type Driving } from './farm/driving';
 import { createHunting, type Hunting } from './farm/hunting';
+import { createFishery } from './farm/fishery';
 import { createFishing } from './farm/fishingView';
 import { createGardening, type Gardening } from './farm/gardening';
 import { hardRefreshed } from './farm/fresh';
@@ -145,6 +146,8 @@ async function main() {
   land.scene.add(fishing.object);
   const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)), // he walks on the market's floor, not under it
     trunksNear: valley.trunksNear, wallPush }, help.view.twin, help.view.another, help.hand.yard.road);
+  const fishery = createFishery(gardening, { ...valley, levelAt: valley.waterLevelAt, wallPush: farm.wallPush, heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)) }, help.view.another, help.goods.fish, help.goods.meats);
+  help.fishers = fishery.all; land.scene.add(fishery.object);
   help.hunter = hunting.hunter; help.hunters = hunting.more;
   land.scene.add(hunting.object);
   const drive: Driving = (driving = createDriving(gardening, ground, help.cargo.car));
@@ -349,7 +352,7 @@ async function main() {
       land.clock.update(dt);
       gardening.update(dt, camera, land.clock.hours, null);
       help.update(dt, camera);
-      hunting.work(dt);
+      hunting.work(dt); fishery.work(dt);
       if (canvas.width) map.render(dt);
       return;
     }
@@ -393,7 +396,7 @@ async function main() {
     land.update(dt);
     gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film || knock.lying || drive.on ? null : { speed: player.speed });
     fishing.update(dt, camera, !fly && !film && !knock.lying && !drive.on);
-    hunting.work(film ? 0 : dt);
+    hunting.work(film ? 0 : dt); fishery.work(film ? 0 : dt); fishery.update(dt, camera, help.greetings);
     hunting.update(dt, camera, !fly && !film && !knock.lying && !drive.on, help.greetings);
     gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'), gardening.garden.hunt.wear.includes('suit'));
     help.update(film ? 0 : dt, camera, !fly && !film && !knock.lying && !drive.on);
@@ -413,7 +416,7 @@ async function main() {
   doing('');
   say.textContent = 'Click to walk';
   intro.ready();
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, hunting, drive, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, fishery, hunting, drive, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

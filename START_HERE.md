@@ -1,17 +1,17 @@
 # Start here
 
-**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). All of that is on GitHub. Built after it: people wave, nod and talk to each other (16.13). If `git status` shows changes, they are not on GitHub yet, and the live site does not have them: ask Chris before committing or pushing.
+**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). All of that is on GitHub. So is people waving, nodding and talking to each other (16.13). Built after it, **not on GitHub yet**: Earl Finch, who fishes for you (8.3). If `git status` shows changes, they are not on GitHub yet, and the live site does not have them: ask Chris before committing or pushing.
 
 **Next:** Chris's gate, Dec 28: farming, fishing, hunting and cooking come first, and nothing big until he says all four are finished ([docs/ENGINEERING_ROADMAP.md](docs/ENGINEERING_ROADMAP.md)). Where they stand:
 
 | | Working | Missing |
 |---|---|---|
 | Farming | By hand and by the crew, from seed to sale | Chris's look |
-| Fishing | Catch, keep on ice, clean, grill, smoke and sell, all by hand | **Nobody fishes for you.** |
+| Fishing | By hand and by Earl: catch, ice, clean, sell. Hal grills it and Gus smokes it | Chris's look |
 | Hunting | By hand and by the hunters, with trucks | One-click unloading of your own car at the butcher shop (9.17): today you carry each animal in. Chris's look |
 | Cooking | By hand and by Hal | Chris's look |
 
-Suggested next: hire Earl Finch, who already stands by the bunkhouse, to fish (8.3). The five questions in [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md) and 19.19 come after that.
+Suggested next: Chris plays all four and says which are finished. Then one-click unloading at the butcher shop (9.17). The five questions in [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md) and 19.19 come after that.
 
 This was a safe place to stop: nothing is half done. All checks pass.
 
@@ -50,7 +50,7 @@ Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using th
 - The first steps for a new player (15.8) are built. Pushed.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then open Property on the phone (J) to buy them. The small wooden signs at Home mark the spots.
 - **The El Cajon (9.15) is built, waiting for a look.** It stands beside the drive at Home. Click the driver's door, drive with W A S D, Space to brake, E to get out. A script drove it from Home to the market road and back with real keys. The F9 film has not been run with it: Chris's own Chrome was using the graphics chip. At one spot, showing and hiding it made no difference that could be measured.
-- Checks on the last build: types clean, 644 tests pass, the site builds. The save is version 26 and old saves load.
+- Checks on the last build: types clean, 667 tests pass, the site builds. The save is version 28 and old saves load.
 - A field full of grown plants is slower than before: 53 fps at its edge against 60, and 41 in the middle of it against 48, on low, before the last trim. The F9 film has not been run since: it uses an empty field, and another program was using the graphics chip.
 - **Still to measure: what the sun in the leaves (15.9) costs.** It should be close to nothing, because it is worked out per corner of a leaf. It could not be timed: a Chrome window of Chris's had been using 98% of the graphics chip. Close other Chrome windows first, then time a full field on low, and run the F9 film. It was not run before the push of Dec 27: Chris asked to push without it.
 - Loading takes about half as long: 54 and 42 seconds, against 99 and 84 before, on the laptop on low, two loads each of the built site, one after the other.
