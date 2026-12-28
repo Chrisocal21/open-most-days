@@ -30,7 +30,7 @@
 | Field & Fence Supply sign | **Visual approved by Chris.** Dark green hand-painted lettering, weathered cream wood and red trim | **Weathered Field & Fence Supply Sign.png**, ChatGPT ImageGen, Dec 27; original 2D reference | Approved sign art only; verify final texture size, use existing game sign geometry. No Meshy. |
 | Still Runs Auto sign | **Visual approved by Chris.** Faded navy lettering, weathered cream wood and barn-red border | **Weathered Still Runs Auto dealership sign.png**, ChatGPT ImageGen, Dec 27; original 2D reference | Approved sign art only; verify final texture size, use existing game sign geometry. No Meshy. |
 
-**Current approved mockup queue:** female worker + brown trout + largemouth bass + channel catfish. All four are **approved for appearance only, parked for Meshy**, no new GLBs, no animation requests, no license claims or imports. Chris will select what gets made and when. Images stay in Chris's art library / incoming asset workflow, not in the public repository.
+**Current approved mockup queue:** female worker (Tess/Mae) is the priority complex asset requested by Chris; the reference upload remains blocked and no paid generation has been submitted. Brown trout, largemouth bass and channel catfish are visually approved and explicitly low priority/parked. No animation requests, no license claims or imports. Chris selects official paid generation/scope. Additional NPCs may use original temporary placeholder GLBs or existing bodies; do not spend Meshy on cosmetic variety. Prioritize product/byproduct dependencies per [PRODUCT_BLOCKERS.md](PRODUCT_BLOCKERS.md). Images stay in Chris's art library / incoming asset workflow, not in the public repository.
 
 ## 2. Meshy assets already created and/or reused
 
@@ -161,3 +161,5 @@ For the next asset: check this registry, `PARTS_LIST.md`, credits and existing p
 **Log — Dec 27 (visual approvals):** Chris approved the three fish references and instructed that approved mockups remain in the approval list without Meshy generation unless he specifically chooses them. Female worker reference is similarly parked. No generation, rigging, downloads, or game code changed; no Meshy credits used.
 
 **Log — Dec 27 (store signs):** Chris approved Field & Fence Supply and Still Runs Auto sign mockups; explicitly no Meshy. Two original 2D sign references saved in the art library; not imported or tested.
+
+**Log — Dec 27 (dependency triage):** Chris prioritized Tess/Mae, temporary NPC placeholders and functional product/byproduct chains, not fish variety. See PRODUCT_BLOCKERS for reuse-first proposed assets. No models or code generated and no new credits used.
