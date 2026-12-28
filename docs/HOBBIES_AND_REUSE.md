@@ -223,3 +223,60 @@ Source files and assets were inspected in local checkouts: Salvage Road `18193a4
 - Keep everything local to the fictional game world: no real APIs, accounts, locations, private data or imported copyrighted broadcasts, recordings, logos or questions. Use original or individually verified licensed content; preserve required notices.
 - One game clock, inventory, economy, map and save. No copied app running a parallel simulation. Suspend movement/gameplay controls during seated screens/mini-games and restore them reliably on exit.
 - These are reuse candidates, not new GLBs, not Meshy orders, and not live features. Track new props through ASSET_TRACKER before creating anything. No code changed or tested during this audit; current priorities and approvals remain unchanged.
+
+## Open Most Days — why the name works (Dec 28, 2026)
+
+**Chris approved the direction:** this is a relaxed first-person rural-life sandbox, not a farming simulator. The farm and businesses support a life, not the other way around. The player can spend a whole day bowling, restoring a car, exploring, fishing, or sitting on a porch while hired staff handle work. Chris also approved the outside-the-box reuse direction and asked for a bar with pool/darts, arcade, mini golf, bowling and similar recreational activities. This is design/planning approval; it does not authorize implementation, a new build order, or paid assets.
+
+### Staffing is the meaning behind the title
+
+- A player-operated shop can open when the player chooses to work it, or when an assigned employee is present and working. If nobody is covering the counter, the shop is closed; reflect actual coverage on its open/closed sign, map and phone status.
+- A farmhand completes only the farm tasks they are assigned and equipped to do. Unstaffed manual tasks wait for the player; normal passive world systems continue under existing rules. Paid sales and production must reflect actual available stock and work, never phantom inventory.
+- Other NPC-owned places follow their own staffing/schedules, independently of the player's farm. Staff roles, wages and precise shift rules need Chris review; use existing employee and inventory records instead of inventing a second economy.
+- The player is free to close for the day, choose a shorter workday, or delegate. No attendance penalty, mandatory recreation, login streak or artificial urgency. Preserve save state and existing crop/product behavior.
+- Where customer sales are simulated, use the same stock reservations and exact-once payouts as manual sales. Make staff coverage, actual work and business availability legible in the existing phone/dashboard.
+- **Design test:** can Chris take the entire day off and enjoy town while a staffed farm/market operates? With no coverage, does the player's market close cleanly and reopen when somebody returns? Neither case should secretly duplicate items or require the player to grind.
+
+### Proposed recreation district — names, layouts and exact venue scope await Chris's approval
+
+These venues are original concepts in the worn, realistic Midwest look. Start with small rooms/low-cost procedural props and existing NPCs, not full independent game engines. They can use existing buildings or share a location before investing in standalone buildings.
+
+| Venue / working name (proposed only) | First playable activity | Later optional activities |
+|---|---|---|
+| **The Last Stop** — neighborhood tavern & grill | One playable pool table (practice, then simple NPC opponent); social NPCs, seating | Darts, shuffleboard, jukebox with original or licensed audio, trivia, food orders |
+| **Quarter Past** — small-town arcade | One working cabinet with an audited first-party Artcade game; free practice | Additional original arcade/puzzle games, local high scores, pinball, skee-ball |
+| **Back Nine** — roadside mini golf | Three short original holes, shared ball/aim/putting interaction | Expand to nine when fun; NPC games, playful farm-themed obstacles |
+| **Almost Spare** — old-school bowling alley | One playable lane, simple aim/power and ordinary ten-pin scoring | A few lanes, bowling with NPCs, friendly league nights and snack bar |
+| **County fair / community hall** | Open gathering space, picnic seating and portable games | Cornhole, horseshoes, trivia night, produce displays, photo exhibits, car meets, fishing derby |
+| **County park / quiet recreation** | Benches, walking trail and lookout | Disc golf, birdwatching, camping and picnic games; connect existing hobby roadmap instead of duplicating it |
+
+Additional low-cost candidates: chess/checkers, cards, dominoes, tabletop foosball, ring toss, badminton and an optional driving range. These are proposed, not approved individual build tasks or asset orders.
+
+### Reusable systems (verify before porting)
+
+| Shared system | Reuse route / first proof |
+|---|---|
+| Interact, sit, look, enter/exit screen | Back in the Day seat/TV/remote systems; adapt into OMD first-person interactions and restore movement on exit |
+| Arcade cabinet UI and games | Artcade registry plus audited first-party games, e.g. Solitaire/Mahjong. No guest game or third-party assets without license verification. |
+| Round/session/score state | Ruckus Live design and round flow; inspect actual code before moving it. Simple local play first; optional friendly NPC opponents later. |
+| Rolling ball, collision and aim | Inspect OMD's existing collision and physics abstractions first; independent small recreation tests for pool, mini golf, bowling, skee-ball. No verified ready-made billiards, bowling, or golf implementation in the inspected Artcade registry. Don't assume vehicle physics solves ball physics. |
+| Throw/aim/power | Small original skill mechanic for darts, cornhole and horseshoes; avoid requirements for complex equipment or full-body player animation. |
+| Schedules and gatherings | Existing OMD NPC schedules, map/phone and social calendar/Gazette proposal; venue presence, conversation, and coverage independent of the player's routine. |
+| Business supply | Optional tavern/alley grill/snack counter buys real crops, dairy, eggs, meat or prepared goods through the existing distribution/buyer ledger. Recreational venues need not be player-owned. A later ownership/staffing expansion requires separate approval. |
+
+### Build order proposal (after current tracker priorities; choose one with Chris)
+
+1. Shared seating and an existing bar/diner/community room: make somewhere to relax.
+2. **Pool + darts** in one small venue, shared aim input and score session. No forced quests or wagering.
+3. **Arcade:** one first-party working cabinet. Reuse original game code, no separate account, no real-money play.
+4. **Mini golf:** three-hole prototype sharing simple ball behavior.
+5. **Bowling:** one lane, pins, resets and scoring; optimize before adding lanes.
+6. Add casual NPC opponents and gatherings; expand only based on playtest. If a future food counter becomes an actual buyer, connect it to the existing distribution system and verify item conservation.
+
+### Acceptance and asset rules
+
+- Play free or optionally use small fictional in-game fees only after balance approval. No real-money revenue, gambling, premium currencies or progression gates for recreation.
+- Player can enter, play, pause/leave and resume normal world controls. Games have clean resets, readable scores, local save where appropriate and no world-state corruption.
+- Reuse existing procedural assets and source/license-verified free items before creating new art. Keep interactive balls, cues, pins, cabinets, removable props and doors separately addressable. Do not submit anything to Meshy until Chris approves the specific visual, scope and cost.
+- NPCs can have relatable original one-liners, friendly rivalries and harmless quirks. Examples for review: "That table leans. That's my official statement." / "I used to bowl a 200. Don't ask which year." Keep comedy light, no borrowed game characters or lines.
+- Venue names, mockups, ownership rules, physical dimensions, scores/physics balance, exact fees and new store inventories are pending review. No new code, GLB or paid generation in this handoff.
