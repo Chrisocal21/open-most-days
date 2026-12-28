@@ -1,6 +1,7 @@
 /** The farmhand, the tractor, the kitchen, the market, the store worker, the market's menu and the phone, joined to the garden and the page. */
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
+import type { Bare } from '../land';
 import type { Buildings } from '../world/buildings';
 import { pushOutOf } from '../world/farmyard';
 import { createCrewView, type CrewView } from './crewView';
@@ -45,6 +46,7 @@ export type Crew = {
   hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>; /** Those who fish for you. */ fishers: Map<FisherId, Fisher>; /** The fish and the trays, to draw more of them. */ goods: { fish: Foods3D['fish']; meats: Meats }; /** Who is waving at whom. */ greetings: Greetings;
   /** Takes out your phone, and puts away whichever is open: the phone or the market's menu. */
   readonly open: boolean; show(): void; hide(): void;
+  /** The blueprint in your hands: turn it, or put it away. False if you hold none. */ turnPlan(): boolean; dropPlan(): boolean;
   /** `foot`: you are there on foot, so people can greet you. */ update(dt: number, camera: PerspectiveCamera, foot?: boolean): void;
   /** If you are in the tractor or the store worker, the nearest place outside. */
   push(x: number, z: number, r: number): { x: number; z: number } | null;
@@ -54,11 +56,11 @@ export type Crew = {
 const LOT = 24;
 /** People this near you greet each other (m). Farther off nobody would see it. */
 const SIGHT = 90;
-export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model'> }): Promise<Crew> {
+export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; wear: (place: Bare, on: boolean) => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'> }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z)), hal = new Keeper(garden, () => gardening.changed()), [butchery, smokehouse, machines, cargo] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), createCargoView(valley.heightAt, gardening.view.fruit, gardening.view.loose, meats)]);
-  const greetings = new Greetings(), base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose });
+  const greetings = new Greetings(), base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose }, ui.wear);
   const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin, greetings);
   view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, kitchen.object, market.object, clerk.object, machines.object, cargo.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
@@ -144,7 +146,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
 
   // ---------- the phone ----------
   const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden), pace: ui.pace },
-    farmApps({ keeper: () => hal.doing, gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, fishers: () => self.fishers, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
+    farmApps({ keeper: () => hal.doing, gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, fishers: () => self.fishers, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap, place: (id) => { phone.hide(); base.place(id); } }), ui.closed);
   let refresh = 0, real = Date.now(), said = '', told = '', step = '', drops = 0;
 
   /** You cannot walk through the store worker. */
@@ -177,7 +179,8 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     get keeper() { return hal.doing; },
     view, cargo, hand, mates, hunter: null, hunters: new Map(), fishers: new Map(), goods: { fish: food.fish, meats },
     get open() { return phone.open || shop.open; },
-    show() { phone.show(); },
+    turnPlan: () => base.turn(), dropPlan: () => base.cancel(),
+    show() { base.cancel(); phone.show(); },
     hide() { phone.hide(); shop.hide(); },
     push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r) ?? mockups.push(x, z, r) ?? solid(x, z, r),
     update(dt, camera, foot = false) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILDS, BUILD_IDS, CLEAN, CLEARED, FISH_SHED, ICE, atFishShed, raise } from '../src/farm/base';
+import { BUILDS, BUILD_IDS, CLEAN, FISH_SHED, ICE, atFishShed, raise } from '../src/farm/base';
 import { HOME, walkTo } from '../src/farm/farmhand';
 import { STRIPS } from '../src/farm/field';
 import { CLEANING, ICE_HOLDS, TRAYS, bagged, clean, layOnIce, nextFish, onIce, roomOnIce, takeFish, takeTrays, trays } from '../src/farm/fishShed';
@@ -59,6 +59,5 @@ describe('the fishing shed', () => {
     for (const l of [...bringLegs(), ...haulLegs(), ...truckLegs(), ...towLegs(), ...cutLegs(STRIPS)]) for (const p of l.path) expect(hits(p, 2)).toBe(false);
     for (const r of ROADS) for (const [i, b] of r.points.slice(1).entries()) { const a = r.points[i]; if (Math.max(a.x, b.x) < -260 || Math.min(a.x, b.x) > -60) continue; for (let t = 0; t <= 1; t += 0.002) expect(hits({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, r.half + 1)).toBe(false); }
     const ends = [HOME, atShed(0, 10.1), { x: STAND.x - 2.4, z: STAND.z + 1.1 }]; for (const a of ends) for (const b of ends) { const way = [a, ...walkTo(a, b)]; for (let i = 1; i < way.length; i++) for (let t = 0; t <= 1; t += 0.005) expect(hits({ x: way[i - 1].x + (way[i].x - way[i - 1].x) * t, z: way[i - 1].z + (way[i].z - way[i - 1].z) * t }, 0.35)).toBe(false); }
-    expect(CLEARED.some((c) => BUILDS.fishing.corners.every((p) => p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1))).toBe(true);
   });
 });

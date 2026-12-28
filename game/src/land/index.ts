@@ -108,6 +108,8 @@ export type Landscape = {
   plantLight: PlantLight;
   /** Advance time, wind and water and fit the plants to the camera. Call once a frame, after moving the camera. */
   update(dt: number): void;
+  /** Wear the grass off this ground now, or let it come back. Nothing is saved: say it again on each visit. */
+  wear(place: Bare, on: boolean): void;
   /** Draw the frame. */
   render(): void;
   /** Match the canvas's size on the page. Call when it changes. */
@@ -292,8 +294,16 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
     }
   };
 
+  const wear = (p: Bare, on: boolean) => {
+    const { mapGrid: m } = tex, cell = data.size / (m - 1), node = (n: number) => (n + data.size / 2) / cell, px = (tex.biomeB.image as unknown as { data: Uint8Array }).data;
+    for (let j = Math.round(node(p.z0)); j <= Math.round(node(p.z1)); j++) for (let i = Math.round(node(p.x0)); i <= Math.round(node(p.x1)); i++) {
+      if (!p.inside || p.inside(i * cell - data.size / 2, j * cell - data.size / 2)) px[(j * m + i) * 4 + 3] = on ? 0 : data.cover[j * m + i];
+    }
+    tex.biomeB.needsUpdate = true;
+  };
+
   return {
-    renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, plantLight: plants.light, update, resize,
+    wear, renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, plantLight: plants.light, update, resize,
     render() {
       placeShown(scene);
       scene.matrixWorldAutoUpdate = false; // done: three need not do it again for every pass

@@ -1,6 +1,7 @@
 /** Draws what is in the fishing shed: the fish on the table and the knife, and the ice chest with whole fish on one side and trays of fillets on the other. No rules in here. The shed itself is drawn in baseView.ts. */
 import { BoxGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3, type BufferGeometry, type Camera, type Material } from 'three/webgpu';
 import { CLEAN, FISH_SHED, ICE, has } from './base';
+import { poseOf } from './blueprint';
 import type { Garden } from './garden';
 import { FILLETS, FISH, type FishId } from './kitchen';
 import type { Foods3D } from './kitchenView';
@@ -15,7 +16,8 @@ export type FishShedView = { object: Group; /** The knife comes down. */ chop():
 
 export function createFishShedView(heightAt: (x: number, z: number) => number, { fish }: Foods3D, meats: Meats): FishShedView {
   const object = new Group(), some = (i: number) => Math.abs(Math.sin(i * 91.7 + 1.3) * 43758.5) % 1, m4 = new Matrix4(), q = new Quaternion(), up = v(0, 1, 0);
-  object.name = 'fishing shed'; object.position.set(FISH_SHED.x, heightAt(FISH_SHED.x, FISH_SHED.z) + FISH_SHED.floor, FISH_SHED.z); object.rotation.y = FISH_SHED.yaw;
+  object.name = 'fishing shed';
+  const stand = (g: Garden) => { const { x, z, yaw } = poseOf(g, 'fishing'); if (object.position.x !== x || object.position.z !== z || object.rotation.y !== yaw) { object.position.set(x, heightAt(x, z) + FISH_SHED.floor, z); object.rotation.y = yaw; } };
   const mesh = (g: BufferGeometry, m: Material, x: number, y: number, z: number, into: Group = object) => { const o = new Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; into.add(o); return o; };
   const many = (g: BufferGeometry, m: Material, n: number, at: (i: number) => [Vector3, number, number]) => { const o = new InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { const [p, turn, s] = at(i); o.setMatrixAt(i, m4.compose(p, q.setFromAxisAngle(up, turn), v(s, s, s))); } o.computeBoundingSphere(); o.castShadow = o.receiveShadow = true; object.add(o); return o; };
 
@@ -43,7 +45,8 @@ export function createFishShedView(heightAt: (x: number, z: number) => number, {
     ready(on) { warm = on; object.traverse((o) => { if (on) o.visible = true; o.frustumCulled = !on; }); for (const o of [...iced, ...trays]) o.count = on ? 1 : 0; for (const o of trays) o.frustumCulled = false; },
     update(dt, g, camera) {
       if (warm) return;
-      object.visible = has(g, 'fishing') && Math.hypot(camera.position.x - FISH_SHED.x, camera.position.z - FISH_SHED.z) < SEEN;
+      stand(g);
+      object.visible = has(g, 'fishing') && Math.hypot(camera.position.x - object.position.x, camera.position.z - object.position.z) < SEEN;
       if (!object.visible) return;
       const s = g.fishShed;
       hit = Math.min(1, hit + dt * 5);

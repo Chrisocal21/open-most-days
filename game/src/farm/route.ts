@@ -41,6 +41,8 @@ export function createRoutes(open: (x: number, z: number) => boolean, area: Area
   let asked = 0;
   /** Look over the next `n` squares, so the first walk does not stop the game to do them all. True once every one is known. */
   const prepare = (n: number) => { for (; n > 0 && asked < W * H; n--) free(asked++); return asked >= W * H; };
-  return { route, inside, prepare };
+  /** Something was built or taken away: look at all of it again. */
+  const forget = () => { known.fill(0); asked = 0; };
+  return { route, inside, prepare, forget };
 }
 export type Routes = ReturnType<typeof createRoutes>;

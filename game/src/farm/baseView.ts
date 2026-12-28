@@ -3,14 +3,18 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUNK, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atBunk, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { AWNING, BENCH, BUNK, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atBunk, atCoop, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { placeable, poseOf } from './blueprint';
+import type { Pose } from './car';
 import { BEDS } from './cast';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
 import { BERRY, CARROT, HEAD as LETTUCE, ONION, SPUD, tomatoSkin } from './held';
 import { HOPPER, PITS, SHED, atShed, yard } from './machines';
 import { COOLER, RAIL, TABLE } from './cutPlace';
+import { apron } from './placing';
 import { KEPT, held } from './storage';
+import { toWorld } from '../world/farmyard';
 
 const gray: Look = { layer: 'wood', tint: [0.86, 0.84, 0.8] }, frame: Look = { layer: 'wood', tint: [0.68, 0.62, 0.54] }, tin: Look = { layer: 'tin' }, red: Look = { layer: 'red' }, plank: Look = { layer: 'planks' }, ribbon: Look = { layer: 'plain', tint: [0.85, 0.24, 0.06], rough: 0.8 }, concrete: Look = { layer: 'concrete' }, gravel: Look = { layer: 'concrete', tint: [0.96, 0.93, 0.88], rough: 1 };
 type Height = (x: number, z: number) => number;
@@ -228,8 +232,8 @@ function hunting(k: Kit, heightAt: Height): Sign[] {
 }
 const slate: Look = { layer: 'siding', tint: [0.42, 0.55, 0.64] }, roofing: Look = { layer: 'shingle', tint: [0.7, 0.68, 0.66] }, white: Look = { layer: 'plain', tint: [0.72, 0.72, 0.69], rough: 0.5 }, cork: Look = { layer: 'plain', tint: [0.62, 0.42, 0.24], rough: 0.9 }, rope: Look = { layer: 'plain', tint: [0.42, 0.34, 0.22], rough: 1 };
 /** The fishing shed: blue boards and white trim, open at the front, with a cleaning table and its sink, a white ice chest, rods along the back wall, and floats and a net outside. What lies on the table and in the ice is drawn by fishShedView.ts. */
-function fishing(k: Kit, heightAt: Height): Sign[] {
-  const { x, z, yaw, half: W, back: B, front: F, floor: L, lane, eaves, rise } = FISH_SHED, y = heightAt(x, z), mid = (B + F) / 2, deep = F - B, ground = (px: number, pz: number) => { const p = atFishShed(px, pz); return heightAt(p.x, p.z) - y; };
+function fishing(k: Kit, heightAt: Height, { x, z, yaw }: Pose = FISH_SHED): Sign[] {
+  const { half: W, back: B, front: F, floor: L, eaves, rise } = FISH_SHED, lane = apron({ x, z, yaw }), y = heightAt(x, z), mid = (B + F) / 2, deep = F - B, ground = (px: number, pz: number) => { const p = toWorld({ x, z, yaw }, px, pz); return heightAt(p.x, p.z) - y; };
   k.at(x, y, z, yaw);
   // gravel out to the drive, and a floor of boards
   const G = W + 0.5, lie = (px: number, pz: number): [number, number, number] => [px, ground(px, pz) + 0.03, pz], stones: Look = { layer: 'concrete', tint: [1, 0.96, 0.9], rough: 1 };
@@ -277,7 +281,7 @@ function fishing(k: Kit, heightAt: Height): Sign[] {
   const fy = eaves + 0.92, fz = F + 0.03, body = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return [Math.cos(a) * 0.5 - 0.08, fy + Math.sin(a) * (0.17 - 0.05 * Math.cos(a)), 0] as [number, number, number]; }), tail: [number, number, number][] = [[0.34, fy, 0], [0.66, fy - 0.17, 0], [0.58, fy, 0], [0.66, fy + 0.17, 0]], fin: [number, number, number][] = [[-0.2, fy + 0.15, 0], [0.16, fy + 0.13, 0], [0.12, fy + 0.25, 0], [-0.08, fy + 0.27, 0]];
   for (const part of [body, [tail[0], tail[1], tail[2]], [tail[0], tail[2], tail[3]], fin]) k.face(part.map(([px, py]) => [px, py, fz + 0.03]), trim);
   k.box(-0.4, fy + 0.02, fz + 0.035, 0.035, 0.035, 0.01, dark).beam([-0.26, fy - 0.1, fz + 0.035], [-0.26, fy + 0.11, fz + 0.035], 0.008, 0.012, dark, [0, 0, 1]);
-  const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atFishShed(px, pz), y: y + py, yaw, w, h: hi, style });
+  const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...toWorld({ x, z, yaw }, px, pz), y: y + py, yaw, w, h: hi, style });
   return [board('FISHING SHED', 0, eaves + 0.36, F + 0.05, 2.9, 0.46, 'board'), board('ON ICE', c.x, L + 1.95, B + 0.1, 1, 0.24, 'paint')];
 }
 /** The hydroponic house: a white frame on a low wall, three channels on stands, a tank and its pipes, and a table where the crates are packed. The glass, the water, the lamps and what grows are drawn by hydroView.ts. */
@@ -472,11 +476,20 @@ export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings
   for (const [i, s] of (BUILDS.silos.round ?? []).entries()) all.find((b) => b.id === 'silos')!.up.add(model('silo', s.x, s.z, BUILDS.silos.yaw + i * 1.3));
   const store = all.find((b) => b.id === 'storage')!.up, shed = model('machine-shed', SHED.x, SHED.z, SHED.yaw), one = new Kit(), goods = createGoods(heightAt, (crate(one, 0, 0, 0), mesh(one, 'crate')), produce);
   shed.position.y = Math.min(...BUILDS.storage.corners.map((c) => heightAt(c.x, c.z))); store.add(shed, goods.group);
+  // the one you place yourself is made again wherever it stands
+  const shack = all.find((b) => b.id === 'fishing')!; let where = '';
+  const settle = (g: Garden) => {
+    const p = poseOf(g, 'fishing'), key = `${p.x} ${p.z} ${p.yaw}`;
+    if (key === where) return;
+    where = key; object.remove(shack.up);
+    shack.up.traverse((o) => { (o as Mesh).geometry?.dispose(); });
+    shack.up = make('fishing', (k) => fishing(k, heightAt, p), 'built');
+  };
   let warming = false;
   object.name = 'home base';
   return {
     object,
-    update(g) { if (!warming) for (const b of all) { b.up.visible = has(g, b.id); b.plot.visible = !b.up.visible; } if (!warming) goods.update(g); },
+    update(g) { if (!warming && has(g, 'fishing')) settle(g); if (!warming) for (const b of all) { b.up.visible = has(g, b.id); b.plot.visible = !b.up.visible && !placeable(b.id); } if (!warming) goods.update(g); },
     ready(on) { warming = on; goods.warm(on); object.traverse((o) => { if (on) o.visible = true; o.frustumCulled = !on; }); },
   };
 }

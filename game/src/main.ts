@@ -140,7 +140,7 @@ async function main() {
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
   const time = new Pace((rate) => { land.clock.speed = DEFAULT_SPEED * rate; });
-  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, steps: $('steps'), time: $('time'), pace: time, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }), farm }));
+  const help = (crew = await createCrew(gardening, valley, () => land.clock.hour, { phone: $<HTMLDialogElement>('phone'), market: $<HTMLDialogElement>('market'), purse: $('purse').querySelector('b')!, steps: $('steps'), time: $('time'), pace: time, closed: () => { if (!map.open) backToFarm(); }, openMap: () => openMap(), sky: () => ({ hours: land.clock.hours, wind: land.wind }), farm, wear: land.wear }));
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
@@ -287,7 +287,8 @@ async function main() {
     if (e.code === 'BracketLeft') time.step(-1);
     if (e.code === 'BracketRight') time.step(1);
     if (e.code === 'KeyQ' && !fly) gardening.turn(1);
-    if (e.code === 'KeyR' && !fly) drive.toggle();
+    if (e.code === 'KeyR' && !fly && !help.turnPlan()) drive.toggle();
+    if (e.code === 'KeyX') help.dropPlan();
     if (e.code === 'KeyT') land.setHour((land.clock.hour + 3) % 24);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -299,7 +300,7 @@ async function main() {
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
     gardening.press(false);
-    if (!playing()) void gardening.save();
+    if (!playing()) { help.dropPlan(); void gardening.save(); }
     event(playing() ? 'playing' : 'paused');
     if (playing()) $('still').classList.add('gone'); // the title picture fades into the real view
     cover.classList.toggle('gone', playing() || help.open);

@@ -37,10 +37,10 @@ export const TO_MARKET: Pt[] = [{ x: -220, z: -60 }, { x: -220.5, z: -29 }, { x:
 /** Every turn, and which one comes before it on the way from the garden. */
 const TURNS = [...WAY, ...TO_MARKET], BEFORE = [-1, 0, 1, 2, 1, 4, 5];
 /** Behind the pickup where it is parked, to set a basket in it, and where you climb in. */
-const TAILGATE = behind(PICKUP), CAB: Pt = { x: PICKUP.x + 1.6, z: PICKUP.z + 0.3 };
-const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
+export const TAILGATE = behind(PICKUP), CAB: Pt = { x: PICKUP.x + 1.6, z: PICKUP.z + 0.3 };
+export const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
 /** At the farm storage: where he stands at the bin and at the bench, and the ways in, past the front of the barn or up the drive. */
-const BIN_AT = atShed(VEG_BIN.x, 10.1), BENCH_AT = atShed(BENCH.x, 10.15), BY_BARN: Pt = { x: -199, z: -124 }, UP_DRIVE: Pt[] = [WAY[2], { x: -180.5, z: -108 }];
+export const BIN_AT = atShed(VEG_BIN.x, 10.1), BENCH_AT = atShed(BENCH.x, 10.15), BY_BARN: Pt = { x: -199, z: -124 }, UP_DRIVE: Pt[] = [WAY[2], { x: -180.5, z: -108 }];
 /** At the coop: in front of the gate and just inside it, the way round to it past the corner of the fence, and where he stands between the feeder and the nests. */
 export const GATE_AT = atCoop(0.1, YARD.front + 2), GATE_IN = atCoop(0.1, YARD.front - 1), ROUND_PEN: Pt = { x: -213, z: -98.5 }, HENS_AT = atCoop(-1, FEEDER.z - 0.2), NESTS_AT = atCoop(NESTS.x, NESTS.out + 0.8);
 const penned = (p: Pt) => far(p, atCoop(0, (YARD.back + YARD.front) / 2)) < 4;

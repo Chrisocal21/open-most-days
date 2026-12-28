@@ -363,8 +363,13 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [~] 18.9 Pick which field each farmhand works. [claude] You pick which of the eight strips each one works
 - [~] 18.10 The whole home field worked, by you and by the farmhands. Asked for by Chris, Dec 27. [claude] Built: the eight strips are longer and five rows wide (1,994 beds, 1,019 before). "Dig beds" covers the corner by the barn (100 beds, 12 before). You can dig, plant and pick on every square yourself. The machines still need bare ground at the ends to turn. An older farm keeps its beds, and the farmhand plows the rest. Dec 28: the corner that was left out is field now, and bare strips are seeded before the harvest is driven off. The garden you work by hand is a second plot, south of the farm lane. An older save's corner moves there with everything in it.
 - [ ] 18.11 Make your own fields somewhere else. Asked for by Chris, Dec 27, for later.
-- [ ] 18.12 Lay Home out again so it reads as one planned farm: buildings in groups that make sense, vehicles parked in proper places, less empty grass, more than one field. Animals keep a place. Asked for by Chris, Dec 28. Claude shows a plan first. Old saves must keep everything.
-- [ ] 18.13 Property lines, so that later you can buy more land and build on it. Asked for by Chris, Dec 28. After 18.12.
+- [~] 18.12 [claude] Step 1 of 4 built: you place the fishing shed yourself and it builds itself in 5 game hours. Lay Home out again so it reads as one planned farm: buildings in groups that make sense, vehicles parked in proper places, less empty grass, more than one field. Animals keep a place. Asked for by Chris, Dec 28. Changed by Chris, Dec 28: the player places the buildings from blueprints, and they build themselves over time. The plan is in HOME_BASE.md. Old saves must keep everything.
+- [ ] 18.13 Property lines and buying land: corner markers, for sale signs, lines on the map, and building on land you own. Asked for by Chris, Dec 28. Next, before the rest of 18.12. Plan in HOME_BASE.md, waiting for his yes. Covers 5.1.
+- [ ] 18.18 Dropped by Chris, Dec 28: a branch of the river at Home. He would rather buy land on the river (18.13).
+- [ ] 18.14 A second bunkhouse, and a rec house with a BBQ patio between the two: fridge, games, and a poker and blackjack table played for chips. Asked for by Chris, Dec 28, for later. Places are in HOME_BASE.md.
+- [ ] 18.15 An all-in-one livestock barn with paddocks for cows, horses, sheep and pigs. Asked for by Chris, Dec 28, for later.
+- [ ] 18.16 Cold store, water tower and fuel tank, and the red barn as the hay and feed barn. Chris said yes, Dec 28, for later.
+- [ ] 18.17 A shopping street of brick buildings, wall to wall, in town: dairy, packing house, tannery and more shops. Asked for by Chris, Dec 28, for later.
 
 **Stop and look:** does every part of the business have its place, and does it all sell?
 

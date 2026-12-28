@@ -3,7 +3,9 @@
  * Told to clean, they stop at your fishing shed first, clean what is on ice there, and take the trays to the market.
  */
 import type { Pt } from '../land/valley/types';
-import { BUILDS, BUILD_IDS, CLEAN, atBunk, atFishShed, has } from './base';
+import { toWorld } from '../world/farmyard';
+import { BUILDS, BUILD_IDS, CLEAN, atBunk, has } from './base';
+import { placeable, poseOf, standing, started } from './blueprint';
 import { newCar } from './car';
 import { stripOf } from './field';
 import { KINDS } from './fishing';
@@ -18,18 +20,21 @@ import { STAND } from './spots';
 import { PICKUP } from './trucks';
 
 /** Everywhere they walk: from the river to the bunkhouse, north of the highway. */
-export const RANGE: Area = { x0: -446, z0: -112, x1: -138, z1: 2 };
+export const RANGE: Area = { x0: -446, z0: -154, x1: -122, z1: 2 };
 /** On the east bank of the river, and where the bobber lands from there. A new one each trip. */
 export const BANKS: { at: Pt; bob: Pt }[] = [{ at: { x: -422, z: -62 }, bob: { x: -431, z: -62 } }, { at: { x: -419, z: -86 }, bob: { x: -428, z: -86 } }, { at: { x: -428, z: -44 }, bob: { x: -436, z: -45 } }];
 /** Where they wait with nothing to do, by the bunkhouse; the front of the market; and at the shed, out on the gravel and in at the table. */
-export const REST = atBunk(5.8, 6.4), COUNTER: Pt = { x: STAND.x - 4.2, z: STAND.z + 1.5 }, GATE = atFishShed(CLEAN.x, 3.4), TABLE_AT = atFishShed(CLEAN.x, CLEAN.z + CLEAN.deep / 2 + 0.42);
+export const REST = atBunk(5.8, 6.4), COUNTER: Pt = { x: STAND.x - 4.2, z: STAND.z + 1.5 };
+const atShed = (g: Garden, out: number) => toWorld(poseOf(g, 'fishing'), CLEAN.x, out);
+export const gateOf = (g: Garden) => atShed(g, 3.4), tableOf = (g: Garden) => atShed(g, CLEAN.z + CLEAN.deep / 2 + 0.42);
 
 type Ground = { waterDepthAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): unknown[]; wallPush(x: number, z: number, r: number): unknown };
-const BOXES = [...BUILD_IDS.map((id) => BUILDS[id].corners), ...[PICKUP, newCar()].map((p) => [{ x: p.x - 1.2, z: p.z - 3 }, { x: p.x + 1.2, z: p.z + 3 }])].map((c) => ({ x0: Math.min(...c.map((p) => p.x)) - 0.6, x1: Math.max(...c.map((p) => p.x)) + 0.6, z0: Math.min(...c.map((p) => p.z)) - 0.6, z1: Math.max(...c.map((p) => p.z)) + 0.6 }));
-/** Ground they walk on: dry, clear, not through the crops, the parked machines or a building, also one you have not bought yet. */
-export const walkable = (g: Ground) => (x: number, z: number): boolean => {
+const boxOf = (c: readonly Pt[]) => ({ x0: Math.min(...c.map((p) => p.x)) - 0.6, x1: Math.max(...c.map((p) => p.x)) + 0.6, z0: Math.min(...c.map((p) => p.z)) - 0.6, z1: Math.max(...c.map((p) => p.z)) + 0.6 });
+const BOXES = [...BUILD_IDS.filter((id) => !placeable(id)).map((id) => BUILDS[id].corners), ...[PICKUP, newCar()].map((p) => [{ x: p.x - 1.2, z: p.z - 3 }, { x: p.x + 1.2, z: p.z + 3 }])].map(boxOf);
+/** Ground they walk on: dry, clear, not through the crops, the parked machines or a building, also one you have not bought yet. The ones you place yourself are in the way from the day their blueprint is down. */
+export const walkable = (g: Ground, farm?: Garden) => (x: number, z: number): boolean => {
   const { west, south } = inYard({ x, z });
-  return stripOf({ x, z }) < 0 && !(west > 10 && west < 60 && south > 2 && south < 21) && !BOXES.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) && g.waterDepthAt(x, z) <= 0.02 && !g.wallPush(x, z, 0.5) && !g.trunksNear(x, z, 0.4).length;
+  return stripOf({ x, z }) < 0 && !(west > 10 && west < 60 && south > 2 && south < 21) && !(farm ? [...BOXES, ...BUILD_IDS.filter((id) => placeable(id) && started(farm, id)).map((id) => boxOf(standing(farm, id).corners))] : BOXES).some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) && g.waterDepthAt(x, z) <= 0.02 && !g.wallPush(x, z, 0.5) && !g.trunksNear(x, z, 0.4).length;
 };
 
 export type FisherMove = 'idle' | 'walk' | 'run' | 'fish' | 'cut' | 'set' | 'brow';
@@ -90,7 +95,7 @@ export class Fisher {
       }
       case 'shed': {
         const s = g.fishShed;
-        this.move = 'cut'; this.turn(Math.atan2(atFishShed(CLEAN.x, CLEAN.z).x - this.x, atFishShed(CLEAN.x, CLEAN.z).z - this.z), dt * 6); this.doing = 'Cleaning fish at your fishing shed';
+        this.move = 'cut'; { const at = atShed(g, CLEAN.z); this.turn(Math.atan2(at.x - this.x, at.z - this.z), dt * 6); } this.doing = 'Cleaning fish at your fishing shed';
         if (w.jobs.clean) { iceCatch(g, w); if (clean(g, dt / SLOWER, false)) this.did({ what: 'cleaned', x: this.x, z: this.z }); }
         const done = !w.jobs.clean || (!s.on && !onIce(s));
         if (this.t < 1.5 || !(done || (caught(w) && !roomOnIce(s)))) return;
@@ -116,10 +121,12 @@ export class Fisher {
     if (!n && shed && shedWork(g.fishShed)) return 'shed';
     return w.jobs.fish ? 'bank' : 'home';
   }
+  /** The shed stands somewhere else now, or something new is in the way: find the way again from here. */
+  moved(): void { if (this.state === 'shed' || this.state === 'walk') this.set(this.next()); }
   private leave() { this.line = 'in'; this.trip++; this.set(this.next()); }
   private to(line: Fisher['line'], lasts: number) { this.line = line; this.lasts = lasts; this.t = 0; }
   private set(goal: Goal) {
-    const end = goal === 'home' ? REST : goal === 'bank' ? BANKS[this.trip % BANKS.length].at : goal === 'shed' ? GATE : COUNTER, inside = far(this, TABLE_AT) <= far(GATE, TABLE_AT) - 0.05, start = inside ? GATE : this;
+    const GATE = gateOf(this.g), TABLE_AT = tableOf(this.g), end = goal === 'home' ? REST : goal === 'bank' ? BANKS[this.trip % BANKS.length].at : goal === 'shed' ? GATE : COUNTER, inside = far(this, TABLE_AT) <= far(GATE, TABLE_AT) - 0.05, start = inside ? GATE : this;
     this.goal = goal; this.state = 'walk'; this.t = 0;
     this.path = inside && goal === 'shed' ? [TABLE_AT] : [...(inside ? [GATE] : []), ...(this.routes.route(start, end) ?? [end]), ...(goal === 'shed' ? [TABLE_AT] : [])];
   }

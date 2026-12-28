@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Place } from '../src/animals/herds';
 import { raise } from '../src/farm/base';
-import { BANKS, COUNTER, Fisher, GATE, RANGE, REST, TABLE_AT, walkable, type FisherDid } from '../src/farm/fisher';
+import { passSites, putDown } from '../src/farm/blueprint';
+import { BANKS, COUNTER, Fisher, RANGE, REST, gateOf, tableOf, walkable, type FisherDid } from '../src/farm/fisher';
 import { FISHES_WELL, caught, sellCatch, stacked } from '../src/farm/fishers';
 import { ICE_HOLDS, TRAYS, clean, layOnIce } from '../src/farm/fishShed';
 import { newGarden, type Garden } from '../src/farm/garden';
@@ -16,6 +17,7 @@ import { SITES } from '../src/world/sites';
 import { SQUARE_0_0 } from '../src/world/square_0_0';
 import { createWorks } from '../src/world/works';
 
+const GATE = gateOf(newGarden()), TABLE_AT = tableOf(newGarden());
 let place: Place, routes: Routes, open: (x: number, z: number) => boolean;
 beforeAll(() => {
   const land = createValley(generateValley(SQUARE_0_0)), walls = [...SITES, ...createWorks(land).solids];
@@ -59,6 +61,15 @@ describe('Earl', () => {
   });
   it('told to stop, brings in what is in the basket and goes home, wherever that finds him', () => {
     for (const minutes of [0.5, 2, 4, 5.4, 6, 7]) { const { g, did, work, man } = set(true); work.jobs.clean = true; run(man, minutes); work.jobs.fish = work.jobs.clean = false; run(man, 8); expect(caught(work) + stacked(work)).toBe(0); expect(all(g)).toBe(count(did, 'landed')); expect(Math.hypot(man.x - REST.x, man.z - REST.z)).toBeLessThan(0.1); }
+  });
+  it('finds the shed wherever you put it, and again when you move it', () => {
+    const { g, work, man } = set(); g.stand.cash = 1000; Object.assign(work.jobs, { fish: false, clean: true });
+    const own = createRoutes(walkable(place, g), RANGE), his = new Fisher(g, own, () => {}, { who: (q) => q.fishers.earl, ...FISHES_WELL.earl }); expect(man.doing).toBeTruthy();
+    for (const [i, at] of [{ x: -160, z: -40, yaw: 0 }, { x: -172.5, z: -112, yaw: -Math.PI / 2 }].entries()) {
+      expect(putDown(g, 'fishing', at)).toBe(true); expect(g.stand.cash).toBe(550); passSites(g, 9); own.forget(); own.prepare(1e6); his.moved();
+      expect(own.route(REST, gateOf(g))).not.toBeNull(); g.fishShed.ice.pike = 3; let there = false;
+      run(his, 5, () => { const t = tableOf(g); there ||= Math.hypot(his.x - t.x, his.z - t.z) < 0.1; }); expect(there, `place ${i}`).toBe(true); expect(g.kitchen.out.pikefillet).toBe(3 * (i + 1));
+    }
   });
   it('can always get out of the shed again', () => { const { g, work, man } = set(true); Object.assign(work.jobs, { fish: false, clean: true }); g.fishShed.ice.pike = 5; let in_ = false; run(man, 3, () => { in_ ||= Math.hypot(man.x - TABLE_AT.x, man.z - TABLE_AT.z) < 0.1; }); expect(in_).toBe(true); expect(all(g)).toBe(5); });
   it('works at the table with you without making or losing a fish', () => {

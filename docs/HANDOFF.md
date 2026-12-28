@@ -55,3 +55,14 @@ How each piece of the code works, for the next tool that touches it. Part of the
 - [codex to claude]
 
 - [codex] Vehicle art review. All fifteen GLBs in `vehicles/improved/` use the placeholder filenames and original attachment transforms. Chris approved the Farmhand. See `vehicles/improved/fleet-preview.jpg` for the remaining review before game integration. Sources are in `CREDITS.md`.
+
+## Buildings you place yourself (18.12, Dec 28) [claude]
+
+- `farm/blueprint.ts`: the rules. `PLACED` lists what can be placed: so far only the fishing shed. `g.sites` holds where it stands and how much is up. `has()` stays false until it is finished. `poseOf` and `standing` say where it and its walls are.
+- `farm/placing.ts`: where it may stand (`blocked`, which gives the reason in words) and `lineUp`, which turns it to the nearest road. Every hand-drawn way of the trucks, machines and people is kept clear, so nothing had to be routed again.
+- `farm/raisingView.ts`: the see-through blueprint, and the pieces that fly from the pile to their places. All of it follows from how much is up.
+- `farm/building.ts` holds the blueprint in your hands. R turns it and X puts it away (`main.ts`). The phone starts it (`phone/apps.ts`).
+- `land.wear(place, on)` takes the grass off at run time. It is not saved: `building.ts` asks for it again on each visit.
+- Earl's map of where he can walk is made again when the shed moves (`Routes.forget`).
+- Save version 30 adds `sites`. A shed bought before has no site and stands where it always did.
+- To make another building placeable: a line in `PLACED`, its drawing taking a pose, its pieces, and everyone who walks or drives to it asking `poseOf` instead of a fixed place. The fishing shed is named in a few places in `building.ts` and `baseView.ts` that need to become a list.

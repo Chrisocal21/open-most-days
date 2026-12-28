@@ -3,7 +3,12 @@ import { Vector3, type Object3D } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { pushOutOf } from '../world/farmyard';
 import type { Buildings } from '../world/buildings';
-import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, has } from './base';
+import { WALLED, hoursLeft, placeable, poseOf, putDown, standing, started, upTo } from './blueprint';
+import { apron, blocked, lineUp, roomAt } from './placing';
+import { createRaisingView } from './raisingView';
+import type { Bare } from '../land';
+import type { Pose } from './car';
+import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
 import { createBaseView, type Produce } from './baseView';
 import { TUNES, TUNE_IDS, nextTune, tune } from './garage';
 import { BASKET, CROP_NAME, carried } from './garden';
@@ -13,17 +18,61 @@ import { boxAhead } from './reach';
 import { SILO_HOLDS, hatch, roomInSilos } from './silos';
 import { CRATEFUL, STORAGE_HOLDS, bin, crateMoney, crateWorth, held, nextCrate, packCrate, roomInStorage, storable, waiting } from './storage';
 
-export type HomeBase = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(): void; ready(on: boolean): void };
+export type HomeBase = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(): void; ready(on: boolean): void;
+  /** Take up the blueprint of a building you place yourself. */ place(id: BuildId): void; /** Turn it a quarter. False if you hold none. */ turn(): boolean; /** Put it away again. */ cancel(): boolean };
 const REACH = 4;
 /** Seconds you hold to pack one crate. */
 const PACKING = 1.4;
 /** And to do one job at the workbench. */
 const TUNING = 3;
 
-export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): HomeBase {
+export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'>, produce: Produce, wear: (place: Bare, on: boolean) => void): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
   let packed = 0, worked = 0;
   view.update(garden);
+
+  // ---------- the blueprint in your hands ----------
+  const raising = createRaisingView(farm.mesh, valley.heightAt), ground = { ...valley, wallPush: farm.wallPush };
+  view.object.add(raising.object);
+  let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
+  /** How far off you can put it, and how near (m). */
+  const FAR = 24, CLOSE = 7;
+  /** Where you are looking at the ground, no nearer than it takes to stand clear of it. */
+  const aim = (eye: Vector3, ahead: Vector3): { x: number; z: number } => {
+    const flat = Math.max(0.05, Math.hypot(ahead.x, ahead.z));
+    let t = CLOSE / flat; for (; t < FAR / flat; t += 0.25) if (eye.y + ahead.y * t <= valley.heightAt(eye.x + ahead.x * t, eye.z + ahead.z * t)) break;
+    return { x: eye.x + ahead.x * t, z: eye.z + ahead.z * t };
+  };
+  const placing = (id: BuildId, eye: Vector3, ahead: Vector3): Special => {
+    const p = aim(eye, ahead), at = lineUp(p.x, p.z, quarters), { name, price } = BUILDS[id], paid = started(garden, id);
+    const no = !paid && garden.stand.cash < price ? `You need $${price}` : blocked(garden, id, at, ground);
+    seen = true; raising.ghost(at, no === null);
+    return { hint: `${no ?? `Click to ${paid ? 'move' : 'build'} the ${name.toLowerCase()} here${paid ? '' : `, $${price}`}`}. R turns it, X puts it away`, ok: no === null, act: () => {
+      if (no !== null || !putDown(garden, id, at)) return;
+      holding = null; raising.ghost(null, true); changed();
+    } };
+  };
+  /** The ground under it and its gravel. */
+  const under = (at: Pose): Bare => {
+    const cs = roomAt('fishing', at, 6), xs = cs.map((c) => c.x), zs = cs.map((c) => c.z), c = Math.cos(at.yaw), s = Math.sin(at.yaw), { half, back } = FISH_SHED, lane = apron(at);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x, z) => { const dx = x - at.x, dz = z - at.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) < half + 0.7 && v > back - 0.5 && v < lane; } };
+  };
+  /** The grass goes from under it, and grows back where it stood. */
+  const tread = () => {
+    const at = started(garden, 'fishing') ? poseOf(garden, 'fishing') : null, key = at ? `${at.x} ${at.z} ${at.yaw}` : '';
+    if (key === wornKey) return;
+    if (worn) wear(worn, false);
+    wornKey = key; worn = at && under(at);
+    if (worn) wear(worn, true);
+  };
+  /** Looking at one that is still going up. */
+  const goingUp = (eye: Vector3, ahead: Vector3): Special | null => {
+    const s = garden.sites.fishing;
+    if (!s || has(garden, 'fishing')) return null;
+    const dx = s.x - eye.x, dz = s.z - eye.z, away = Math.hypot(dx, dz), h = hoursLeft(garden, 'fishing');
+    if (away > 11 || (away > 4 && (ahead.x * dx + ahead.z * dz) / away < 0.8 * Math.hypot(ahead.x, ahead.z))) return null;
+    return { hint: `The fishing shed is going up, ${Math.floor(s.up * 100)}% done. ${h < 1 ? 'Less than an hour' : h < 1.5 ? 'About an hour' : `About ${Math.round(h)} hours`} to go`, ok: false };
+  };
   /** The hatch at the foot of the silos' lift. */
   const atHatch = (eye: Vector3, ahead: Vector3): Special | null => {
     if (!has(garden, 'silos') || boxAhead(eye, ahead, REACH, HATCH.x, valley.heightAt(HATCH.x, HATCH.z) + HATCH.high, HATCH.z, 1.2, 1.1, 1.2) === null) return null;
@@ -77,11 +126,12 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
   return {
     object: view.object,
     special(eye, ahead, dt) {
-      const open = atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt);
+      if (holding) return placing(holding, eye, ahead);
+      const open = goingUp(eye, ahead) ?? atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt);
       if (open) return open;
       for (const id of BUILD_IDS) {
         const { sign: s, name, price } = BUILDS[id];
-        if (has(garden, id) || Math.abs(eye.x - s.x) > REACH + 1 || Math.abs(eye.z - s.z) > REACH + 1) continue;
+        if (has(garden, id) || placeable(id) || Math.abs(eye.x - s.x) > REACH + 1 || Math.abs(eye.z - s.z) > REACH + 1) continue;
         local.set(eye.x - s.x, eye.y - valley.heightAt(s.x, s.z), eye.z - s.z).applyAxisAngle(up, -s.yaw); look.copy(ahead).applyAxisAngle(up, -s.yaw);
         if (boxAhead(local, look, REACH, 0, 1.1, 0, 1.9, 1.3, 0.2) === null) continue;
         return { hint: `${name}, $${price.toLocaleString('en-US')}. To buy it, press J and open Property`, ok: false };
@@ -90,7 +140,8 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     },
     push(x, z, r) {
       for (const id of BUILD_IDS) {
-        const { sign: s, posts, thick, yaw, round = [], walls = [] } = BUILDS[id], up = has(garden, id), t = up ? thick / 2 : 0;
+        const { sign: s, posts, thick, yaw, round = [], walls = [] } = standing(garden, id), up = has(garden, id) || (!!placeable(id) && upTo(garden, id) >= WALLED), t = up ? thick / 2 : 0;
+        if (!up && placeable(id)) continue;
         if (!up) { const p = pushOutOf({ ...s, solid: { box: [-0.95, -0.12, 0.95, 0.06] } }, x, z, r); if (p) return p; continue; }
         for (const q of posts) { const p = pushOutOf({ ...q, yaw, solid: { box: [-t, -t, t, t] } }, x, z, r); if (p) return p; }
         for (const q of round) { const p = pushOutOf({ ...q, yaw: 0, solid: { round: q.r } }, x, z, r); if (p) return p; }
@@ -98,7 +149,16 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       }
       return null;
     },
-    update() { view.update(garden); },
-    ready(on) { view.ready(on); if (!on) view.update(garden); },
+    update() {
+      view.update(garden); tread();
+      raising.build(started(garden, 'fishing') ? poseOf(garden, 'fishing') : null, upTo(garden, 'fishing'));
+      if (has(garden, 'fishing') !== done) { done = has(garden, 'fishing'); changed(); } // finished: save it
+      if (!seen) raising.ghost(null, true); // your hands are busy with something else
+      seen = false;
+    },
+    ready(on) { view.ready(on); raising.ready(on); if (!on) view.update(garden); },
+    place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
+    turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
+    cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },
   };
 }

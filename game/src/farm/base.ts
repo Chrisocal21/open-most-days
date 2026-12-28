@@ -2,6 +2,7 @@
 import type { Garden } from './garden';
 import { SHED, SOUTHWARD, atShed, inYard, yard } from './machines';
 import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
+import { OLD_FISH_SHED } from './spots';
 import { FARMYARD, toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
@@ -29,7 +30,7 @@ export const HUNT_SHED: CutPlace & { half: number; back: number; front: number; 
 export const atHuntShed = (x: number, out: number) => toWorld(HUNT_SHED, x, out);
 const { half: HW, back: HB, front: HF } = HUNT_SHED, inShed = (x: number, z: number, wide: number, deep: number) => ({ x: HUNT_SHED.x, z: HUNT_SHED.z, yaw: HUNT_SHED.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
 /** The fishing shed, beside the drive in front of the house, looking west at it. In its own metres: the cleaning table, the ice chest (whole fish on its left, trays on its right) and the rods along the back wall. */
-export const FISH_SHED = { x: -172.5, z: -74, yaw: -Math.PI / 2, floor: 0.05, half: 2.9, back: -3.3, front: 0.5, /** How far out the gravel runs to the drive. */ lane: 7.6, eaves: 2.5, rise: 1.35 };
+export const FISH_SHED = { ...OLD_FISH_SHED, floor: 0.05, half: 2.9, back: -3.3, front: 0.5, /** How far out the gravel runs to the drive. */ lane: 7.6, eaves: 2.5, rise: 1.35 };
 export const atFishShed = (x: number, out: number) => toWorld(FISH_SHED, x, out);
 export const CLEAN = { x: -0.95, z: -1.35, wide: 1.9, deep: 0.8, tall: 0.92 }, ICE = { x: 1.72, z: -2.7, wide: 1.95, deep: 0.85, tall: 0.86 }, RODS = { x: -1.55, z: -3.02, wide: 1.9, deep: 0.36 };
 const { half: FW, back: FB, front: FF } = FISH_SHED, inFish = (x: number, z: number, wide: number, deep: number) => ({ x: FISH_SHED.x, z: FISH_SHED.z, yaw: FISH_SHED.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
@@ -80,7 +81,7 @@ export const BUILDS: Record<BuildId, Build> = {
     walls: [inShed(0, HB, 2 * HW, 0.14), ...[-HW, HW].map((x) => inShed(x, (HB - 0.6) / 2, 0.14, -0.6 - HB)), inShed(TABLE.x, TABLE.z, TABLE.wide, TABLE.deep), inShed(COOLER.x, COOLER.z, COOLER.wide, COOLER.deep), inShed(-2.45, -0.4, 0.65, 1.2), ...HUNT_SHED.racks.map((r) => inShed(r.x, r.z, 2.15, 0.9)), ...[-1, 1].map((e) => inShed(RAIL.x + e * (RAIL.wide / 2 + 0.05), RAIL.z, 0.12, 0.12))],
   },
   fishing: {
-    name: 'Fishing shed', price: 450, about: 'Clean fish into fillets, which sell for half as much again, and keep up to 60 on ice', where: 'Beside the drive, in front of the house',
+    name: 'Fishing shed', price: 450, about: 'Clean fish into fillets, which sell for half as much again, and keep up to 60 on ice', where: 'Wherever you like in your yard at Home',
     sign: { ...atFishShed(0, 3.4), yaw: FISH_SHED.yaw }, corners: [atFishShed(-FW, FB), atFishShed(FW, FB), atFishShed(-FW, FF), atFishShed(FW, FF)],
     posts: [atFishShed(-FW, FF), atFishShed(FW, FF)], thick: 0.18, yaw: FISH_SHED.yaw,
     walls: [inFish(0, FB, 2 * FW, 0.14), ...[-FW, FW].map((x) => inFish(x, (FB - 0.7) / 2, 0.14, -0.7 - FB)), inFish(CLEAN.x, CLEAN.z, CLEAN.wide, CLEAN.deep), inFish(ICE.x, ICE.z, ICE.wide, ICE.deep), inFish(RODS.x, RODS.z, RODS.wide, RODS.deep)],
@@ -111,7 +112,7 @@ export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(
   const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), gravel: [at[0], at[1], at[3], at[2]], inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
-CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 }, { x0: -147.4, x1: -138.8, z0: -74.8, z1: -55 });
+CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 }, { x0: -147.4, x1: -138.8, z0: -74.8, z1: -55 });
 { // the hens have scratched their yard bare
   const at = [atCoop(-YW, YB - 1), atCoop(YW, YB - 1), atCoop(-YW, YF), atCoop(YW, YF)], xs = at.map((p) => p.x), zs = at.map((p) => p.z), c = Math.cos(COOP.yaw), s = Math.sin(COOP.yaw);
   CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), gravel: false, inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });

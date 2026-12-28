@@ -1,6 +1,7 @@
 /** The farm's own apps: the crew, the home base, the supply line, the hunter, clothes and furs, money and the weather. They only show and switch things; the rules are in src/farm. */
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has, raise, type BuildId } from '../farm/base';
+import { hoursLeft, placeable, started, upTo } from '../farm/blueprint';
 import type { Fisher } from '../farm/fisher';
 import { FISHES_WELL, FISH_JOBS, caught, stacked, type FishJob, type FisherId } from '../farm/fishers';
 import { onIce } from '../farm/fishShed';
@@ -48,8 +49,8 @@ const call = (into: Element) => { const box = make('div', into, 'call'), i = fac
 /** A strip of numbers. */
 const numbers = (into: Element, names: string[]) => { const box = make('div', into, 'sum'), all = names.map((n) => { const c = make('div', box), b = make('b', c); c.append(n); return b; }); return (...now: string[]) => now.forEach((t, i) => set(all[i], t)); };
 
-export type FarmApps = { /** What Hal is doing. */ keeper(): string; gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; fishers(): Map<FisherId, Fisher>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
-export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fishers, sky, go, openMap }: FarmApps): Record<AppId, App> {
+export type FarmApps = { /** What Hal is doing. */ keeper(): string; gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; fishers(): Map<FisherId, Fisher>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void; /** Puts the phone away and takes up the blueprint of a building you place yourself. */ place(id: BuildId): void };
+export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fishers, sky, go, openMap, place }: FarmApps): Record<AppId, App> {
   const { garden } = gardening;
   /** One switch for each farmhand you have, for a job that belongs to a building. Returns what brings them up to date. */
   const crewToggles = (into: Element, does: string, job: Job, did: () => void) => {
@@ -177,8 +178,8 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
     base: { page(root, turned) {
       let open: BuildId | null = null;
       const list = make('div', root), into = make('div', root), about0 = make('p', into), where = make('p', into, 'small'), deal = make('div', into, 'row');
-      const buy = button(deal, 'buy', '', () => { if (open && raise(garden, open)) { gardening.changed(); turned(); } });
-      make('p', list, 'small', 'Pick a building to see what it does and to buy it. It goes up right away, on the spot with its sign at Home. Paid once.');
+      const buy = button(deal, 'buy', '', () => { if (open && placeable(open)) return place(open); if (open && raise(garden, open)) { gardening.changed(); turned(); } });
+      make('p', list, 'small', 'Pick a building to see what it does and to buy it. Paid once. The fishing shed goes where you put it, and builds itself. The others go up right away, on the spot with their sign at Home.');
       const mine = (make('h3', list, '', 'For sale'), make('div', list)), owned = make('h3', list, '', 'Yours'), theirs = make('div', list);
       const rows = BUILD_IDS.map((id) => { const row = button(mine, 'line person', '', () => { open = id; turned(); }), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, row, need: make('small', words), cost: make('span', row, 'state') }; });
       const corn = make('div', into); make('h3', corn, '', 'The grain silos');
@@ -242,10 +243,15 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
           const b = BUILDS[open], up = has(garden, open), short = b.price - garden.stand.cash;
           set(about0, `${b.about}.`); set(where, up ? 'It is yours.' : `${b.where}. ${short > 0 ? `You have ${dollars(garden.stand.cash)} on you, ${dollars(short)} short.` : `You have ${dollars(garden.stand.cash)} on you.`}`);
           deal.hidden = up; set(buy, `Buy it, ${dollars(b.price)}`); buy.disabled = short > 0;
+          if (placeable(open)) {
+            const mine = started(garden, open), h = Math.max(1, Math.round(hoursLeft(garden, open)));
+            if (mine) set(where, up ? 'It is yours. You can move it as often as you like, with everything in it, for nothing.' : `It is going up, ${Math.floor(upTo(garden, open) * 100)}% done. About ${h} hour${h === 1 ? '' : 's'} to go.`);
+            deal.hidden = false; set(buy, mine ? 'Move it' : `Choose the spot, ${dollars(b.price)}`); buy.disabled = !mine && short > 0;
+          }
         }
         silos(); storage(); hydro(); coop(); workbench();
         for (const { id, row, need, cost } of rows) {
-          const b = BUILDS[id], up = has(garden, id), at = up ? theirs : mine, short = b.price - garden.stand.cash;
+          const b = BUILDS[id], up = started(garden, id), at = up ? theirs : mine, short = b.price - garden.stand.cash;
           if (row.parentElement !== at) at.append(row);
           set(need, up ? `${b.about.split(/[.,:] /)[0]}` : short > 0 ? `${dollars(short)} to go` : 'You can afford it'); set(cost, up ? 'Yours' : dollars(b.price)); row.classList.toggle('now', !up && short <= 0);
         }

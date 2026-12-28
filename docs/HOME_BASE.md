@@ -34,6 +34,53 @@ Prices are small to start and get set when each one is built. Placing pieces you
 
 Exact spots get checked against the roads, the workers' paths and the machines' turning room when each one is built.
 
+## Laying Home out again: you place the buildings (18.12)
+
+**Chris said yes, Dec 28. Step 1 is built and waits for a look. Steps 2 to 4 are not started.** The map: [home-layout.png](home-layout.png). It shows areas, not fixed spots. This replaces the earlier plan that moved each building to a set place.
+
+**What Chris asked for, Dec 28:**
+
+- A new farm starts with only the farmhouse and the original silo. The player chooses where every other building goes.
+- You put down a blueprint, and the building goes up by itself over time, with moving parts you can watch while you work.
+- The big field fills the whole block inside its roads, following their angles. No sheds, trucks or gardens in that block.
+- The farmhouse moves to a quiet place of its own, away from the work.
+- Vehicles park by the bunkhouse, across the dirt road from the field.
+- Businesses do not crowd one corner by Home. They go on a shopping street of brick buildings, wall to wall.
+- Yes to a cold store, a water tower, a fuel tank, and the red barn as the hay and feed barn.
+
+**The areas** (metres, x east, z south; checked when built):
+
+| Area | Where |
+|---|---|
+| Big field | The block west of the drive, north of the farm lane: about 2.5 times today's field |
+| Building yard | x -176 to -128, z -198 to -84. Sheds, barn, storage, cold store and the rest |
+| Vehicles and bunkhouses, with the rec house and patio | x -176 to -128, z -80 to -55 |
+| Animals: the all-in-one livestock barn and paddocks | x -122 to -34, z -196 to -126 |
+| Your home | x -120 to -34, z -118 to -56 |
+| Second field | The hay field that is already yours, x -282 to -62, z -366 to -256 |
+| Brick shopping street | In town, along Elm Street, x -328 to -312, z 104 to 192 |
+
+**The order, stopping for a look after each:**
+
+1. **Built.** Placing, tried on one building, the fishing shed: pick a spot, turn it, see green or red, and it lines up with the nearest road. It then builds itself: posts, walls, roof. Earl finds his own way to it.
+2. The other Home buildings. The workers use the way-finding Earl already has. The trucks' routes are drawn by hand today, so they need a new way to reach a building wherever it stands.
+3. The farmhouse moves and the big field fills its block, a part at a time, with the speed measured at each part. A full field already runs under 60 fps on the laptop.
+4. The brick shopping street (18.17), then the new buildings (18.14 to 18.16).
+
+**Land you buy (18.13), instead of a branch of the river.** Chris, Dec 28: no river branch. Property lines and buying land come next, before the other Home buildings, because people will want land with fishing or hunting on it. The hunting shed stays at Home. A hunting cabin and a fishing house are out on the land you buy.
+
+Suggested, waiting for his yes (prices are first guesses):
+
+| Land | What is there today | Price |
+|---|---|---|
+| River Landing | Bare river bank at the end of the River landing lane, about x -408, z -250. A place for the fishing shed | $2,500 |
+| Lake Cabin | The cabin by the boat ramp, x -392, z -470. Becomes the fishing house | $6,000 |
+| Hunting Camp | The cabin at the end of Lake Road, x 334, z -492, with deer, rabbits and boar close by | $8,000 |
+
+You can still fish and hunt everywhere without buying anything.
+
+**Old saves:** everything bought, stored or growing is kept, and is never paid for twice. A building that stands where the big field grows moves to the building yard, and you can move it from there for free.
+
 ## Fields and crew
 
 | Task | What |

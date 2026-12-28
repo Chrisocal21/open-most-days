@@ -1,6 +1,7 @@
 /** The fishing shed by hand: cleaning fish at the table, and the ice chest. */
 import { Vector3, type Camera, type Object3D } from 'three/webgpu';
 import { CLEAN, FISH_SHED, ICE, RODS, has } from './base';
+import { poseOf } from './blueprint';
 import { ICE_HOLDS, TRAYS, bagged, clean, layOnIce, nextFish, onIce, roomOnIce, takeFish, takeTrays, trays } from './fishShed';
 import { createFishShedView } from './fishShedView';
 import { pace } from './garage';
@@ -14,7 +15,7 @@ const REACH = 3.4, some = (n: number, one: string, many: string) => `${n} ${n ==
 export type Cleaning = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
 
 export function createCleaning({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, heightAt: (x: number, z: number) => number, food: Foods3D, meats: Meats): Cleaning {
-  const view = createFishShedView(heightAt, food, meats), s = garden.fishShed, up = new Vector3(0, 1, 0), local = new Vector3(), look = new Vector3(), floor = heightAt(FISH_SHED.x, FISH_SHED.z) + FISH_SHED.floor;
+  const view = createFishShedView(heightAt, food, meats), s = garden.fishShed, up = new Vector3(0, 1, 0), local = new Vector3(), look = new Vector3();
   let knock = 0;
   const does = (act: () => number) => () => { if (act()) changed(); };
 
@@ -38,8 +39,10 @@ export function createCleaning({ garden, changed }: Pick<Gardening, 'garden' | '
   return {
     object: view.object,
     special(eye, ahead, dt) {
-      if (!has(garden, 'fishing') || Math.abs(eye.x - FISH_SHED.x) > 8 || Math.abs(eye.z - FISH_SHED.z) > 7) return null;
-      local.set(eye.x - FISH_SHED.x, eye.y - floor, eye.z - FISH_SHED.z).applyAxisAngle(up, -FISH_SHED.yaw); look.copy(ahead).applyAxisAngle(up, -FISH_SHED.yaw);
+      if (!has(garden, 'fishing')) return null;
+      const at = poseOf(garden, 'fishing');
+      if (Math.hypot(eye.x - at.x, eye.z - at.z) > 9) return null;
+      local.set(eye.x - at.x, eye.y - heightAt(at.x, at.z) - FISH_SHED.floor, eye.z - at.z).applyAxisAngle(up, -at.yaw); look.copy(ahead).applyAxisAngle(up, -at.yaw);
       const hits = (b: { x: number; z: number; wide: number; deep: number }, tall: number) => boxAhead(local, look, REACH, b.x, tall / 2, b.z, b.wide, tall, b.deep);
       const spots: [number | null, () => Special][] = [[hits(CLEAN, CLEAN.tall + 0.15), () => table(dt)], [hits(ICE, ICE.tall + 0.1), chest], [hits(RODS, 2), () => ({ hint: 'Your spare rods. The one you use comes out by itself, close to water', ok: false })]];
       return spots.filter((q) => q[0] !== null).sort((a, b) => a[0]! - b[0]!)[0]?.[1]() ?? null;
