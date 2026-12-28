@@ -83,6 +83,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | [The diner buying your food, and a delivery business](docs/GOODS_AND_DISTRIBUTION.md) | Vehicles, and a diner you can walk into |
 | More businesses that use up bones, fat and hides: a tannery, fertilizer | A plan |
 | A bigger screen than the phone, on a computer in the farmhouse | A farmhouse you can walk into |
+| [Rural-life hobby roadmap](docs/HOBBIES_AND_REUSE.md): vehicles/restoration, photography, foraging, woodworking, camping, dairy/bees, collecting, deliveries and leisure | Chris approved the planning scope. Keep existing order; El Cajon/cargo, working farm and one individually approved activity at a time. No new task count or build status inferred. |
 
 ## On hold
 
