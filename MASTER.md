@@ -48,6 +48,11 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 | [docs/HUNTING_AND_CARGO.md](docs/HUNTING_AND_CARGO.md) | The hunter's truck, loading animals, and quick or full butchering |
 | [docs/TOWN_INTERIORS.md](docs/TOWN_INTERIORS.md) | Buildings you can walk into, and Vern's garage |
 | [docs/GOODS_AND_DISTRIBUTION.md](docs/GOODS_AND_DISTRIBUTION.md) | Everything you can sell, restaurants, and a delivery business |
+| [docs/NEW_WORKERS.md](docs/NEW_WORKERS.md) | Six new people to hire: names, clothes, lines and prices |
+| [docs/MILLER_MARKETS.md](docs/MILLER_MARKETS.md) | The Miller family, their two markets, and two hunters who work for themselves |
+| [docs/TALK_LINES.md](docs/TALK_LINES.md) | What eleven workers say up close |
+| [docs/NPC_ROUTINES.md](docs/NPC_ROUTINES.md) | Working doors, and Dale's daily trip to his cabin |
+| [docs/STORE_PRICES.md](docs/STORE_PRICES.md) | Suggested prices for machines and vehicles, and wages |
 
 ## Everything else
 

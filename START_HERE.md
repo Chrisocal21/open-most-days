@@ -29,17 +29,15 @@ Short plain answers. Do one task, keep the testing light, then stop.
 
 ### What is on GitHub
 
-**Testers are playing the live site. Do not commit or push until Chris says to (Dec 27).** Not committed: the top 5 in the ChatGPT guide, the plan for Phase 19, the hunter using the hunting shed (19.1), the crew page (19.2), a message that says where meals you cook go, the bunkhouse (19.3), and stand-ins for the new workers and the Millers' two markets.
-
-Everything up to Dec 27, 2026, with the chicken coop (18.8). If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.** Ask Chris before you commit or push. A push updates the live site, https://open-most-days.vercel.app.
+Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using the hunting shed, the stand-ins for Phase 19, and ChatGPT's idea files. **Testers are playing the live site, and a push updates it: https://open-most-days.vercel.app. Ask Chris before you commit or push.** If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.**
 
 ### Where the work stands
 
 - The chicken coop (18.8) is built, committed and pushed.
-- The first steps for a new player (15.8) are built. Check `git log` to see if they have been pushed yet.
+- The first steps for a new player (15.8) are built. Pushed.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then find the small wooden signs around Home.
 - Checks on the last build: types clean, 612 tests pass, the site builds. The save is version 23 and old saves load.
-- Speed film, Dec 27, on low, with the hydroponic house and chicken coop built: 63.0 fps on average, slowest 1% 26.2 (64.8 and 26.5 before the coop). Under 60: Big Woods 57 and Home after dark 58. Home 61, the garden 68, East Field 60, the Lake 63, the Crossroads 61. The picture stayed at 86 to 100% sharpness. It has not been run with every home base building up, or since the bunkhouse and the stand-ins went in. Run it before a push.
+- Speed film, Dec 27, on low, on a new farm with the stand-ins in: 64.0 fps on average, slowest 1% 25.2 (63.0 and 26.2 before them). Under 60: Big Woods 54 (was 57) and Home after dark 58. Home 61, the garden 68, East Field 64, the Lake 66, the Crossroads 62. The picture stayed at 86 to 100% sharpness. It has not been run with the bunkhouse or every home base building up.
 
 ### What is next
 
@@ -56,7 +54,10 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 
 ### Known loose ends
 
-- Suggested prices for machines and vehicles are in `docs/DECISIONS.md`, not in the game. The full `STORE_PRICES.md` from ChatGPT is not in this folder yet.
+- ChatGPT's workers (`docs/NEW_WORKERS.md`) and Millers (`docs/MILLER_MARKETS.md`) have different names from the stand-ins in `game/src/farm/cast.ts`. They are not in the game yet. Ask Chris before swapping them in.
+- The Meshy bunkhouse is on this laptop only, in `assets-library/incoming`. It is 186 MB and 5.9 million triangles in one piece, so it cannot go in the game or on GitHub as it is. The doors are not separate.
+- Chris approved the first step of driving the pickup: `docs/PLAYER_PICKUP.md`, task 9.15.
+- Suggested prices for machines and vehicles are in `docs/DECISIONS.md`, not in the game. ChatGPT's full list is `docs/STORE_PRICES.md`.
 - The store's truck that collects crates, from the storage and the hydroponic house, is not shown.
 - Buildings at Home are not on the M map. Machines have no engine sound.
 - The trailer video stutters while the game loads. "Save the video" has not been tried.
