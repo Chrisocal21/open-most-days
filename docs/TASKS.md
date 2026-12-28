@@ -306,6 +306,7 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.4 Animal, town and ski hill sounds
 - [ ] 15.5 Photo mode
 - [~] 15.6 A funny trailer that plays before the title while the game loads, and is a video file anybody can share. The hunter rides a deer, the fisherman swims after his boat, and a bear gets a neighbor while the farmer goes on selling and the store worker films it. Asked for by Chris, Dec 27. [claude]
+- [ ] 15.7 The game fits itself to the browser and computer it is opened on. Already there: it tests the graphics chip, picks Low, Medium or High, and corrects itself while you play. First: a clear message with what to do when a browser cannot run it (it needs WebGPU), and a check in Edge, Firefox and Safari. Then: see if older browsers can run a lighter version. Last: touch controls for phones and tablets, which is a job of its own
 
 ## Phase 16: The farmhand and the fields
 
@@ -350,7 +351,7 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [~] 18.5 A hunting shed: hang, skin and cut at home. [claude] Built: $600, behind the red barn by the hay lane. Hang animals on the rail, skin and cut at the table, keep the cuts in the cooler and dry six more hides on its two racks. Click the rail with empty hands to carry the animals again. If you hired the butcher, he comes by every 2 game hours for the cuts and dry hides, but the cutting is yours.
 - [~] 18.6 A fishing shed: clean fish into fillets, and keep them on ice. [claude] Built: $450, beside the drive in front of the house. Hold at the table to clean a fish into a tray of fillets: bluegill $6 (whole $4), pike $18 (whole $12). The ice chest keeps 60 fish and trays, and nothing spoils. You carry up to 20 trays to the Fish fridge at the market. The rods on the wall are only for show. Nobody works there for you yet.
 - [~] 18.7 A hydroponic house. [claude] Built: $1,200, in the empty pasture east of the farmhouse. Lettuce, strawberries and tomatoes grow in water channels, a little faster than in soil. It plants, waters and picks itself into crates by the door (240 in all). The store in town picks them up every 6 hours and pays the market price, even while the game is closed. Or turn that off on the phone and take them yourself. You can also pick by hand. No power or plant food to look after yet (7.5).
-- [ ] 18.8 The chicken coop: hens, feeding and eggs
+- [~] 18.8 The chicken coop: hens, feeding and eggs. [claude] Built: $400, at the coop that was already standing by the garden. A fenced yard with an open gate, a feeder, water and three nest boxes. Five hens with names walk, peck, step out of your way and go in at night. One ear of corn makes 4 eggs, about 3 eggs an hour in all, and they sell for $2 each from a new Eggs fridge at the market. Do it by hand, or turn on "Look after the hens" and the farmhand brings corn and sells the eggs. With no corn they stop laying and nothing worse. The hens are drawn in code, so no Meshy. No sound yet, and no egg meals.
 - [ ] 18.9 Pick which field each farmhand works
 
 **Stop and look:** does every part of the business have its place, and does it all sell?

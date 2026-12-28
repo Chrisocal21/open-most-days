@@ -63,7 +63,7 @@ Chris can change any of these.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who the fishing worker is
-- [ ] Where did `chicken.glb` come from? If Chris made it with Meshy, the coop needs no new model.
+- [x] Where did `chicken.glb` come from? No longer needed: the hens are our own shapes, made in code. The file stays out of the repo.
 
 ## Tests that decide things
 

@@ -5,6 +5,7 @@
  */
 import { has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
+import { NESTS_HOLD } from '../farm/coop';
 import { BASKET, carried, total, type Garden } from '../farm/garden';
 import { CLOTHES, GARMENTS, lacking } from '../farm/hunt';
 import { kitchenWork } from '../farm/kitchen';
@@ -40,6 +41,8 @@ export function notes(g: Garden): Note[] {
   if (has(g, 'silos') && g.silos.keep && !roomInSilos(g)) stuck('base', 'The silos are full', 'Sell some corn to the grain buyer. Until then it goes to the market.');
   if (has(g, 'storage') && g.storage.keep && !roomInStorage(g)) stuck('base', 'The farm storage is full', 'Pack some crates. Until then the rest goes to the market.');
   if (has(g, 'hydro') && !g.hydro.send && crated(g) >= CRATE_HOLDS) stuck('base', 'The hydroponic crates are full', 'Empty them into your basket, or let the store in town come for them.');
+  if (has(g, 'coop') && !jobs.hens && !g.coop.meals) stuck('base', 'The hens are out of corn', 'Pour some corn in their feeder, or turn on Look after the hens.');
+  if (has(g, 'coop') && !jobs.hens && g.coop.nests >= NESTS_HOLD) stuck('base', 'The nests are full of eggs', 'Gather them, or turn on Look after the hens.');
   const can = GARMENTS.find((c) => !g.hunt.made.includes(c) && !lacking(g.hunt, c).length);
   if (can) stuck('clothes', 'You have the furs for new clothes', `${CLOTHES[can].name}: ${CLOTHES[can].about}.`);
   if (!n.planted) out.push({ app: 'jobs', tone: 'wait', title: 'Nothing is growing', detail: 'Dig and plant, or put the farmhand to work.' });

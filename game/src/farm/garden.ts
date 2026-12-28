@@ -6,6 +6,7 @@
 import type { BuildId } from './base';
 import { newShed, passShed, shedBusy, type HuntShed } from './huntShed';
 import { newFishShed, type FishShed } from './fishShed';
+import { newCoop, passCoop, type Coop } from './coop';
 import { collectCrate, newHydro, passHydro, type Hydro } from './hydro';
 import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
 import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
@@ -76,9 +77,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The hydroponic house. */ hydro: Hydro; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The hydroponic house. */ hydro: Hydro; /** The hens. */ coop: Coop; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), hydro: newHydro(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), hydro: newHydro(), coop: newCoop(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -135,6 +136,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
   passSmoke(g, hours);
   passStorage(g, hours);
   passHydro(g, hours, growing);
+  passCoop(g, hours);
   cook(g, hours);
   sprinkle(g);
   const hooked = hookups(g), on = g.sprinklers.some(Boolean);

@@ -3,7 +3,7 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, TIRES, VEG_BIN, WORKBENCH, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
 import { BERRY, CARROT, HEAD as LETTUCE, ONION, SPUD, tomatoSkin } from './held';
@@ -329,7 +329,49 @@ function hydro(k: Kit, heightAt: Height): Sign[] {
   const board = (text: string, px: number, py: number, pz: number, w: number, hi: number, style: Sign['style']): Sign => ({ text, ...atGlass(px, pz), y: y + py, yaw, w, h: hi, style });
   return [board('HYDROPONICS', 0, eaves + 0.42, F + 0.09, 2.5, 0.42, 'board')];
 }
-const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing, hydro };
+const galv: Look = { layer: 'plain', tint: [0.25, 0.26, 0.26], rough: 0.42 }, straw: Look = { layer: 'plain', tint: [0.62, 0.46, 0.19], rough: 1 };
+/** The hens' yard: posts and wire with a gate standing open, three nest boxes against the coop, a feeder hung from a frame, and the water. The coop is one of the farm's own buildings. Hens, eggs and corn are drawn by coopView.ts. */
+function coop(k: Kit, heightAt: Height): Sign[] {
+  const { half: W, back: B, front: F, tall: T, gate } = YARD, { x, z, yaw } = COOP, y = heightAt(x, z), G = gate / 2, ground = (px: number, pz: number) => { const p = atCoop(px, pz); return heightAt(p.x, p.z) - y; }, some = (i: number) => Math.abs(Math.sin(i * 91.7 + 1.3) * 43758.5) % 1;
+  k.at(x, y, z, yaw);
+  // the fence, a run at a time: round posts, a rail along the top, a board at the foot and wire between
+  const wire: Look = { layer: 'plain', tint: [0.33, 0.34, 0.33], rough: 0.6 }, D = 0.005;
+  const run = (ax: number, az: number, bx: number, bz: number) => {
+    const long = Math.hypot(bx - ax, bz - az), bays = Math.max(1, Math.round(long / 1.65)), at = (t: number, h: number): [number, number, number] => { const px = ax + (bx - ax) * t, pz = az + (bz - az) * t; return [px, ground(px, pz) + h, pz]; };
+    for (let i = 0; i <= bays; i++) { const lean = (some(i + ax * 3 + az) - 0.5) * 0.05, a = at(i / bays, -0.3), b = at(i / bays, T + 0.1 + some(i * 3 + bz) * 0.06); k.drum(a, [b[0] + lean, b[1], b[2] + lean], 0.055, 8, log, 0.048); }
+    for (let i = 0; i < bays; i++) { const a = i / bays, b = (i + 1) / bays; k.beam(at(a, T), at(b, T), 0.05, 0.08, gray).beam(at(a, 0.07), at(b, 0.07), 0.03, 0.15, gray); }
+    for (const h of [0.3, 0.48, 0.66, 0.84, 1.02]) k.beam(at(0, h), at(1, h), D, D, wire);
+    const n = Math.round(long / 0.16); for (let i = 1; i < n; i++) k.beam(at(i / n, 0.12), at(i / n, T), D, D, wire);
+  };
+  for (const e of [-1, 1]) { run(e * W, F, e * W, B); run(e * G, F, e * W, F); run(e * W, B, e * 3.06, B); }
+  // the gate, open: a frame with a brace, on two hinges
+  const gy = ground(-G, F) + 0.1, leaf = (a: [number, number], b: [number, number], w = 0.07) => k.beam([-G, gy + a[1], F + a[0]], [-G, gy + b[1], F + b[0]], 0.04, w, gray), L = gate - 0.06;
+  leaf([0.06, 0.04], [L, 0.04]); leaf([0.06, 1.02], [L, 1.02]); leaf([0.09, 0], [0.09, 1.06]); leaf([L - 0.03, 0], [L - 0.03, 1.06]); leaf([0.09, 0.08], [L - 0.03, 0.98]);
+  for (let i = 1; i < 8; i++) k.box(-G, gy + 0.04, F + 0.09 + (i * (L - 0.12)) / 8, D, 0.98, D, wire); for (const h of [0.24, 0.44, 0.64, 0.84]) k.box(-G, gy + h, F + L / 2, D, D, L - 0.1, wire); for (const h of [0.2, 0.86]) k.box(-G, gy + h, F + 0.05, 0.05, 0.05, 0.16, iron);
+  // three nest boxes on legs, open at the front, with straw in them and a lid that slopes off the coop
+  const N = NESTS, ny = ground(N.x, N.out), nb = N.out - N.deep / 2, nf = N.out + N.deep / 2, third = N.wide / 3;
+  for (const e of [-1, 1]) for (const q of [nb + 0.05, nf - 0.05]) k.box(N.x + e * (N.wide / 2 - 0.04), ny, q, 0.06, 0.16, 0.06, gray);
+  k.box(N.x, ny + 0.14, N.out, N.wide, 0.03, N.deep, pine).box(N.x, ny + 0.14, nb + 0.015, N.wide, 0.44, 0.03, pine).box(N.x, ny + 0.14, nf - 0.012, N.wide, 0.1, 0.024, pine);
+  for (let i = 0; i < 4; i++) k.box(N.x - N.wide / 2 + 0.012 + (i * (N.wide - 0.024)) / 3, ny + 0.14, N.out, 0.024, 0.42, N.deep, pine);
+  k.beam([N.x, ny + N.tall + 0.04, nb - 0.02], [N.x, ny + N.tall - 0.05, nf + 0.07], N.wide + 0.1, 0.025, { layer: 'planks', tint: [0.8, 0.72, 0.62] }, [0, 1, 0]);
+  for (let b = 0; b < 3; b++) { const mid = N.x + (b - 1) * third; k.box(mid, ny + 0.17, N.out + 0.01, third - 0.03, 0.022, N.deep - 0.06, straw); for (let i = 0; i < 26; i++) { const a = some(i + b * 40) * 6.3, px = mid + (some(i * 3 + b) - 0.5) * (third - 0.16), pz = N.out + 0.02 + (some(i * 7 + b) - 0.5) * (N.deep - 0.2), r = 0.05 + some(i) * 0.03, h = ny + 0.192 + some(i + 11) * 0.02 + 0.5 * Math.max(0, Math.hypot(px - mid, (pz - N.out) * 1.1) - 0.09); k.beam([px - Math.cos(a) * r, h, pz - Math.sin(a) * r], [px + Math.cos(a) * r, h + 0.012, pz + Math.sin(a) * r], 0.007, 0.005, straw); } }
+  // the feeder: a galvanized drum over a pan, on a chain from a frame of poles
+  const f = FEEDER, fy = ground(f.x, f.z), top = fy + 1.32;
+  for (const e of [-1, 1]) for (const s of [-1, 1]) k.drum([f.x + e * 0.62, fy - 0.1, f.z + s * 0.36], [f.x + e * 0.5, top + 0.1, f.z - s * 0.05], 0.03, 7, log);
+  k.drum([f.x - 0.66, top, f.z], [f.x + 0.66, top, f.z], 0.035, 8, log).box(f.x, fy + 0.86, f.z, 0.012, top - fy - 0.86, 0.012, iron);
+  k.drum([f.x, fy + 0.12, f.z], [f.x, fy + 0.15, f.z], f.r - 0.02, 20, galv).drum([f.x, fy + 0.25, f.z], [f.x, fy + 0.62, f.z], 0.165, 20, galv).drum([f.x, fy + 0.62, f.z], [f.x, fy + 0.72, f.z], 0.19, 20, galv, 0.04);
+  const lip = (cx: number, cy: number, cz: number, r: number, h: number, n = 20) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + 1) / n) * Math.PI * 2, p = (t: number, q: number, u: number): [number, number, number] => [cx + Math.sin(t) * q, cy + u, cz + Math.cos(t) * q]; k.face([p(a, r - 0.02, 0), p(b, r - 0.02, 0), p(b, r, h), p(a, r, h)], galv).face([p(b, r - 0.035, 0.01), p(a, r - 0.035, 0.01), p(a, r - 0.012, h), p(b, r - 0.012, h)], galv).face([p(a, r, h), p(b, r, h), p(b, r - 0.012, h), p(a, r - 0.012, h)], galv); } };
+  lip(f.x, fy + 0.12, f.z, f.r, 0.1);
+  for (const [px, pz] of [[0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]]) k.box(f.x + px, fy + 0.14, f.z + pz, 0.012, 0.14, 0.012, iron); // the drum stands off the pan, so corn runs out
+  k.box(f.x, fy + 0.72, f.z, 0.1, 0.012, 0.014, iron).box(f.x, fy + 0.72, f.z, 0.03, 0.15, 0.03, iron);
+  // the water: a drum with a trough round its foot, up on a flat stone
+  const w = WATERER, wy = ground(w.x, w.z); k.drum([w.x, wy - 0.1, w.z], [w.x, wy + 0.1, w.z], 0.31, 12, { layer: 'stone' }).drum([w.x, wy + 0.1, w.z], [w.x, wy + 0.125, w.z], w.r - 0.02, 20, galv); lip(w.x, wy + 0.1, w.z, w.r, 0.075);
+  k.drum([w.x, wy + 0.12, w.z], [w.x, wy + 0.155, w.z], w.r - 0.03, 20, { layer: 'plain', tint: [0.06, 0.1, 0.11], rough: 0.12 }).drum([w.x, wy + 0.13, w.z], [w.x, wy + 0.5, w.z], 0.185, 20, galv).drum([w.x, wy + 0.5, w.z], [w.x, wy + 0.57, w.z], 0.185, 20, galv, 0.05).box(w.x, wy + 0.57, w.z, 0.12, 0.02, 0.02, iron);
+  // straw scattered by the ramp and the nests
+  for (let i = 0; i < 70; i++) { const a = some(i) * 6.3, px = (i % 2 ? N.x : RAMP.x) + (some(i + 50) - 0.5) * 2.2, pz = (i % 2 ? nf : RAMP.foot) + 0.1 + some(i + 90) ** 2 * 1.4, r = 0.05 + some(i + 20) * 0.05, h = ground(px, pz) + 0.012; if (Math.abs(px) < W - 0.2) k.beam([px - Math.cos(a) * r, h, pz - Math.sin(a) * r], [px + Math.cos(a) * r, h + 0.006, pz + Math.sin(a) * r], 0.008, 0.005, straw); }
+  const face = atCoop((W + G) / 2, F + 0.07); return [{ text: 'HENS', ...face, y: y + ground((W + G) / 2, F) + 0.72, yaw, w: 0.85, h: 0.26, style: 'board' }];
+}
+const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing, hydro, coop };
 
 /** What lies on top of a crate of each: how wide one is (m), and how many show. */
 const TOPS: Record<Exclude<CropId, 'corn'>, { size: number; n: number }> = { potato: { size: SPUD, n: 12 }, carrot: { size: CARROT, n: 12 }, onion: { size: ONION, n: 12 }, tomato: { size: 0.09, n: 12 }, lettuce: { size: LETTUCE, n: 4 }, strawberry: { size: BERRY * 1.4, n: 24 } };

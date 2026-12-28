@@ -5,6 +5,7 @@
  */
 import { BASKET, CROP_IDS, CROP_NAME, carried, type CropId, type Garden } from './garden';
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
+import { EGG_BASKET } from './coop';
 import { MEAT_BAG, carriedCuts } from './hunt';
 import { TRAYS, bagged as trayed } from './fishShed';
 import { CUT_IDS, DRIED, FILLET_IDS, FISH, FOOD, FOOD_IDS, RAW, SMOKED, STRINGER, carriedFish, serve, type CutId, type FilletId, type FishId, type FoodId, type SmokedId } from './kitchen';
@@ -25,6 +26,7 @@ export const SECTIONS: Section[] = [
   { id: 'fruit', name: 'Fruit', kind: 'bins', x: 1.4, wide: 1.6, products: ['strawberry'] },
   { id: 'meat', name: 'Meat', kind: 'fridge', x: -1.6, wide: 2.3, products: ['backstrap', 'belly', 'chop', 'roast', 'ribs', 'rabbit', 'meat', 'ground'] },
   { id: 'fish', name: 'Fish', kind: 'fridge', x: 0.35, wide: 1.4, products: ['bluegill', 'pike', 'bluegillfillet', 'pikefillet'] },
+  { id: 'dairy', name: 'Eggs', kind: 'fridge', x: 4.05, wide: 1.4, products: ['egg'] },
   { id: 'smoked', name: 'Smoked', kind: 'shelf', x: 2.15, wide: 2, products: ['jerky', 'smokedroast', 'bacon', 'rabbitjerky', 'smokedchop', 'smokedribs', 'smokedbluegill', 'smokedpike'] },
   { id: 'hides', name: 'Hides', kind: 'shelf', x: -3.95, wide: 1.9, products: ['drybear', 'drydeer', 'dryrabbit', 'dryboar', 'bearhide', 'deerhide', 'rabbitfur', 'boarhide'] },
   { id: 'hot', name: 'Hot food', kind: 'counter', x: 3.3, wide: 2.1, products: ['roastcorn', 'roastpotato', 'salad', 'grilledbluegill', 'grilledpike', 'steak', 'ribplate', 'burger', 'stew'] },
@@ -57,12 +59,12 @@ export const inStock = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.shelf
 /** How many ever sold. */
 export const soldOf = (g: Garden, id: ProductId) => (isCrop(id) ? g.stand.sold[id] : g.kitchen.sold[id]);
 /** How many you have with you. Cooked meals go straight on the counter, so you never carry one. */
-export const onYou = (g: Garden, id: ProductId) => { const h = HIDES.get(id); return isCrop(id) ? g.basket[id] : isFish(id) ? g.kitchen.fish[id] : isFillet(id) ? g.fishShed.bag[id] : isCut(id) ? g.hunt.cuts[id] : isSmoked(id) ? g.smoke.bag[id] : h ? g.hunt[h[0]][h[1]] : 0; };
+export const onYou = (g: Garden, id: ProductId) => { const h = HIDES.get(id); return isCrop(id) ? g.basket[id] : id === 'egg' ? g.coop.bag : isFish(id) ? g.kitchen.fish[id] : isFillet(id) ? g.fishShed.bag[id] : isCut(id) ? g.hunt.cuts[id] : isSmoked(id) ? g.smoke.bag[id] : h ? g.hunt[h[0]][h[1]] : 0; };
 /** Can you carry it at all? */
-export const carriable = (id: ProductId) => isCrop(id) || isFish(id) || isFillet(id) || isCut(id) || isSmoked(id) || HIDES.has(id);
+export const carriable = (id: ProductId) => isCrop(id) || id === 'egg' || isFish(id) || isFillet(id) || isCut(id) || isSmoked(id) || HIDES.has(id);
 /** How many more you could carry. Hides are light, and yours to keep. */
-export const roomFor = (g: Garden, id: ProductId) => Math.max(0, isCrop(id) ? BASKET - carried(g) : isFish(id) ? STRINGER - carriedFish(g.kitchen) : isFillet(id) ? TRAYS - trayed(g.fishShed) : isCut(id) ? MEAT_BAG - carriedCuts(g.hunt) : isSmoked(id) ? SMOKE_BAG - bagged(g.smoke) : HIDES.has(id) ? STORE - onYou(g, id) : 0);
-export const carry = (g: Garden, id: ProductId, n: number) => { const h = HIDES.get(id); if (isCrop(id)) g.basket[id] += n; else if (isFish(id)) g.kitchen.fish[id] += n; else if (isFillet(id)) g.fishShed.bag[id] += n; else if (isCut(id)) g.hunt.cuts[id] += n; else if (isSmoked(id)) g.smoke.bag[id] += n; else if (h) g.hunt[h[0]][h[1]] += n; };
+export const roomFor = (g: Garden, id: ProductId) => Math.max(0, isCrop(id) ? BASKET - carried(g) : id === 'egg' ? EGG_BASKET - g.coop.bag : isFish(id) ? STRINGER - carriedFish(g.kitchen) : isFillet(id) ? TRAYS - trayed(g.fishShed) : isCut(id) ? MEAT_BAG - carriedCuts(g.hunt) : isSmoked(id) ? SMOKE_BAG - bagged(g.smoke) : HIDES.has(id) ? STORE - onYou(g, id) : 0);
+export const carry = (g: Garden, id: ProductId, n: number) => { const h = HIDES.get(id); if (isCrop(id)) g.basket[id] += n; else if (id === 'egg') g.coop.bag += n; else if (isFish(id)) g.kitchen.fish[id] += n; else if (isFillet(id)) g.fishShed.bag[id] += n; else if (isCut(id)) g.hunt.cuts[id] += n; else if (isSmoked(id)) g.smoke.bag[id] += n; else if (h) g.hunt[h[0]][h[1]] += n; };
 /** Put up to `n` of yours out to sell. Returns how many went. */
 export function putOut(g: Garden, id: ProductId, n = Infinity): number {
   const want = Math.min(n, onYou(g, id)), put = isCrop(id) ? stock(g.stand, id, want) : serve(g.kitchen, id, want);

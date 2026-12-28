@@ -38,7 +38,7 @@ All model sources below are Chris's existing creations. Where this repo records 
 | Planter | Least Concern original model; `game/public/assets/garden/planter.glb` | **In repo.** Reuse |
 | Store worker, butcher, smoker | Project Baja models; `game/public/assets/market/clerk.glb`, `butcher.glb`, `smoker.glb`; [credits](../game/public/assets/market/CREDITS.md) | **In repo.** All reuse existing characters. No new NPC mesh. |
 | Deer, rabbit, boar | Least Concern originals; `game/public/assets/animals/{deer,rabbit,boar}.glb`; [credits](../game/public/assets/animals/CREDITS.md) | **In repo.** Reuse. Hunter uses an existing character with clothing changed in code. |
-| Chicken | Least Concern: `game/public/assets/models/animals/chicken.glb` and original `assets-library/leastconcern/chicken.glb`; [Least Concern credits](https://github.com/Chrisocal21/leastconcern/blob/main/CREDITS.md) | **Existing, blocked for public import pending provenance.** 18,812 triangles per `PARTS_LIST.md`, solid model with no bones. Least Concern records Chris supplied it, but original generator/creator and license still not recorded. No matching named chicken was found in Meshy's visible model list. Reuse procedural bob/peck/wander approach after source confirmation; optimize for five hens. |
+| Chicken | Our own shape, made in code (`game/src/farm/coopView.ts`) | **In the game (18.8).** The old `chicken.glb` from Least Concern has no written source, so it is not used and stays out of this repo. |
 | Fishing rod, bluegill, pike | Least Concern originals; `game/public/assets/fishing/{rod,bluegill,pike}.glb` | **In repo.** The hired fishing worker should reuse these |
 | Bow, meat, steak, hide, rack, campfire | Least Concern originals; `game/public/assets/hunting/` | **In repo.** Reuse |
 | Jerky, stew, cooking pot, tripod, bones, firewood | Least Concern originals; `game/public/assets/market/{jerky,stew,pot,tripod,bones,logs}.glb`; [credits](../game/public/assets/market/CREDITS.md) | **In repo.** `TASKS.md` records smokehouse and stew cooking built, still awaiting Chris's play check. No asset re-creation. |
@@ -61,7 +61,7 @@ All model sources below are Chris's existing creations. Where this repo records 
 | Bear | [Realistic Animated Bear 3D Model](https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1), WildMesh 3D, listing CC Attribution (project records CC BY 4.0); about 7,508 triangles, original 81 movements; `game/public/assets/animals/bear.glb` | **In repo.** Eight movements retained. Source listing warns of rigging problems; `TASKS.md` also flags uncertainty about original provenance. Chris retained the asset for now; no duplicate bear. |
 | Greenhouse, gates, fences, raised beds, rain barrels, trellises, water wheel | Candidate: KonstruktJS, `PARTS_LIST.md` B5 | **Found, not verified imported.** Check exact free license and reuse the smallest part before implementing. |
 | Seeder and tipping trailer | Candidate: threejs-worldgen, `PARTS_LIST.md`; inspect exact files, source/license first | **Found / not built.** Park until required. |
-| Feeder, waterer, nest boxes | Existing/free parts or simple original game geometry, not new Meshy files | **Needed for approved coop yard.** Verify provenance and availability; the concept picture is not the asset. |
+| Feeder, waterer, nest boxes, fence, eggs | Our own shapes, made in code | **In the game (18.8).** No outside assets. |
 | Hydroponic house, channels, tank | Original game geometry per `PARTS_LIST.md` | **In the game (18.7).** No outside assets; the plants are the existing ones. Towers are not made. |
 | Garden hand tools, crates, buckets, spade, trowel | Poly Haven candidates in `PARTS_LIST.md` G3 | **Found/listed.** Inspect exact licenses and existing props first. |
 
@@ -115,7 +115,7 @@ Optional greeting bank (not yet accepted or added; compare the existing dialogue
 
 - Build around the already placed coop. The approved layout is fence, gate, feeder, water dispenser, three nesting boxes, five hens and a clear walking route.
 - Proposed hen names: Nugget, Buttercup, Henrietta, Biscuit, Cluck Norris.
-- Feed, collect eggs, sell eggs, let the farmhand do the job, and use eggs to begin the dairy fridge. Existing chicken source/license is the outstanding asset blocker. No new model generation.
+- Feed, collect eggs, sell eggs, let the farmhand do the job, and use eggs to begin the dairy fridge. Built (18.8). The hens are our own shapes, so no outside model was needed.
 
 ### Bear and bear suit
 
@@ -129,7 +129,7 @@ Optional greeting bank (not yet accepted or added; compare the existing dialogue
 | Priority | Work | Asset status |
 |---|---|---|
 | 1 | Market worker | Existing model and Hal's dialogue in repo; review optional lines |
-| 2 | Working coop | Yard design approved; existing coop and chicken source located; chicken license unresolved, yard components not yet imported/verified |
+| 2 | Working coop | Built (18.8), waiting for a look. All in code, beside the existing coop |
 | 3 | Bear and suit | Built. Behavior settled: keep the knockdown |
 | 4 | Jerky and stew | Existing models in repo; play check |
 | 5 | Someone to fish for you | Reuse an existing character, rod and fish; no asset generation. The plan is a new hired worker, not the farmhand; waiting for Chris's yes |

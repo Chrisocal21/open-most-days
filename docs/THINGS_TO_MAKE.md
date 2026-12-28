@@ -18,7 +18,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Town shopkeepers | Ideas in `docs/NPC_ROSTER.md`. No models picked. | 13 | Open |
 | A vehicle for each worker | Built in code, in `vehicles/` | 9, 16 | Placeholders made. ChatGPT improves them, then they go in. |
 | Deer | Chris's own, made with Meshy | 14 | In the game, waiting for a look |
-| Chicken, rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
+| Rabbit | Chris's own, once the source is written down | 14 | Waiting on Chris |
 | Cow | Chris's own (C17), more detail added | 14 | To do |
 | Horse | We build it, or free (A1) made realistic | 14 | To do |
 | Pens, troughs, feeders | Free fences (B5) and ours | 14 | To do |
@@ -51,6 +51,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Pheasant | Free (H1) | 9 | To do |
 | Greenhouse, rain barrels, water wheel | Free (B5) | 7 | To do |
 | Hydroponic house, its channels, tank, lamps and packing table | Built in code. The plants are the ones we had | 18 | In the game, waiting for a look |
+| Hens, their yard, feeder, water, nest boxes, eggs and egg cartons | Built in code | 18 | In the game, waiting for a look |
 | Plant houses | Free greenhouse (B5) and ours | 7 | To do |
 | Supply drop crate | Chris's own supply case from Least Concern, made with Meshy | 7 | To do |
 | Snap-together building pieces | Chris's own (C3) and ours | 4 | To do |

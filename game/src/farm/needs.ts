@@ -6,13 +6,14 @@ import { CRATE, hookups, type Barrel } from './planters';
 import { onCounter, stored } from './stand';
 import { CRATEFUL, KEPT, waiting } from './storage';
 import { has } from './base';
+import { feedLeft, henWork } from './coop';
 
 /** What grows in the field the tractor plows, and what grows in the garden beds and planters. Each is its own job, and the ones that are on share the ground. */
 export type FieldCrop = 'corn' | 'carrot' | 'potato' | 'onion';
 export const FIELD: FieldCrop[] = ['corn', 'carrot', 'potato', 'onion'];
 export const GARDEN: Exclude<CropId, FieldCrop>[] = ['tomato', 'lettuce', 'strawberry'];
-export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'harvest' | 'stand' | 'pack' | 'cook';
-export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'harvest', 'pick', 'stand', 'pack', 'cook'];
+export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'harvest' | 'stand' | 'pack' | 'cook' | 'hens';
+export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'harvest', 'pick', 'stand', 'pack', 'cook', 'hens'];
 /** The job of planting a crop. */
 export const sowing = (c: CropId): Job => (c === 'tomato' ? 'plant' : c);
 /** What is in the harvester's tank, the truck and the trailer. */
@@ -77,6 +78,7 @@ export function report(g: Garden, n = needs(g)): Record<Job, { text: string; wan
   const packs = KEPT.reduce((s, c) => s + Math.floor(g.storage.loose[c] / CRATEFUL), 0), packed = waiting(g);
   return {
     pack: { text: !has(g, 'storage') ? 'Build the farm storage first, by the red barn' : [packs && `Enough stored for ${some(packs, 'crate')}`, packed && `${packed} packed, waiting for the store`].filter(Boolean).join(', ') || `Nothing to pack. A crate takes ${CRATEFUL} of one thing`, wants: packs > 0 },
+    hens: { text: !has(g, 'coop') ? 'Build the chicken coop first, by the garden' : `${g.coop.nests ? some(g.coop.nests, 'egg') : 'No eggs'} in the nests, ${feedLeft(g.coop) ? `corn for ${some(g.coop.meals, 'more egg')}` : 'and the feeder is empty'}`, wants: henWork(g) !== null || (has(g, 'coop') && !g.coop.meals) },
     cook: { text: [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'He cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
     dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in his patch` : 'His patch is dug', wants: n.patch.length > 0 },
     plow: { text: (n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : n.blocked ? 'The rest is plowed' : 'The field is plowed') + (n.blocked ? `. A planter is in the way of ${n.blocked}` : ''), wants: n.strips.length > 0 },

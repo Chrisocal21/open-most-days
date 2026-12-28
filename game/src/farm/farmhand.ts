@@ -4,7 +4,8 @@
  */
 import type { Pt } from '../land/valley/types';
 import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
-import { BENCH, DRY, VEG_BIN, has } from './base';
+import { BENCH, DRY, FEEDER, NESTS, VEG_BIN, YARD, atCoop, has } from './base';
+import { henWork, tend, trade } from './coop';
 import { kitchenWork, workKitchen } from './kitchen';
 import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
 import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, atShed, bringLegs, cutLegs, drainLegs, drivePath, haulLegs, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
@@ -16,7 +17,7 @@ import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
-export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut' | 'packed'; x: number; z: number; bed?: Bed; n?: number };
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut' | 'packed' | 'hens'; x: number; z: number; bed?: Bed; n?: number };
 
 /** Walking with a full basket, and jogging back with it empty (m/s). */
 export const WALK = 2, RUN = 3.6;
@@ -34,6 +35,9 @@ const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
 const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
 /** At the farm storage: where he stands at the bin and at the bench, and the ways in, past the front of the barn or up the drive. */
 const BIN_AT = atShed(VEG_BIN.x, 10.1), BENCH_AT = atShed(BENCH.x, 10.15), BY_BARN: Pt = { x: -199, z: -124 }, UP_DRIVE: Pt[] = [WAY[2], { x: -180.5, z: -108 }];
+/** At the coop: in front of the gate and just inside it, the way round to it past the corner of the fence, and where he stands between the feeder and the nests. */
+export const GATE_AT = atCoop(0.1, YARD.front + 2), GATE_IN = atCoop(0.1, YARD.front - 1), ROUND_PEN: Pt = { x: -213, z: -98.5 }, HENS_AT = atCoop(-1, FEEDER.z - 0.2), NESTS_AT = atCoop(NESTS.x, NESTS.out + 0.8);
+const penned = (p: Pt) => far(p, atCoop(0, (YARD.back + YARD.front) / 2)) < 4;
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
   let best: T | undefined, least = Infinity;
@@ -43,6 +47,7 @@ const nearest = <T>(list: T[], at: Pt, where: (t: T) => Pt): T | undefined => {
 
 /** The way on foot: straight across the garden, or by the drive if one end is down at the road. The parked machines are reached by the gap between them. */
 export function walkTo(from: Pt, to: Pt): Pt[] {
+  if (penned(from) !== penned(to)) return penned(to) ? [...walkTo(from, ROUND_PEN), GATE_AT, GATE_IN, to] : [GATE_IN, GATE_AT, ROUND_PEN, ...walkTo(ROUND_PEN, to)];
   const among = (p: Pt) => { const { west, south } = inYard(p); return west > 11 && west < 60 && south > 3 && south < 20; };
   if (among(from) !== among(to)) return among(to) ? [...walkTo(from, GAP), to] : [GAP, ...walkTo(GAP, to)];
   if (among(to)) return [to];
@@ -162,6 +167,12 @@ export class Farmhand {
     const sow = (crop: CropId) => { const job = sowing(crop), d = jobs[job] && at(n.drill.length ? n.empty[crop].filter((b) => b.box || !drilled.has(stripOf(b))) : n.empty[crop]); return d ? work(job, `Planting ${CROP_NAME[crop][1]}`, d, 'plant', 1.8, 0.6, () => { if (plant(g, d.x, d.z, crop)) this.did({ what: 'planted', ...middleOf(d), bed: d }); }, () => !d.plant) : null; };
     const seed = [...GARDEN, ...FIELD].reduce((t: Task | null, c) => t ?? sow(c), null);
     if (seed) return set(seed);
+    // the hens: corn from the market, then in at the gate, the feeder and the nests, and the eggs back to the market
+    const hens = jobs.hens ? henWork(g) : null;
+    if (hens) {
+      const there = hens === 'coop', at = there ? NESTS_AT : COUNTER;
+      return set({ job: 'hens', text: there ? 'Looking after the hens' : g.coop.load ? 'Taking the eggs to the market' : 'Fetching corn for the hens', path: there ? [...walkTo(this, HENS_AT), NESTS_AT] : walkTo(this, at), face: there ? atCoop(NESTS.x, NESTS.out) : { x: COUNTER.x, z: STAND.z }, move: 'plant', seconds: there ? 3 : 2, hit: 0.5, still: () => g.hand.jobs.hens && henWork(g) === hens, act: () => { if (there ? tend(g) : trade(g)) this.did({ what: there ? 'hens' : 'stocked', ...at }); } });
+    }
     // what is cut goes to the market first, so the machines are empty for the next strips
     const { grain } = g.hand, sells = (load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < STORE), climb = (text: string, to: Pt, act: () => void): Task => ({ job: 'harvest', text, path: walkTo(this, to), face: null, move: 'idle', seconds: 0.5, hit: 1, act, still: () => jobs.harvest });
     if (jobs.harvest && keeping(g)) {

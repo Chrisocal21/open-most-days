@@ -9,6 +9,7 @@ import { createPersonView } from './clerkView';
 import { createHomeBase } from './building';
 import { createCleaning } from './cleaning';
 import { createGrowing } from './growing';
+import { createHenkeeping } from './henkeeping';
 import { createButchering } from './butchering';
 import { createSmoking } from './smoking';
 import { Farmhand } from './farmhand';
@@ -44,10 +45,10 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines, pickup] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), loadPickup()]);
   const base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose }, pickup);
-  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt);
-  view.object.add(cleaning.object, growing.object, base.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
+  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt);
+  view.object.add(cleaning.object, growing.object, hens.object, base.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
-  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); };
+  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   let snip = 0;
   const hand = new Farmhand(garden, (d) => {
@@ -56,6 +57,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud && performance.now() - snip > 260) { snip = performance.now(); sounds.play('pick', loud, 0.7); } }
     if (d.what === 'planted' && loud) sounds.play('plant', loud);
     if (d.what === 'picked') { if (d.bed) gardening.view.shake(d.bed); if (loud) sounds.play('pick', loud); }
+    if (d.what === 'hens' && loud) sounds.play('pick', loud, 0.8);
     if (d.what === 'packed' && loud) sounds.play('hoe', loud, 1.5);
     if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
     gardening.changed();
@@ -94,7 +96,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     return { hint: on.length ? `Cooking, ${Math.max(1, Math.round((Math.min(...on.map((s) => s.done)) / COOK) * 100))}% done` : c === 'fish' ? 'Fish, backstrap, ribs and ground meat go here' : `No ${what} in your basket or at the stand`, ok: false };
   };
   gardening.special = (e, ahead, dt) => {
-    const atShop = base.special(e, ahead, dt) ?? cleaning.special(e, ahead, dt) ?? growing.special(e, ahead) ?? smokehouse.special(e, ahead, dt) ?? butchery.special(e, ahead, dt);
+    const atShop = base.special(e, ahead, dt) ?? cleaning.special(e, ahead, dt) ?? growing.special(e, ahead) ?? hens.special(e, ahead) ?? smokehouse.special(e, ahead, dt) ?? butchery.special(e, ahead, dt);
     if (atShop) return atShop;
     if (Math.abs(e.x - STAND.x - 1) > HALF + 7 || Math.abs(e.z - STAND.z) > 5) return null;
     /** How far the crosshair passes from a point. */
@@ -156,6 +158,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       base.update();
       cleaning.update(dt, camera);
       growing.update(dt, camera);
+      hens.update(dt, camera, clock());
       butchery.update(dt, camera);
       smokehouse.update(dt, camera);
       if (hand.pouring && dt > 0 && near(hand.x, hand.z) > 0) {

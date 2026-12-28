@@ -2,6 +2,7 @@
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has } from '../farm/base';
 import { CLERK_NAME } from '../farm/clerk';
+import { FEEDER_HOLDS, NESTS_HOLD, feedLeft } from '../farm/coop';
 import type { Farmhand } from '../farm/farmhand';
 import { TUNES, TUNE_IDS, tuned } from '../farm/garage';
 import { CROP_NAME, total } from '../farm/garden';
@@ -22,7 +23,7 @@ import { SUNRISE, SUNSET, clockText, dollars, sales, weather, type AppId } from 
 import { MOON, SUN } from './icons';
 import { button, make, set, type App } from './phone';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', pack: 'Pack crates', cook: 'Cook meals' };
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', pack: 'Pack crates', cook: 'Cook meals', hens: 'Look after the hens' };
 const HUNTS: Record<HuntJob, string> = { deer: 'Hunt deer', rabbit: 'Hunt rabbits', boar: 'Hunt boar', sell: 'Sell spare furs' };
 /** Ears in one lot for the grain buyer. */
 const LOT = 1000;
@@ -85,6 +86,16 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(inside, n ? `Packed: ${ROWS.filter((c) => s.crate[c]).map((c) => `${s.crate[c]} ${CROP_NAME[c][s.crate[c] === 1 ? 0 : 1]}`).join(', ')}. Take some yourself at the table by the door.` : 'Nothing is packed yet. What gets ripe is picked for you.');
         set(send.need, s.send ? `It picks up in ${h} hour${h === 1 ? '' : 's'}, and pays you right away` : 'Turned off. It waits in the crates for you'); send.tick.checked = s.send;
       }
+      const pen = make('div', into); make('h3', pen, '', 'The chicken coop');
+      const eggs = numbers(pen, ['Eggs in the nests', 'Corn left', 'Laid so far']), feeding = make('p', pen, 'small'), tends = toggle(pen, 'The farmhand looks after the hens', (on) => { garden.hand.jobs.hens = on; did(); });
+      function coop() {
+        pen.hidden = !has(garden, 'coop');
+        if (pen.hidden) return;
+        const { coop: s } = garden, { hens } = garden.hand.jobs;
+        eggs(`${s.nests} of ${NESTS_HOLD}`, `${feedLeft(s)} of ${FEEDER_HOLDS}`, s.laid.toLocaleString('en-US'));
+        set(feeding, !s.meals ? 'The feeder is empty. The hens are fine, but they lay no eggs without corn.' : s.nests >= NESTS_HOLD ? 'The nests are full. Gather the eggs and they will lay some more.' : `The corn is enough for ${s.meals} more egg${s.meals === 1 ? '' : 's'}. An egg sells for $${FOOD.egg.price} at the market.`);
+        set(tends.need, hens ? 'He brings them corn from the market, and takes the eggs back to sell' : 'Turned off. You feed them and gather the eggs'); tends.tick.checked = hens;
+      }
       const bench = make('div', into); make('h3', bench, '', 'The workbench'); make('p', bench, 'small', 'It is in the garage. Hold at the bench to do the next one. Each lasts for good.');
       const jobs = TUNE_IDS.map((id) => { const row = make('div', bench, 'line'), words = make('span', row); make('b', words, '', TUNES[id].name); make('small', words, '', `${TUNES[id].about}.`); return { id, cost: make('span', row) }; });
       function workbench() { bench.hidden = !has(garden, 'garage'); for (const { id, cost } of jobs) set(cost, tuned(garden, id) ? 'Done' : dollars(TUNES[id].price)); }
@@ -97,7 +108,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(keep.need, s.keep ? 'The harvest goes into the silos. When they are full it goes to the market' : 'Turned off. The harvest goes to the market. What is in the silos stays there'); keep.tick.checked = s.keep;
         set(some, `Sell ${LOT.toLocaleString('en-US')}, ${dollars(offer(garden, LOT))}`); some.hidden = s.corn <= LOT; set(rest, s.corn ? `Sell all of it, ${dollars(offer(garden, s.corn))}` : 'No corn to sell yet'); rest.disabled = !offer(garden, s.corn);
       }
-      function fill() { silos(); storage(); hydro(); workbench(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
+      function fill() { silos(); storage(); hydro(); coop(); workbench(); for (const { id, need, cost } of rows) { const b = BUILDS[id], up = has(garden, id), short = b.price - garden.stand.cash; set(need, up ? `${b.about}.` : `${b.about}. ${b.where}${short > 0 ? `. ${dollars(short)} to go` : ''}.`); set(cost, up ? 'Built' : dollars(b.price)); } }
       return { fill };
     } },
     supply: { page: (into) => createSupplyPage(into, garden, { changed: () => gardening.changed(), go }) },

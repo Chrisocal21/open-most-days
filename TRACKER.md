@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 49 | 33% |
-| Still to do | 100 | 67% |
-| **All** | **150** | `▒▒▒░░░░░░░` |
+| Built or partly built, waiting for you to look | 50 | 33% |
+| Still to do | 100 | 66% |
+| **All** | **151** | `▒▒▒░░░░░░░` |
 
 <!-- /totals -->
 
@@ -48,6 +48,7 @@ Say yes to one and its tasks get ticked.
 | 21 | **The hunting shed:** hang, skin and cut animals by the woods, with six more hooks to dry hides, $600 | 18.5 |
 | 22 | **The fishing shed:** clean fish into fillets that sell for more, and keep up to 60 on ice, $450 | 18.6 |
 | 23 | **The hydroponic house:** lettuce, strawberries and tomatoes that grow, pick and sell themselves, $1,200 | 18.7 |
+| 24 | **The chicken coop:** five hens in a yard, corn in the feeder, eggs in the nests and a fridge for them at the market, $400 | 18.8 |
 
 ## Next, in Chris's order
 
@@ -55,8 +56,8 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 
 | | What | Where it stands |
 |---|---|---|
-| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6) and the hydroponic house (18.7) are built, waiting for a look. Next up: 18.8, the chicken coop |
-| 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | Planned |
+| 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6), the hydroponic house (18.7) and the chicken coop (18.8) are all built, waiting for a look |
+| 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | **Next up** |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
 | 5 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
@@ -99,7 +100,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
-| Now | 18. The home base | `▒▒▒▒▒▒▒▒░░` | 0 | 7 | 2 | 78% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒▒▒░` | 0 | 8 | 1 | 89% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
@@ -107,7 +108,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
-| Later | 15. The look and the sound | `▒▒░░░░░░░░` | 0 | 1 | 5 | 17% |
+| Later | 15. The look and the sound | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |
@@ -119,7 +120,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 
 - [ ] Build the fishing worker the way it was planned?
 - [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who is the fishing worker?
-- [ ] Where did `chicken.glb` come from? If you made it with Meshy, the coop needs no new model.
+- [x] Where did `chicken.glb` come from? No longer needed: the hens are our own shapes, made in code.
 - [ ] Tasks 0.3 to 0.6 are about copying Least Concern and taking the survival parts out. The game was built fresh, borrowing small pieces instead. Drop them, or keep them?
 - [ ] Speed on the laptop: tasks 0.2 and 0.11 still need numbers from Chris
 

@@ -1,5 +1,6 @@
 /** Draws what is out for sale at the market, on the trays in market.ts, and the light and glass of its fridges. No rules in here. The building is in world/works.ts. */
 import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, Vector3, type BufferGeometry, type Camera, type Material } from 'three/webgpu';
+import { eggCarton } from './coopView';
 import type { Loose } from './cornView';
 import type { Garden } from './garden';
 import { BERRY, CARROT, COB, HEAD, HEADED, ONION, SPUD, tomatoSkin } from './held';
@@ -26,7 +27,8 @@ export function createMarketView(heightAt: (x: number, z: number) => number, fru
   const strips = (color: Color): Laid[] => [{ shape: meats.jerky.geometry, skin: Object.assign(copy(meats.jerky.material), { color }), size: 0.17, across: 0.058, back: 0.19, lift: 0.008, layers: 3, turn: (i) => end + (some(i) - 0.5) * 0.5 }];
   const hides = (skin: Material, size: number): Laid[] => [{ shape: meats.folded, skin, size, across: 0.8, back: 0.5, lift: 0.005 + size * 0.045, layers: 3, turn: (i) => (some(i) - 0.5) * 0.3 }];
   const furs: Record<HideId, Laid[]> = { deerhide: hides(meats.fur('deer', false), 0.52), rabbitfur: hides(meats.fur('rabbit', false), 0.36), boarhide: hides(meats.fur('boar', false), 0.46), drydeer: hides(meats.fur('deer', true), 0.52), dryrabbit: hides(meats.fur('rabbit', true), 0.36), dryboar: hides(meats.fur('boar', true), 0.46), bearhide: hides(meats.fur('bear', false), 0.56), drybear: hides(meats.fur('bear', true), 0.56) };
-  const LAID: Record<ProductId, Laid[]> = {
+  const carton = eggCarton(), LAID: Record<ProductId, Laid[]> = {
+    egg: [{ shape: carton.geometry, skin: carton.material, size: 1, across: 0.172, back: 0.12, lift: 0.002, each: 6, turn: (i) => (some(i) - 0.5) * 0.08 }],
     ...furs, bluegillfillet: cut(meats.bluegillfillet, 0.23, 0.155), pikefillet: cut(meats.pikefillet, 0.33, 0.165),
     backstrap: cut(meats.backstrap, 0.32, 0.14), belly: cut(meats.belly, 0.24, 0.16, { layers: 1 }), ribs: cut(meats.ribs, 0.29, 0.21), rabbit: cut(meats.rabbit, 0.23, 0.17), ground: cut(meats.ground, 0.21, 0.16), meat: cut(meats.meat, 0.2, 0.16),
     ribplate: cut(meats.ribplate, 0.24, 0.23), burger: cut(meats.burger, 0.14, 0.15),

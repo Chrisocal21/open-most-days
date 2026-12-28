@@ -15,33 +15,24 @@ Open Most Days is a calm first-person farming game in the browser: modern-day sm
 
 ## Meshy: the short list
 
-Meshy costs credits, so it is only for things the game must have that we do not own, cannot find free, and cannot build well from simple shapes. Chris presses the button. That leaves four models, and only the first one is near:
+Meshy costs credits, so it is only for things the game must have that we do not own, cannot find free, and cannot build well from simple shapes. Chris presses the button. That leaves three models, all for fishing. The hen (M1) is crossed off: Claude made the hens in code.
 
 | | Model | Needed for | When |
 |---|---|---|---|
-| M1 | **Hen** | The chicken coop (task 18.8) | Soon, but do the check below first. It may cost nothing. |
 | M2 | **Trout** | More fish (8.2) | Wait until the fishing step |
 | M3 | **Largemouth bass** | More fish (8.2) | Wait until the fishing step |
 | M4 | **Channel catfish** | More fish (8.2) | Wait until the fishing step |
 
-**Check before spending anything on the hen:** Chris already has `assets-library/chicken.glb`. Nobody wrote down where it came from. If Chris made it with Meshy, we use it and M1 is crossed off. If it was downloaded, or Chris cannot say, make M1.
-
-### Settings for all four
+### Settings for all three
 
 - Realistic, and a single animal on its own. No base, no ground, no text.
 - Export **GLB** with textures, 1K if there is a choice.
-- About **3,000 triangles** for the hen and **2,000** for each fish.
+- About **2,000 triangles** for each fish.
 - No bones or movements. The game moves them in code.
 - Make one picture first, let Chris approve it, then turn that picture into the model. That saves credits.
 - Write down the date, the prompt, and whether the Meshy plan was free or paid. The credits page needs it.
 
 ### Prompts to paste
-
-**M1, hen**
-
-> A realistic adult farm hen standing in a relaxed neutral pose, legs slightly apart, wings folded, head up and looking forward. Rusty brown feathers with darker tail tips, small red comb and wattles, yellow legs. A little scruffy, healthy, ordinary backyard hen. Full body, side view, plain light gray background, soft even light, no ground, no shadow, no text.
-
-One hen is enough. We recolour it in code for the other four.
 
 **M2, trout**
 
@@ -128,7 +119,6 @@ Only after the five jobs above. Claude Code can build all of these itself, so no
 | Set | Pieces | Needed for |
 |---|---|---|
 | Plant house | Water channel 2 m long, channel stand, water tank, small pump, grow light | 18.7. This is being built next, so ask Chris before starting it. |
-| Coop yard | Wire fence panel 2 m, gate, hanging feeder, waterer, three nest boxes, egg, egg carton | 18.8. Match the approved coop picture. |
 
 Rules for any model made in code:
 

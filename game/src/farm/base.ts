@@ -2,10 +2,10 @@
 import type { Garden } from './garden';
 import { SHED, SOUTHWARD, atShed, inYard, yard } from './machines';
 import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
-import { toWorld, type Building } from '../world/farmyard';
+import { FARMYARD, toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
-export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro';
+export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro' | 'coop';
 export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
@@ -38,6 +38,11 @@ export const atGlass = (x: number, out: number) => toWorld(GLASS, x, out);
 export const CHANNELS = [{ x: -2.4, wide: 1.02, tall: 0.72 }, { x: 0, wide: 0.42, tall: 0.86 }, { x: 2.5, wide: 0.44, tall: 0.36 }], CHANNEL = { back: -5.2, front: 2.8 };
 export const PACK = { x: -2.45, z: 4.15, wide: 0.82, deep: 1.75, tall: 0.86 }, TANK = { x: 2.4, z: 4.25, r: 0.5, tall: 1.35 };
 const inGlass = (x: number, z: number, wide: number, deep: number) => ({ x: GLASS.x, z: GLASS.z, yaw: GLASS.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } });
+/** The hens' yard, in front of the coop that has always stood there, in the coop's own metres: the fence and its gate, the ramp up to the hens' door, and the feeder, the water and the nest boxes. */
+export const COOP = FARMYARD.find((b) => b.model === 'chicken-coop')!, atCoop = (x: number, out: number) => toWorld(COOP, x, out);
+export const YARD = { half: 3.7, back: 1.65, front: 8.2, tall: 1.2, gate: 1.3 }, RAMP = { x: -0.59, top: 1.6, foot: 2.86, tall: 0.31 };
+export const FEEDER = { x: -2.1, z: 5.2, r: 0.27 }, WATERER = { x: 2.2, z: 5.7, r: 0.27 }, NESTS = { x: 1.98, out: 2.02, wide: 1.56, deep: 0.5, tall: 0.6 };
+const inPen = (x: number, z: number, wide: number, deep: number) => ({ x: COOP.x, z: COOP.z, yaw: COOP.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } }), { half: YW, back: YB, front: YF, gate: YG } = YARD;
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
@@ -81,6 +86,12 @@ export const BUILDS: Record<BuildId, Build> = {
     walls: [inGlass(0, GLASS.back, 2 * GLASS.half + 0.14, 0.14), ...[-1, 1].flatMap((e) => [inGlass(e * GLASS.half, 0, 0.14, GLASS.front - GLASS.back), inGlass((e * (GLASS.half + GLASS.door.wide / 2)) / 2, GLASS.front, GLASS.half - GLASS.door.wide / 2, 0.14)]),
       ...CHANNELS.map((c) => inGlass(c.x, (CHANNEL.back + CHANNEL.front) / 2, c.wide, CHANNEL.front - CHANNEL.back)), inGlass(PACK.x, PACK.z, PACK.wide, PACK.deep)],
   },
+  coop: {
+    name: 'Chicken coop', price: 400, about: 'Five hens in a yard of their own. Feed them corn and sell the eggs', where: 'At the old coop, by the garden',
+    sign: { ...atCoop(0, YF + 1.2), yaw: COOP.yaw }, corners: [atCoop(-YW, YB), atCoop(YW, YB), atCoop(-YW, YF), atCoop(YW, YF)],
+    posts: [], thick: 0, yaw: COOP.yaw, round: [FEEDER, WATERER].map((p) => ({ ...atCoop(p.x, p.z), r: p.r })),
+    walls: [...[-1, 1].flatMap((e) => [inPen(e * YW, (YB + YF) / 2, 0.1, YF - YB), inPen((e * (YW + YG / 2)) / 2, YF, YW - YG / 2, 0.1), inPen((e * (YW + 3)) / 2, YB, YW - 3, 0.1)]), inPen(-YG / 2, YF + YG / 2, 0.08, YG), inPen(NESTS.x, NESTS.out, NESTS.wide, NESTS.deep)],
+  },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
 /** The ground under each, cleared before it is built: nothing grows or lies there. */
@@ -89,6 +100,10 @@ export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
 CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 });
+{ // the hens have scratched their yard bare
+  const at = [atCoop(-YW, YB - 1), atCoop(YW, YB - 1), atCoop(-YW, YF), atCoop(YW, YF)], xs = at.map((p) => p.x), zs = at.map((p) => p.z), c = Math.cos(COOP.yaw), s = Math.sin(COOP.yaw);
+  CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });
+}
 /** Seconds you hold to put one up. */
 export const RAISING = 2.4;
 /** How much faster the machines run once they are kept under the cover. */

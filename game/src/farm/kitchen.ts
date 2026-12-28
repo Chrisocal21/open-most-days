@@ -16,7 +16,9 @@ export type HideId = 'deerhide' | 'rabbitfur' | 'boarhide' | 'bearhide' | 'dryde
 export type SmokedId = 'jerky' | 'rabbitjerky' | 'smokedroast' | 'bacon' | 'smokedchop' | 'smokedribs' | 'smokedbluegill' | 'smokedpike';
 /** Cleaned at the fishing shed, by the tray. */
 export type FilletId = 'bluegillfillet' | 'pikefillet';
-export type FoodId = FishId | FilletId | CutId | MealId | HideId | SmokedId;
+/** From the hens. */
+export type EggId = 'egg';
+export type FoodId = EggId | FishId | FilletId | CutId | MealId | HideId | SmokedId;
 export const FISH: FishId[] = ['bluegill', 'pike'];
 /** What each fish is cleaned into. The rules are in fishShed.ts. */
 export const FILLETS: Record<FishId, FilletId> = { bluegill: 'bluegillfillet', pike: 'pikefillet' }, FILLET_IDS: FilletId[] = Object.values(FILLETS);
@@ -28,9 +30,10 @@ export const HIDE_IDS: HideId[] = [...Object.values(RAW), ...Object.values(DRIED
 export const SMOKES = { meat: 'jerky', rabbit: 'rabbitjerky', roast: 'smokedroast', belly: 'bacon', chop: 'smokedchop', ribs: 'smokedribs', bluegill: 'smokedbluegill', pike: 'smokedpike' } as const satisfies Partial<Record<FishId | CutId, SmokedId>>;
 export type Smokable = keyof typeof SMOKES;
 export const SMOKABLE = Object.keys(SMOKES) as Smokable[], SMOKED: SmokedId[] = Object.values(SMOKES);
-export const FOOD_IDS: FoodId[] = [...FISH, ...FILLET_IDS, ...CUT_IDS, ...MEALS, ...HIDE_IDS, ...SMOKED];
+export const FOOD_IDS: FoodId[] = ['egg', ...FISH, ...FILLET_IDS, ...CUT_IDS, ...MEALS, ...HIDE_IDS, ...SMOKED];
 /** What to call one of them, and several; and dollars each. */
 export const FOOD: Record<FoodId, { name: [string, string]; price: number }> = {
+  egg: { name: ['egg', 'eggs'], price: 2 },
   bluegill: { name: ['bluegill', 'bluegill'], price: 4 }, pike: { name: ['pike', 'pike'], price: 12 },
   bluegillfillet: { name: ['tray of bluegill fillets', 'trays of bluegill fillets'], price: 6 }, pikefillet: { name: ['tray of pike fillets', 'trays of pike fillets'], price: 18 },
   roastcorn: { name: ['roast corn', 'roast corn'], price: 4 }, roastpotato: { name: ['roast potato', 'roast potatoes'], price: 2 }, salad: { name: ['salad', 'salads'], price: 12 },

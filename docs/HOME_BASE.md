@@ -4,7 +4,7 @@ Asked for by Chris, Dec 27, 2026. Part of the plan. The front page is [MASTER.md
 
 **The goal for now:** you can do each thing, and you can sell what comes out of it. Deeper mechanics come later.
 
-**Free parts only.** Free repos, free models, free textures, or shapes made in our own code. The one Meshy exception is a hen, if we need one (see [the ChatGPT guide](CHATGPT_GUIDE.md)). Each one needs a written source and a license that allows a public project.
+**Free parts only.** Free repos, free models, free textures, or shapes made in our own code. No Meshy was needed for these. Each one needs a written source and a license that allows a public project.
 
 ## How a base building works
 
@@ -30,7 +30,7 @@ Prices are small to start and get set when each one is built. Placing pieces you
 | 18.5 | **Hunting shed:** hanging rail, skinning table, hide rack | Near the hunter's camp, where a truck can reach | Skin and cut up animals at home, using the butcher shop's rules | Our own code, and the rack and table we have |
 | 18.6 | **Fishing shed:** cleaning table, ice chest, rod rack | By the driveway | Clean fish into fillets, which sell for more than whole fish, and keep them on ice | Our own code, and the fish we have |
 | 18.7 | **Hydroponic house** | The empty pasture east of the farmhouse | Lettuce, strawberries and tomatoes in water channels. It waters and picks itself | Our own code, and the plants we have |
-| 18.8 | **Chicken coop:** yard, feeder, water, nest boxes, five hens | The coop already standing there | Feed them, collect eggs, sell eggs | The coop we have. Hens: the old chicken file if Chris can say where it came from, else a new one from the short Meshy list. |
+| 18.8 | **Chicken coop:** yard, feeder, water, nest boxes, five hens | The coop already standing there | Feed them, collect eggs, sell eggs | The coop we have. The hens and the yard are our own code. |
 
 Exact spots get checked against the roads, the workers' paths and the machines' turning room when each one is built.
 

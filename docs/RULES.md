@@ -67,10 +67,20 @@ Do not upgrade, add or swap a library without asking Chris.
 2. **The hands rule.** Every job in the game can run itself. Doing it by hand is the fun choice, never a chore you are stuck with. The garden starts out by hand, and your farmhand works the big fields. Changed by Chris, Dec 26.
 3. **Nothing is lost for good.** Dry crops pause. Rabbits nibble. No wipeouts.
 4. **Old saves always load.** Land that exists never moves, changes shape or gets a new seed.
-5. **The laptop is the judge.** At least 60 fps there. Run F9 before and after anything visual. If it fails, make it lighter or take it out.
+5. **The laptop is the judge.** At least 60 fps there. Run the F9 film once before a push that changes how the game looks, not before and after every task. If it fails, make it lighter or take it out. Changed Dec 27, to keep sessions short.
 6. **Growth, selling and refunds are pure functions with tests.** Losing a harvest or doubling cash is the worst bug this game can have.
 7. **Rules and looks stay in separate files.** Sizes, costs and prices in one, meshes and textures in another.
 8. **Never say something works unless you ran it.** If you could not see it on screen, say that.
+
+## Keep testing light
+
+Pictures and long printouts fill up the chat, and then Chris has to compact. Added Dec 27.
+
+1. While building, run only the tests for the files you changed. Run the type check, all the tests and the build once, at the end.
+2. Two or three pictures per task, small ones. Chris is the one who judges the look.
+3. Print only the last few lines of any command.
+4. Rules about money, harvests and saves still get full tests. Never skip those.
+5. One task per chat. When it is done, bring `START_HERE.md` up to date and tell Chris to start a new chat.
 
 ## Borrowing rules
 

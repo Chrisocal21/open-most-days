@@ -7,6 +7,7 @@ import { COLUMNS, COOK, CUT_IDS, DEEP, FILLET_IDS, FISH, FOOD_IDS, SMOKABLE, SMO
 import { KINDS } from '../animals/kinds';
 import { BUILD_IDS, type BuildId } from './base';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
+import { EGG_BASKET, FEEDER_HOLDS, NESTS_HOLD, PER_CORN, EVERY, SACK, newCoop, type Coop } from './coop';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
 import { COLLECTS, CRATE_HOLDS, LONG, ROWS, newHydro, type Hydro } from './hydro';
 import { ROUND, newShed, type HuntShed } from './huntShed';
@@ -22,7 +23,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 22, SQUARE = '0,0';
+export const VERSION = 23, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -57,6 +58,8 @@ export type SaveFile = {
   fishShed: FishShed;
   /** Since version 22. */
   hydro: Hydro;
+  /** Since version 23. */
+  coop: Coop;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -71,7 +74,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
   hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
-  built: [...g.built], silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
+  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -108,6 +111,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 20) f = { ...f, version: 20, shed: newShed() }; // the hunting shed came in
   if (f.version < 21) f = { ...f, version: 21, fishShed: newFishShed() }; // the fishing shed came in, and fillets with it
   if (f.version < 22) f = { ...f, version: 22, hydro: newHydro() }; // the hydroponic house came in
+  if (f.version < 23) f = { ...f, version: 23, coop: newCoop() }; // the hens came in, and eggs with them
   return f;
 };
 
@@ -149,6 +153,8 @@ export function unpack(file: SaveFile): Garden {
   let space = CRATE_HOLDS;
   for (const c of ROWS) space -= hydro.crate[c] = whole(y?.crate?.[c], space);
   if (Array.isArray(y?.rows) && y.rows.length === ROWS.length) hydro.rows = ROWS.map((crop, r) => Array.from({ length: LONG }, (_, i) => { const p = y.rows[r]?.[i]; return { crop, planted: num(p?.planted, 0, 1e9, 0), grown: num(p?.grown, 0, 1e9, 0), set: Array.from({ length: CROPS[crop].spots }, (_, k) => num(p?.set?.[k], 0, 1e9, DRY_HOURS)) }; }));
+  const { coop } = g, e = f.coop;
+  if (e) Object.assign(coop, { meals: whole(e.meals, FEEDER_HOLDS * PER_CORN), part: num(e.part, 0, EVERY, 0), nests: whole(e.nests, NESTS_HOLD), bag: whole(e.bag, EGG_BASKET), load: whole(e.load, 1000), sack: whole(e.sack, SACK), laid: whole(e.laid, 1e9) });
   const { smoke } = g, s = f.smoke;
   smoke.wood = whole(s?.wood, WOODPILE); smoke.fire = num(s?.fire, 0, FIREBOX, 0);
   for (const id of SMOKED) { smoke.bag[id] = whole(s?.bag?.[id], SMOKE_BAG); smoke.made[id] = whole(s?.made?.[id], 1e9); }
