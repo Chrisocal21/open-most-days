@@ -371,3 +371,7 @@ Additional low-cost candidates: chess/checkers, cards, dominoes, tabletop foosba
 - No suitably licensed, verified drop-in browser repos selected for cornhole, horseshoes, shuffleboard, disc golf or ring toss. These are small original implementations using the same aim/power/release, flight or rolling-ball physics and scoring system. Fair/exhibitions, fishing tournaments, gardening contests and photography can reuse the existing OMD activities, photo journal, and NPC scheduling; Ruckus Live for event rounds. No second game engine.
 - Start with pool plus darts, then a single original arcade cabinet, then one mini golf hole and one bowling lane; each needs Chris's playtest. Current build order unchanged.
 - **Before reuse:** record repo URL, exact revision and files, all licenses/credits in a third-party notice inventory; audit dependencies, all media, required attribution and modifications; isolate and test; use OMD scene, time, inputs, inventory and save. Register any approved asset in ASSET_TRACKER (source and status) rather than regenerate. Treat each as FOUND, not acquired, integrated, live or approved. No model generation or spending.
+
+## Real phone companion app
+
+Chris requested a real-phone companion while the PC game runs: one live map and NPC assignments remotely, with no direct character/world actions. See [COMPANION_APP.md](COMPANION_APP.md) for the separate architecture, Ruckus reuse, scope, security, connectivity limits and phased Claude handoff. This is not a recreation mini-game, additional simulation or change in current build order.
