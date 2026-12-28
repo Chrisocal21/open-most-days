@@ -1,6 +1,6 @@
 # Player pickup — reuse plan
 
-**Dec 27, 2026 · Proposal awaiting Chris's implementation approval.** The pickup appearance and modular asset rule are approved. This is a design handoff, not a gameplay change, new GLB, paid Meshy job or approval to import source code wholesale. Claude Code owns the build.
+**Dec 27, 2026 · REUSE PLAN AND STAGE 1 APPROVED BY CHRIS.** The pickup appearance and modular asset rule are approved. Stage 1 is cleared for Claude Code to implement; no gameplay code has changed yet. This is not authorization for paid Meshy work, wholesale source imports, new dependencies, or later milestones.
 
 ## The vehicle
 
@@ -13,7 +13,7 @@
 
 Reviewed local checked-out sources; the listed tests exist, but were not run. Confirm ownership and third-party terms before copying. Adapt the small standalone functions to OMD's types and existing simulation, do not copy entire apps, dependencies, assets or world data.
 
-| Game / local revision | Files | Proposed reuse |
+| Game / local revision | Files | Approved reuse plan |
 |---|---|---|
 | Salvage Road `18193a4` | `src/rules/driving.ts`, `tests/driving.test.ts` | Throttle, reverse only after slowing/stopping, brake, steering limits, resistance. Plain TypeScript; tune for relaxed speed and forgiving handling. |
 | Salvage Road | `src/rules/vehicleZones.ts`, `tests/vehicleZones.test.ts` | Front/door/bed interaction zones and side-aware entry/exit; use OMD measurements instead of Salvage Road's truck dimensions. |
@@ -45,4 +45,4 @@ OMD currently uses Three.js and IndexedDB; no Rapier/Cannon in local game packag
 | 3 | Wildlife photography | Optional discoveries/photo journal, no income required |
 | Later | Woodworking, camping, metal detecting, orchards, birdwatching, antique hunting, boating | Reuse modular cargo and existing tools where practical; each gets Chris's approval before implementation. |
 
-**Chris's decision:** approve reuse plan and first milestone before porting code; no Meshy. 
+**Chris's decision (Dec 27):** approved the reuse plan and Stage 1. Implement Stage 1 first; verify tests, build and Chris's playtest before proceeding to cargo or customization. No Meshy. Stages 2 and 3 remain queued for review.
