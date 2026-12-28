@@ -74,6 +74,24 @@ Chris asked to return to the player truck and consider a Meshy upgrade only afte
 - Preserve named mount sockets, attachment compatibility, clear cargo volumes and opening arcs. Attach/remove while parked, persist selected parts and trailer connection. Remove/swap attachments back into ownership without deleting goods or duplicating stock. Test each accessory and allowed combinations; no meshes permanently fused to the pickup.
 - Stage 1: all existing cab doors, hood, tailgate and simple cab/engine-bay geometry; verify easy driving. Stage 2: actual visible goods transfer and storage. Stage 3: functional optional mounted kits, trailer and accessory shop. Absence of a separate hinge, open cavity or trailer attachment is a blocker; a Meshy preview alone does not satisfy these requirements.
 
+## Modular configurations — Chris's expanded direction, Dec 27
+
+Chris approved the six accessory visual reference and requested a separate hood rack, removable flat camper platform over the rear bed for long trips, and mobile butcher and tannery accessories. These are design requirements, not additional paid model orders or authorization to skip milestone review. One shared truck chassis with interchangeable kits; no six duplicate vehicles.
+
+| Configuration | Removable equipment | Game use |
+|---|---|---|
+| Stock / everyday | Empty bed, rear receiver hitch | Default hauling; no mandatory accessory |
+| Farm / market | Low flat hood rack, bed side rails, utility rack, separate crates, sacks and milk cans | Crop, dairy, supplies and distribution |
+| Hunting | Low front game basket, rails, secured whole-game proxy in bed | Transport whole game to home or Walt; preserve existing field vs. full processing choice |
+| Fishing | Rod-holder rack, cooler with own lid, tackle box | Fish and equipment storage; attach boat trailer if desired |
+| Camper / long trips | Removable flat slatted bed-top platform with bolt-on legs, separate secured camping bags; keep bed space below accessible | Long-trip supply capacity; no permanent canopy or camper body |
+| Mobile processing | Distinct stainless butcher worktop and separately mounted tannery/ leatherwork bench with covered containers, drying frame; optional trailer version | Park & deploy modular stations. Reuse existing game inventory/recipe rules, never duplicate or delete cargo. Actual recipes/yields/price and unlock balance await separate approval. |
+
+- The hood rack must be a shallow tray (not light bar, not roof rack). Compatible mount and cargo clear the driver's sightline and hood travel; remove/stow cargo before opening and provide a separate rack-removal action. Validate geometry before modeling hinges. The front bumper basket is a different optional attachment.
+- Flat camper platform is an independent bed-mounted rack, not a new truck or fixed shell. It reserves an appropriate attachment zone and height/clearance. Allow rack removal without losing cargo; mixed storage and clearance tested.
+- Mobile butcher and tannery are independent swappable stations with their own input/output storage and compatible mounting sockets. Prefer one kit at a time if physical space or recipe separation requires it. Reuse existing butcher and hide/drying logic; mobile/full yield and tannery recipes are not decided yet. Abstract non-graphic game interactions, no real-world processing how-to. Only deploy/use when parked; stow before driving. No permanent body alteration.
+- Accessory mounting in game uses existing inventory/vehicle attachment rules; buy with in-game currency, swap/remove and persist ownership. No need for full mechanical repair or drivetrain disassembly. Exploded concept is an art reference: some components are shown shifted for visibility; actual models must have four separate rollable wheels and intact bed sides, rear hinged tailgate only, measured dimensions/pivots/clearance. Do not send a collage/exploded sheet as one Meshy-generation input.
+
 ## Hobbies (proposals, not implementation approval)
 
 | Priority suggestion | Hobby | Reusable system |
