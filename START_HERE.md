@@ -24,7 +24,7 @@ Short plain answers. Do one task, keep the testing light, then stop.
 
 ## If you are an AI tool
 
-1. Read [docs/RULES.md](docs/RULES.md), then [TRACKER.md](TRACKER.md).
+1. Read [docs/RULES.md](docs/RULES.md), then [TRACKER.md](TRACKER.md) and [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md).
 2. Before anything else, run `git status` and look at the next part.
 
 ### What is on GitHub
@@ -44,7 +44,7 @@ Everything up to Dec 27, 2026, with the chicken coop (18.8). If `git status` sho
 Chris gave Claude the wheel on the order: build one thing, stop for a look and a compact, then go on.
 
 1. **Two more farmhands (16.11), and pick the field each one works (18.9).**
-2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18).
+2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18). Chris approved Stage 1 driving and reuse of existing game systems; see [PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) for scope, source files and tests. Cargo and optional add-ons follow review; no Meshy.
 3. Fishing: the boat, more fish, somebody to fish for you (8.2 to 8.5).
 4. Then talking up close (16.12), the stores (Phase 17) and vehicles for the workers (17.5).
 
@@ -73,6 +73,7 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 | File | What it holds |
 |---|---|
 | [TRACKER.md](TRACKER.md) | How far along, what is next, what is for later |
+| [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) | Latest Chris approvals, pickup scope, asset queue and links to detailed plans |
 | [docs/TASKS.md](docs/TASKS.md) | Every task |
 | [docs/HOME_BASE.md](docs/HOME_BASE.md) | The plan being built now |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | How each piece of the code works |
