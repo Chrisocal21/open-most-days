@@ -44,7 +44,7 @@ Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using th
 Chris gave Claude the wheel on the order: build one thing, stop for a look and a compact, then go on.
 
 1. **Growing the business (Phase 19).** The hunter uses your hunting shed (19.1) and the crew page (19.2): built, waiting for a look. So is the bunkhouse (19.3). The new workers and the Millers' markets are stand-ins: they are there, but do nothing. All their names, lines, signs and colours are in `game/src/farm/cast.ts`, for ChatGPT's work to replace. Next is making them real, starting with two more farmhands (16.11, 18.9).
-2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18). Chris approved Stage 1 driving and reuse of existing game systems; see [PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) for scope, source files and tests. Cargo and optional add-ons follow review; no Meshy.
+2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18). Chris approved Stage 1 driving and selected his existing Salvage Road El Cajon (optimize source geometry first); see [PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) for scope, source files and tests. Cargo and optional add-ons follow review; no Meshy.
 3. Fishing: the boat, more fish, somebody to fish for you (8.2 to 8.5).
 4. Then talking up close (16.12), the stores (Phase 17) and vehicles for the workers (17.5).
 
@@ -56,7 +56,7 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 
 - ChatGPT's workers (`docs/NEW_WORKERS.md`) and Millers (`docs/MILLER_MARKETS.md`) have different names from the stand-ins in `game/src/farm/cast.ts`. They are not in the game yet. Ask Chris before swapping them in.
 - The Meshy bunkhouse is on this laptop only, in `assets-library/incoming`. It is 186 MB and 5.9 million triangles in one piece, so it cannot go in the game or on GitHub as it is. The doors are not separate.
-- Chris approved the first step of driving the pickup: `docs/PLAYER_PICKUP.md`, task 9.15.
+- Chris approved the first step of driving and selected his existing Salvage Road El Cajon as the player model: `docs/PLAYER_PICKUP.md`, task 9.15. No new Meshy.
 - Suggested prices for machines and vehicles are in `docs/DECISIONS.md`, not in the game. ChatGPT's full list is `docs/STORE_PRICES.md`.
 - The store's truck that collects crates, from the storage and the hydroponic house, is not shown.
 - Buildings at Home are not on the M map. Machines have no engine sound.
