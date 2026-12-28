@@ -27,6 +27,8 @@
 | Brown trout (M2) | **Visual approved by Chris.** Whole fish, olive-gold back, dark and red spots, straight side profile | **Brown Trout Side Profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
 | Largemouth bass (M3) | **Visual approved by Chris.** Whole fish, olive-green profile, dark lateral stripe | **Largemouth Bass Side Profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
 | Channel catfish (M4) | **Visual approved by Chris.** Whole fish, gray-blue body, whiskers, forked tail | **Realistic channel catfish side profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
+| Field & Fence Supply sign | **Visual approved by Chris.** Dark green hand-painted lettering, weathered cream wood and red trim | **Weathered Field & Fence Supply Sign.png**, ChatGPT ImageGen, Dec 27; original 2D reference | Approved sign art only; verify final texture size, use existing game sign geometry. No Meshy. |
+| Still Runs Auto sign | **Visual approved by Chris.** Faded navy lettering, weathered cream wood and barn-red border | **Weathered Still Runs Auto dealership sign.png**, ChatGPT ImageGen, Dec 27; original 2D reference | Approved sign art only; verify final texture size, use existing game sign geometry. No Meshy. |
 
 **Current approved mockup queue:** female worker + brown trout + largemouth bass + channel catfish. All four are **approved for appearance only, parked for Meshy**, no new GLBs, no animation requests, no license claims or imports. Chris will select what gets made and when. Images stay in Chris's art library / incoming asset workflow, not in the public repository.
 
@@ -157,3 +159,5 @@ For the next asset: check this registry, `PARTS_LIST.md`, credits and existing p
 **Log, Dec 27 (tidy up, Claude Code):** Moved with the other design files into `docs/`. Bear behavior settled, fishing worker and build order matched to the plan.
 
 **Log — Dec 27 (visual approvals):** Chris approved the three fish references and instructed that approved mockups remain in the approval list without Meshy generation unless he specifically chooses them. Female worker reference is similarly parked. No generation, rigging, downloads, or game code changed; no Meshy credits used.
+
+**Log — Dec 27 (store signs):** Chris approved Field & Fence Supply and Still Runs Auto sign mockups; explicitly no Meshy. Two original 2D sign references saved in the art library; not imported or tested.
