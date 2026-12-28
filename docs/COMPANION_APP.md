@@ -1,5 +1,9 @@
 # Open Most Days — real-phone companion app
 
+## Latest scope gate — Dec 28 (Chris)
+
+The real-phone companion stays **planned, no new implementation/relay/provider workstream until Farming, Fishing, Hunting and Cooking are complete and Chris approves the core**. Refer to [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md). Preserve the required interactive cached offline 3D map and truthful unavailable dynamic state. Core-required fixes may continue through existing tasks; do not start the companion early as an easy win, or expose fake app controls. No paid hosting, provider setup or accounts. After the gate, choose one small proof with Chris, using the existing map and common worker commands.
+
 **Chris requested this direction on Dec 28, 2026.** Plan and handoff for Claude. Chris wants a real companion app on a phone (not only the phone already inside the game). When his actual game is running on a home PC or another computer, he can open the real-phone app over Wi-Fi **or cellular/another internet connection** to see the interactive game map and direct his NPC crew. **He cannot walk, drive, harvest, shoot, fish, cook or personally interact with world objects remotely.** The NPCs are the only remotely controllable part of the game. This is a feature direction, not an authorization to provision paid services, introduce accounts, publish, or reorder current tasks. The first proof and any hosted relay should be scheduled with Chris.
 
 ## Chris's locked map and offline requirements (Dec 28)
