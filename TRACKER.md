@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 70 | 39% |
-| Still to do | 109 | 61% |
+| Built or partly built, waiting for you to look | 71 | 39% |
+| Still to do | 108 | 60% |
 | **All** | **180** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
@@ -64,6 +64,7 @@ Say yes to one and its tasks get ticked.
 | 37 | **Load your El Cajon:** open the tailgate, click to put a basket or an animal in, R for something else | 9.16 |
 | 38 | **Hal cooking** at the grill | 19.15 |
 | 39 | **The quiet:** birds by day, crickets at night, an owl early in the morning | 15.12 |
+| 40 | **People wave, nod and talk to each other,** and greet you when you walk up | 16.13 |
 
 ## Next, in Chris's order
 
@@ -72,7 +73,8 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 | | What | Where it stands |
 |---|---|---|
 | 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6), the hydroponic house (18.7) and the chicken coop (18.8) are all built, waiting for a look |
-| | **The order right now:** the El Cajon (9.15), photography with photo mode (9.20, 15.5), camping (9.19), more worker equipment with machine dust (19.9, 15.10), bumps on people (15.11), your own fields (18.11) | **The El Cajon is built, waiting for a look** |
+| | **Core first** (Chris, Dec 28): finish farming, fishing, hunting and cooking before anything big. [The gate](docs/ENGINEERING_ROADMAP.md) | Suggested next: somebody to fish for you (8.3). It is the only one of the four that cannot run itself |
+| | **The order before that:** the El Cajon (9.15), photography with photo mode (9.20, 15.5), camping (9.19), more worker equipment with machine dust (19.9, 15.10), bumps on people (15.11), your own fields (18.11) | **The El Cajon is built, waiting for a look** |
 | 2 | **Growing the business** (19.1 to 19.6): the hunter uses your shed, a crew page, a bunkhouse, two more farmhands (16.11, 18.9), more hunters, and the Millers' markets | Asked for by Chris, Dec 27. 19.1 to 19.3, the two farmhands (16.11) picking strips for each (18.9), Contacts (19.7) and buying buildings on the phone (19.8) are built, waiting for a look. The rest are stand-ins that do nothing yet. More hunters (19.4) are next |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Stage 1 driving approved; Chris selected Salvage Road's existing El Cajon. Driving it (9.15) is built, waiting for a look. [Reuse plan](docs/PLAYER_PICKUP.md). Cargo and attachments wait for review. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
@@ -117,7 +119,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 11 | 9 | 55% |
-| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 9 | 4 | 69% |
+| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒▒░░` | 0 | 10 | 3 | 77% |
 | Now | 18. The home base | `▒▒▒▒▒▒▒▒▒░` | 0 | 10 | 1 | 91% |
 | Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 12 | 7 | 63% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |

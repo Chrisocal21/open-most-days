@@ -5,6 +5,7 @@ import { createPersonView } from './clerkView';
 import type { Gardening, Special } from './gardening';
 import type { Foods3D } from './kitchenView';
 import type { Meats } from './meatView';
+import type { Greetings } from './greet';
 import { boxAhead, type Box } from './reach';
 import { FIREBOX, HANGERS, SMOKER_NAME, SMOKE_BAG, SPLIT, WOODPILE, bagged, fireOut, hangUp, hanging, roomForWood, split, stoke, takeSmoked, toSmoke } from './smokehouse';
 import { createSmokeView } from './smokeView';
@@ -12,7 +13,7 @@ import { BLOCK, FIRE, SHED, SMOKE, TENDS } from './stand';
 
 const REACH = 3.4, ROUND = 0.36;
 const hours = (h: number) => { const m = Math.max(1, Math.ceil(h)); return `${m} hour${m === 1 ? '' : 's'}`; };
-export type Smoking = { objects: Object3D[]; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
+export type Smoking = { objects: Object3D[]; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera, greetings: Greetings): void; ready(on: boolean): void };
 
 export async function createSmoking({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, meats: Meats, food: Foods3D, wind: { dirX: number; dirZ: number }): Promise<Smoking> {
   const ground = valley.heightAt(SMOKE.x, SMOKE.z), at = new Vector3(SMOKE.x + TENDS.x, valley.heightAt(SMOKE.x + TENDS.x, SMOKE.z + TENDS.z), SMOKE.z + TENDS.z);
@@ -58,10 +59,10 @@ export async function createSmoking({ garden, changed }: Pick<Gardening, 'garden
       const dx = x - at.x, dz = z - at.z, d = Math.hypot(dx, dz), far = ROUND + r;
       return !s.works || d >= far ? null : { x: at.x + (d > 1e-6 ? dx / d : 0) * far, z: at.z + (d > 1e-6 ? dz / d : 1) * far };
     },
-    update(dt, camera) {
+    update(dt, camera, greetings) {
       sound -= dt;
       view.update(dt, s, part, wind, camera);
-      man.update(dt, s.works, false, camera);
+      man.update(dt, s.works, false, camera, undefined, greetings.of('gus'));
     },
     ready(on) { view.ready(on); man.ready(on); },
   };

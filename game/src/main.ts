@@ -323,7 +323,7 @@ async function main() {
   help.update(0, camera);
   help.view.ready(true);
   fishing.ready(true);
-  hunting.update(0, camera, false);
+  hunting.update(0, camera, false, help.greetings);
   hunting.ready(true);
   drive.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
@@ -394,9 +394,9 @@ async function main() {
     gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film || knock.lying || drive.on ? null : { speed: player.speed });
     fishing.update(dt, camera, !fly && !film && !knock.lying && !drive.on);
     hunting.work(film ? 0 : dt);
-    hunting.update(dt, camera, !fly && !film && !knock.lying && !drive.on);
+    hunting.update(dt, camera, !fly && !film && !knock.lying && !drive.on, help.greetings);
     gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'), gardening.garden.hunt.wear.includes('suit'));
-    help.update(film ? 0 : dt, camera);
+    help.update(film ? 0 : dt, camera, !fly && !film && !knock.lying && !drive.on);
     ambience.update(dt);
     if (canvas.width === 0) return;
     const drew = performance.now();

@@ -14,14 +14,15 @@ import { CUT_IDS, FOOD } from './kitchen';
 import type { Meats } from './meatView';
 import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
 import { BUTCHERS, FLOOR, SHOP } from './stand';
+import type { Greetings } from './greet';
 import { boxAhead, type Box } from './reach';
 import { begin, sum } from './supply';
 
 /** Where he stands, behind the table, from the middle of the shop's front (m). */
-const POST = { x: 0.35, z: -2.45 }, ROUND = 0.32, REACH = 3.4;
+export const POST = { x: 0.35, z: -2.45 }, ROUND = 0.32, REACH = 3.4;
 const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
 const PART = (p: Part) => (p === 'hide' ? 'the hide' : p === 'fat' ? 'the fat' : p === 'bones' ? 'the bones' : FOOD[p].name[0]);
-export type Butchering = { objects: Object3D[]; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
+export type Butchering = { objects: Object3D[]; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera, greetings: Greetings): void; ready(on: boolean): void };
 
 export async function createButchering({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, meats: Meats): Promise<Butchering> {
   const floor = valley.heightAt(SHOP.x, SHOP.z) + FLOOR, [view, shedView] = await Promise.all([BUTCHERS, HUNT_SHED].map((p) => createButcherView(valley.heightAt, meats, p))), man = await createPersonView('butcher', v(SHOP.x + POST.x, floor, SHOP.z + POST.z), 0);
@@ -98,14 +99,14 @@ export async function createButchering({ garden, changed }: Pick<Gardening, 'gar
       const dx = x - SHOP.x - POST.x, dz = z - SHOP.z - POST.z, d = Math.hypot(dx, dz), far = ROUND + r;
       return !garden.butcher.works || d >= far ? null : { x: SHOP.x + POST.x + (d > 1e-6 ? dx / d : 1) * far, z: SHOP.z + POST.z + (d > 1e-6 ? dz / d : 0) * far };
     },
-    update(dt, camera) {
+    update(dt, camera, greetings) {
       const s = garden.butcher, busy = shop.update(dt), cutting = s.works && !!s.on;
       shed.update(dt); tick += dt;
       // while he works the knife goes, and you hear it from nearby
       if (cutting && !busy && tick > 0.7) { tick = 0; view.chop(); }
       view.update(dt, s, camera);
       if (has(garden, 'hunting')) shedView.update(dt, garden.shed, camera); else shedView.object.visible = false;
-      man.update(dt, s.works, cutting, camera);
+      man.update(dt, s.works, cutting, camera, undefined, greetings.of('walt'));
     },
     ready(on) { view.ready(on); shedView.ready(on); man.ready(on); },
   };

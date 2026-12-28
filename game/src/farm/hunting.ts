@@ -10,6 +10,7 @@ import { GAME_BAG, HUNTER_IDS, HUNTS_WELL, heft, named, shoulder, worn, type Hun
 import { MATES } from './cast';
 import { CAMP, FLIGHT, GROUND, Hunter, underShed, type HunterDid } from './hunter';
 import type { Road } from './trucks';
+import type { Greetings } from './greet';
 import { createArrow, createHunterView, type HunterView, type Person } from './hunterView';
 import { createRoutes } from './route';
 
@@ -23,7 +24,7 @@ const SKIN = { deer: 3, rabbit: 1.4, boar: 3, bear: 6 }, NEAR = 2.3;
 const CAMPS = [{ x: CAMP.x + 2.3, z: CAMP.z + 0.9 }, { x: CAMP.x - 2.2, z: CAMP.z + 0.6 }];
 type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
-export type Hunting = { object: Group; hunter: Hunter; /** The hunters you hired, once they are here. */ more: Map<HunterId, Hunter>; /** The hunters' day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
+export type Hunting = { object: Group; hunter: Hunter; /** The hunters you hired, once they are here. */ more: Map<HunterId, Hunter>; /** The hunters' day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean, greetings: Greetings): void; ready(on: boolean): void };
 
 export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person, another: () => Person, road: Road): Promise<Hunting> {
   const { garden, held } = gardening, view = await createHunterView(ground.heightAt, person), object = new Group(), eye = new Vector3(), before = gardening.special;
@@ -72,7 +73,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
   return {
     object, hunter, more,
     work(dt) { arrive(); if (dt > 0 && routes.prepare(90)) for (const h of party) h.update(dt); },
-    update(dt, camera, walking) {
+    update(dt, camera, walking, greetings) {
       eye.copy(camera.position); saidFor -= dt;
       // you are told about a bear well before you see it, and from which side. It makes no sound until there is a real recording
       for (const { what, at } of herds.told) if (what !== 'hit') {
@@ -116,8 +117,8 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
         }
         const tail = s.mesh; tail.position.copy(s.at); tail.lookAt(eye.copy(s.at).sub(s.way)); tail.translateZ(0.7); eye.copy(camera.position);
       }
-      view.update(dt, hunter, garden.hunt, camera);
-      for (const [id, h] of more) views.get(id)?.update(dt, h, garden.hunt, camera);
+      view.update(dt, hunter, garden.hunt, camera, greetings.of('dale'));
+      for (const [id, h] of more) views.get(id)?.update(dt, h, garden.hunt, camera, greetings.of(id));
     },
     ready(on) { view.ready(on); shots[0].mesh.visible = on; },
   };

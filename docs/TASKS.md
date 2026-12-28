@@ -331,7 +331,7 @@ Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right afte
 - [~] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy. [claude] Built: one job, Harvest the field. He cuts every ripe strip, pours it into the truck and then the trailer, and drives both to the market.
 - [~] 16.11 Two more farmhands to hire, who split the jobs between them. [claude] Owen ($300) and Tess ($400), on the crew page once the bunkhouse is up
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
-- [ ] 16.13 More moves for the people: carrying, sitting, kneeling, chopping, casting a rod, waving, leaning and more. Asked for by Chris, Dec 27. Where to get them: MO1 to MO6 in `PARTS_LIST.md`. First try one free move on Eli's body and look at it up close.
+- [~] 16.13 More moves for the people: carrying, sitting, kneeling, chopping, casting a rod, waving, leaning and more. Asked for by Chris, Dec 27. Where to get them: MO1 to MO6 in `PARTS_LIST.md`. First try one free move on Eli's body and look at it up close. [claude] Built first: people wave or nod when they meet, turn to each other and talk with their hands when they have nothing to do, and wave at you. Hal, Walt and Gus only nod: their hands are part of their clothes, so a raised arm pulls the jacket out.
 
 **Stop and look:** does the farm earn on its own while you garden?
 

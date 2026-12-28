@@ -9,6 +9,8 @@ import { has } from './base';
 import { EXTRAS, MARKETS, MATES, SHOP, atMarket, forHire, type Extra, type Market } from './cast';
 import { COAT, HAT, clothSkin, cut } from './clothes';
 import type { Garden } from './garden';
+import { createGestures, mixamo } from './gestures';
+import type { Greeter, Greetings } from './greet';
 import type { Special } from './gardening';
 import type { Person } from './hunterView';
 import { boxAhead } from './reach';
@@ -48,8 +50,8 @@ function shop(k: Kit, m: Market, y: number): Sign[] {
   return [{ ...front, text: m.sign, y: y + E + 0.58, w: 5, h: 0.74, style: m.id === 'town' ? 'navy' : 'depot' }, { ...atMarket(m, 0, c.z + c.deep / 2 + 0.02), yaw: m.yaw, text: 'OPENING SOON', y: y + L + 0.68, w: 1.7, h: 0.32, style: 'board' }];
 }
 
-export type Mockups = { object: Group; special(eye: Vector3, ahead: Vector3): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
-export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildings, 'mesh'>, { scene, clips }: Person): Mockups {
+export type Mockups = { object: Group; /** Those who are here now, for whoever greets them. */ people(): Greeter[]; special(eye: Vector3, ahead: Vector3): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
+export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildings, 'mesh'>, { scene, clips }: Person, greetings: Greetings): Mockups {
   const object = new Group(), kit = new Kit(), signs = MARKETS.flatMap((m) => shop(kit, m, heightAt(m.x, m.z)));
   object.name = 'stand-ins'; object.add(mesh(kit, 'miller markets'), createSigns(signs));
   const skinOf = (o: Object3D) => { let s: SkinnedMesh | null = null; o.traverse((c) => { if ((c as SkinnedMesh).isSkinnedMesh) s = c as SkinnedMesh; }); if (!s) throw new Error('the stand-ins have no body'); return s as SkinnedMesh; };
@@ -65,7 +67,7 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
     const shop = who.up ? MARKETS.find((m) => Math.hypot(m.x - who.x, m.z - who.z) < 5) : undefined;
     if (shop) at.position.y = heightAt(shop.x, shop.z) + who.up!; // on its floor, which is level
     object.add(at);
-    return { who, at, shapes, mixer };
+    return { who, at, shapes, mixer, gestures: createGestures(at, mixamo(body)) };
   });
   /** Those you can hire wait by the bunkhouse, so it has to be up. Once hired they are at work instead (crew.ts). */
   const here = (who: Extra) => !who.yours || (has(g, 'bunkhouse') && forHire(g, who));
@@ -75,6 +77,7 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
   const line = (who: Extra) => { const now = performance.now(); if (said !== who || now - seen > 6000) { said = who; seen = now; turns.set(who, (turns.get(who) ?? -1) + 1); } return who.lines[turns.get(who)! % who.lines.length]; };
   return {
     object,
+    people: () => people.filter(({ who }) => here(who)).map(({ who }) => ({ id: who.id, x: who.x, z: who.z, yaw: who.yaw, idle: true, free: true })),
     special(eye, ahead) {
       for (const { who, at } of people) {
         if (!here(who) || Math.hypot(eye.x - who.x, eye.z - who.z) > REACH || boxAhead(eye, ahead, REACH, who.x, at.position.y + 0.95, who.z, 0.7, 1.9, 0.7) === null) continue;
@@ -90,11 +93,13 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
     },
     update(dt, camera) {
       if (warm) return;
-      for (const { who, at, shapes, mixer } of people) {
+      for (const { who, at, shapes, mixer, gestures } of people) {
         const away = Math.hypot(camera.position.x - who.x, camera.position.z - who.z);
         if (!(at.visible = here(who) && away < SEEN)) continue;
         for (const m of shapes) m.castShadow = away < SHADOW;
+        gestures.undo();
         mixer.update(dt);
+        gestures.apply(dt, greetings.of(who.id), who.yaw, true);
       }
     },
     ready(on) { warm = on; object.traverse((o) => { if (on) o.visible = true; if ((o as Mesh).isMesh) { o.frustumCulled = !on; if (on) o.castShadow = true; } }); },

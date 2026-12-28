@@ -51,6 +51,8 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 | [docs/GOODS_AND_DISTRIBUTION.md](docs/GOODS_AND_DISTRIBUTION.md) | Everything you can sell, restaurants, and a delivery business |
 | [docs/NEW_WORKERS.md](docs/NEW_WORKERS.md) | Six new people to hire: names, clothes, lines and prices |
 | [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md) | People who never stand around, their stats, a Foreman, and one button that runs the farm |
+| [docs/ENGINEERING_ROADMAP.md](docs/ENGINEERING_ROADMAP.md) | Core first: what has to be finished before anything big, and the engineering after it |
+| [docs/COMPANION_APP.md](docs/COMPANION_APP.md), [docs/MOBILE_GAME.md](docs/MOBILE_GAME.md) | Plans for later: a phone app for the crew, and the game on a tablet |
 | [docs/MILLER_MARKETS.md](docs/MILLER_MARKETS.md) | The Miller family, their two markets, and two hunters who work for themselves |
 | [docs/TALK_LINES.md](docs/TALK_LINES.md) | What eleven workers say up close |
 | [docs/NPC_ROUTINES.md](docs/NPC_ROUTINES.md) | Working doors, and Dale's daily trip to his cabin |

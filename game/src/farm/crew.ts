@@ -10,15 +10,16 @@ import { createHomeBase } from './building';
 import { createCleaning } from './cleaning';
 import { createGrowing } from './growing';
 import { createHenkeeping } from './henkeeping';
+import { Greetings, YOU, type Greeter } from './greet';
 import { createMockups } from './mockups';
-import { createButchering } from './butchering';
+import { POST as BUTCHER_POST, createButchering } from './butchering';
 import { createSmoking } from './smoking';
 import { Farmhand, HOME, type Did, type Self } from './farmhand';
 import { MATES } from './cast';
 import { GOOD_AT, MATE_IDS, type MateId } from './needs';
 import type { HunterId } from './hunt';
 import { firstStep } from './firstSteps';
-import { CROP_NAME, away } from './garden';
+import { CROP_NAME, away, total } from './garden';
 import type { Gardening, Special } from './gardening';
 import type { Hunter } from './hunter';
 import { BOWLS, COOK, CUTS, COLUMNS, DEEP, FOOD, GRILLS, canLay, ladle, lay, makeSalad, missing, missingStew, nextToGrill, ready, startStew, stewDone, takeOff } from './kitchen';
@@ -30,7 +31,7 @@ import { createMachineView } from './machineView';
 import { createCargoView, type CargoView } from './cargoView';
 import { sellBasket, crops } from './cargo';
 import { loadMeats } from './meatView';
-import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, STAND, collect } from './stand';
+import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, SHOP, SMOKE, STAND, TENDS, collect } from './stand';
 import { farmApps, type FarmApps } from '../phone/apps';
 import { clockText, dollars, notes } from '../phone/home';
 import { createPhone, type Phone } from '../phone/phone';
@@ -39,22 +40,24 @@ import { rateName, type Pace } from './time';
 export type Crew = {
   /** What Hal is doing. */ readonly keeper: string; view: CrewView; /** What stands in your car's bed, and the two pickups. */ cargo: CargoView; hand: Farmhand; /** The farmhands you hired. */ mates: Map<MateId, Farmhand>;
   /** The hunter, once he is here, for his app. */
-  hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>;
+  hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>; /** Who is waving at whom. */ greetings: Greetings;
   /** Takes out your phone, and puts away whichever is open: the phone or the market's menu. */
   readonly open: boolean; show(): void; hide(): void;
-  update(dt: number, camera: PerspectiveCamera): void;
+  /** `foot`: you are there on foot, so people can greet you. */ update(dt: number, camera: PerspectiveCamera, foot?: boolean): void;
   /** If you are in the tractor or the store worker, the nearest place outside. */
   push(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 
 /** Parked this near the market, he unloads your car for you (m). */
 const LOT = 24;
+/** People this near you greet each other (m). Farther off nobody would see it. */
+const SIGHT = 90;
 export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model'> }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z)), hal = new Keeper(garden, () => gardening.changed()), [butchery, smokehouse, machines, cargo] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), createCargoView(valley.heightAt, gardening.view.fruit, gardening.view.loose, meats)]);
-  const base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose });
-  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin);
+  const greetings = new Greetings(), base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose });
+  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin, greetings);
   view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, kitchen.object, market.object, clerk.object, machines.object, cargo.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); cargo.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
@@ -152,14 +155,29 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const BODIES: [{ x: number; z: number; yaw: number }, [number, number, number, number]][] = [[hand.tractor, [-1.5, -4.6, 1.5, 2.3]], [hand.harvester, [-2.4, -3.5, 2.4, 4.1]], [hand.truck, [-1.36, -4, 1.36, 3.5]], [hand.trailer, [-1.24, -1.9, 1.24, 3.4]], [hand.yard.road.pickup, [-1.1, -2.95, 1.1, 2.8]], [hand.yard.road.hunters, [-1.1, -2.95, 1.1, 3.45]]];
   const solid = (x: number, z: number, r: number) => { for (const [at, box] of BODIES) { const p = pushOutOf({ x: at.x, z: at.z, yaw: at.yaw, solid: { box } }, x, z, r); if (p) return p; } return null; };
 
+  /** Everybody near enough to see, for the greeting. Whoever is driving is left out. */
+  const about = (all: Farmhand[], foot: boolean): Greeter[] => {
+    const at = (x: number, z: number) => Math.hypot(x - eye.x, z - eye.z) < SIGHT, list: Greeter[] = [], still = (m: string) => m === 'idle' || m === 'brow', strolls = (m: string) => still(m) || m === 'walk' || m === 'run';
+    all.forEach((h, i) => { const load = i ? garden.mates[[...mates.keys()][i - 1]].load : garden.hand.load, empty = total(load) === 0; if (!h.riding && at(h.x, h.z)) list.push({ id: i ? [...mates.keys()][i - 1] : 'eli', x: h.x, z: h.z, yaw: h.yaw, idle: empty && still(h.move), free: empty && strolls(h.move) }); });
+    for (const [id, h] of [['dale', self.hunter], ...self.hunters] as [string, Hunter | null][]) if (h && !h.riding && at(h.x, h.z)) list.push({ id, x: h.x, z: h.z, yaw: h.yaw, idle: still(h.move), free: strolls(h.move) });
+    // these three nod: see gestures.ts
+    if (garden.clerk.works) { const busy = hal.walking || hal.working || talks > 0; list.push({ id: 'hal', x: STAND.x + hal.x, z: STAND.z + hal.z, yaw: hal.yaw, idle: !busy, free: false }); }
+    if (garden.butcher.works) list.push({ id: 'walt', x: SHOP.x + BUTCHER_POST.x, z: SHOP.z + BUTCHER_POST.z, yaw: 0, idle: !garden.butcher.on, free: false });
+    if (garden.smoke.works) list.push({ id: 'gus', x: SMOKE.x + TENDS.x, z: SMOKE.z + TENDS.z, yaw: 0, idle: true, free: false });
+    list.push(...mockups.people());
+    if (foot) list.push({ id: YOU, x: eye.x, z: eye.z, yaw: 0, idle: false, free: false });
+    return list.filter((p) => at(p.x, p.z));
+  };
+
   const self: Crew = {
+    greetings,
     get keeper() { return hal.doing; },
     view, cargo, hand, mates, hunter: null, hunters: new Map(),
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },
     push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r) ?? mockups.push(x, z, r) ?? solid(x, z, r),
-    update(dt, camera) {
+    update(dt, camera, foot = false) {
       eye.copy(camera.position);
       const now = Date.now();
       if (now - real > 5000 && ui.pace.rate) { away(garden, (now - real) / 60_000); gardening.changed(); } // the tab was hidden, or the laptop asleep
@@ -168,7 +186,8 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       const all = [hand, ...mates.values()], loads = [garden.hand.load, ...[...mates.keys()].map((id) => garden.mates[id].load)];
       if (dt > 0) for (const h of all) h.update(dt);
       view.update(hand, camera);
-      all.forEach((h, i) => view.people[i].update(dt, h, loads[i], camera));
+      if (dt > 0) greetings.step(dt, about(all, foot));
+      all.forEach((h, i) => view.people[i].update(dt, h, loads[i], camera, greetings.of(i ? [...mates.keys()][i - 1] : 'eli')));
       machines.update(dt, hand, garden, camera); cargo.update(dt, hand.yard.road, garden, camera);
       market.update(garden, camera);
       wordsFor -= dt; talks -= dt; servedFor -= dt;
@@ -177,15 +196,15 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       if (off > 12) met = false;
       else if (off < 4.2 && !met && garden.clerk.works && dt > 0) { met = true; say(hello(garden, clock(), chat++)); }
       hal.update(dt, talks > 0);
-      { const x = STAND.x + hal.x, z = STAND.z + hal.z; clerk.update(dt, garden.clerk.works, talks > 0, camera, { ...hal, x, z, y: Math.abs(hal.x) < HALF + 0.2 && hal.z < 0.35 ? floor : valley.heightAt(x, z) }); }
+      { const x = STAND.x + hal.x, z = STAND.z + hal.z; clerk.update(dt, garden.clerk.works, talks > 0, camera, { ...hal, x, z, y: Math.abs(hal.x) < HALF + 0.2 && hal.z < 0.35 ? floor : valley.heightAt(x, z) }, greetings.of('hal')); }
       kitchen.update(dt, garden.kitchen, cuts, camera);
       base.update();
       cleaning.update(dt, camera);
       growing.update(dt, camera);
       hens.update(dt, camera, clock());
       mockups.update(dt, camera);
-      butchery.update(dt, camera);
-      smokehouse.update(dt, camera);
+      butchery.update(dt, camera, greetings);
+      smokehouse.update(dt, camera, greetings);
       all.forEach((h, i) => {
         if (!h.pouring || dt <= 0 || near(h.x, h.z) <= 0) return;
         view.people[i].spout(from);

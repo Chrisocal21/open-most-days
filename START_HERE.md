@@ -1,8 +1,17 @@
 # Start here
 
-**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). If `git status` shows changes, they are not on GitHub yet, and the live site does not have them: ask Chris before committing or pushing.
+**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). All of that is on GitHub. Built after it: people wave, nod and talk to each other (16.13). If `git status` shows changes, they are not on GitHub yet, and the live site does not have them: ask Chris before committing or pushing.
 
-**Next:** Chris answers the five questions at the end of [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md). Then build 19.19, the one button that runs the farm.
+**Next:** Chris's gate, Dec 28: farming, fishing, hunting and cooking come first, and nothing big until he says all four are finished ([docs/ENGINEERING_ROADMAP.md](docs/ENGINEERING_ROADMAP.md)). Where they stand:
+
+| | Working | Missing |
+|---|---|---|
+| Farming | By hand and by the crew, from seed to sale | Chris's look |
+| Fishing | Catch, keep on ice, clean, grill, smoke and sell, all by hand | **Nobody fishes for you.** |
+| Hunting | By hand and by the hunters, with trucks | One-click unloading of your own car at the butcher shop (9.17): today you carry each animal in. Chris's look |
+| Cooking | By hand and by Hal | Chris's look |
+
+Suggested next: hire Earl Finch, who already stands by the bunkhouse, to fish (8.3). The five questions in [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md) and 19.19 come after that.
 
 This was a safe place to stop: nothing is half done. All checks pass.
 
@@ -15,7 +24,7 @@ cd game
 npx vite --port 3003 --strictPort
 ```
 
-Then open http://localhost:3003. Use the same address each time, because your farm is saved under it.
+Then open http://localhost:3003. Use the same address each time, because your farm is saved under it. A farm on 3003 does not show up on 3000.
 
 **To carry on with Claude:** start a new chat in this folder and paste:
 

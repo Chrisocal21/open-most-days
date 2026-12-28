@@ -11,6 +11,8 @@ import { RUN, WALK, type Farmhand, type Move } from './farmhand';
 import { SEEDER, TOW } from './machines';
 import { BERRY, CARROT, HEAD, HEADED, createHoe, layCobs, pileUp, tomatoSkin } from './held';
 import type { Person } from './hunterView';
+import { createGestures, mixamo } from './gestures';
+import type { Gesture } from './greet';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`, TALL = 1.8;
 /** Ground speed at which each movement, at its own pace, keeps his feet planted (m/s). */
@@ -22,7 +24,7 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export type CrewView = { object: Group; /** Another body just like his, for the hunter. */ twin: Person; /** And one more, for each hunter you hire. */ another(): Person; /** Eli first, then whoever you hired. */ readonly people: WorkerView[]; /** Somebody new, in clothes washed with this colour. */ hire(tint: [number, number, number]): WorkerView; /** The tractor. */ update(hand: Farmhand, camera: Camera): void; ready(on: boolean): void };
 
 /** One of those who work the farm: the body, what they carry and how they move. */
-export type WorkerView = { body: Group; update(dt: number, hand: Farmhand, load: Goods, camera: Camera): void; /** Where the water leaves the can. */ spout(out: Vector3): Vector3; ready(on: boolean): void };
+export type WorkerView = { body: Group; update(dt: number, hand: Farmhand, load: Goods, camera: Camera, greet: Gesture): void; /** Where the water leaves the can. */ spout(out: Vector3): Vector3; ready(on: boolean): void };
 type Tools = { can: Object3D; basket: Object3D; red: Material; fruit: BufferGeometry; loose: Loose };
 function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, heightAt: (x: number, z: number) => number): WorkerView {
   const body = new Group(), { fruit, loose } = tools;
@@ -60,11 +62,12 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
     bone.quaternion.premultiply(inv.clone().invert().multiply(turn).multiply(inv)); // the turn, seen from the parent
   };
   const at = (o: Object3D, out: Vector3) => body.worldToLocal(o.getWorldPosition(out));
+  const gestures = createGestures(body, mixamo(scene));
   let last: Move = 'idle', tip = 0;
   return {
     body,
     spout: (out) => can.localToWorld(out.set(0, 0.17, -0.268)),
-    update(dt, hand, load, camera) {
+    update(dt, hand, load, camera, greet) {
       const any = total(load) > 0;
       const away = Math.hypot(hand.x - camera.position.x, hand.z - camera.position.z);
       body.visible = !hand.riding && away < SEEN;
@@ -77,9 +80,11 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
       for (const m in acts) { const act = acts[m as Move], w = act.getEffectiveWeight(), to = Number(m === move); act.setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * 9)); }
       acts.walk.timeScale = WALK / WALK_FITS; acts.run.timeScale = RUN / RUN_FITS;
       if (hand.seconds && move !== 'idle' && move !== 'walk' && move !== 'run') acts[move].timeScale = acts[move].getClip().duration / hand.seconds;
+      gestures.undo();
       mixer.update(dt);
       const hauling = any && (move === 'walk' || move === 'run' || move === 'idle');
       if (hauling) for (const [arm, fore, end, side] of [[B.la, B.lf, B.lh, 1], [B.ra, B.rf, B.rh, -1]] as const) { aim(arm, fore, v(side * 0.25, -1, 0.12)); aim(fore, end, v(side * -0.12, 0.02, 1)); }
+      gestures.apply(dt, greet, hand.yaw, !any && (move === 'idle' || move === 'brow'));
       body.updateMatrixWorld(true);
       basket.visible = hauling || (any && move === 'pick'); hoe.visible = move === 'hoe'; can.visible = move === 'water';
       if (hauling) { at(B.lh, a); at(B.rh, b); basket.position.set((a.x + b.x) / 2, Math.min(a.y, b.y) - 0.06, Math.max(a.z, b.z) + 0.06); basket.rotation.y = 0; }

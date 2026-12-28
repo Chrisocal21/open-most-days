@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KINDS } from '../animals/kinds';
 import { COAT, HAT, SUIT, clothSkin, cut, ears } from './clothes';
 import { heft, type Hunt } from './hunt';
+import { createGestures, mixamo } from './gestures';
+import type { Gesture } from './greet';
 import { CAMP, type Hunter, type HunterMove } from './hunter';
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -32,7 +34,7 @@ export function createArrow(): Group {
   return g;
 }
 
-export type HunterView = { object: Group; update(dt: number, hunter: Hunter, hunt: Hunt, camera: Camera): void; ready(on: boolean): void };
+export type HunterView = { object: Group; update(dt: number, hunter: Hunter, hunt: Hunt, camera: Camera, greet: Gesture): void; ready(on: boolean): void };
 
 export async function createHunterView(heightAt: (x: number, z: number) => number, person: Person, /** One you hired: the clothes washed with this colour, the fur coat this one, and no camp of their own. */ hired?: { tint: [number, number, number]; coat: number }): Promise<HunterView> {
   const loader = new GLTFLoader(), load = (f: string) => loader.loadAsync(`${import.meta.env.BASE_URL}assets/hunting/${f}.glb`).then((g) => g.scene);
@@ -90,11 +92,12 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
     o.quaternion.premultiply(inv.clone().invert().multiply(turn).multiply(inv));
   };
   const at = (o: Object3D, out: Vector3) => body.worldToLocal(o.getWorldPosition(out));
+  const gestures = createGestures(body, { ...mixamo(scene), holds: true });
   let raised = 0, low = 0, saw = 0;
 
   return {
     object,
-    update(dt, hunter, hunt, camera) {
+    update(dt, hunter, hunt, camera, greet) {
       camp.visible = !hired && Math.hypot(CAMP.x - camera.position.x, CAMP.z - camera.position.z) < CAMP_SEEN;
       if (camp.visible) {
         KINDS.forEach((k, i) => { piles[i].count = Math.min(6, hunt.furs[k]); piles[i].visible = piles[i].count > 0; });
@@ -111,6 +114,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       const act = plays[move];
       for (const m in acts) { const w = acts[m as Act].getEffectiveWeight(), to = Number(m === act); acts[m as Act].setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * 9)); }
       acts.walk.timeScale = hunter.speed / WALK_FITS || 1; acts.run.timeScale = hunter.speed / RUN_FITS || 1;
+      gestures.undo();
       mixer.update(dt);
       if (low > 0.01) { inv.setFromAxisAngle(a.set(1, 0, 0), low * (0.42 - raised * 0.3)); B.sp.quaternion.multiply(inv); }
       const holding = move !== 'skin' && move !== 'cut' && move !== 'brow';
@@ -122,6 +126,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
         aim(B.la, B.lf, v(0.35 - raised * 0.15, -1 + raised * 0.95, 0.15 + raised * 1), 1); aim(B.lf, B.lh, v(0.05 - raised * 0.05, -0.75 + raised * 0.75, 0.65 + raised * 0.4), 1);
         if (raised > 0.05) { aim(B.ra, B.rf, v(-0.9, 0.05, 0.75 - hunter.drawn * 0.9), raised); aim(B.rf, B.rh, v(0.95, 0.02, 0.35), raised); }
       }
+      gestures.apply(dt, greet, hunter.yaw, move === 'idle' || move === 'brow');
       body.updateMatrixWorld(true);
       bow.visible = true;
       if (holding) { at(B.lh, a); bow.position.copy(a).add(b.set(-0.02, -0.02, 0.06 + raised * 0.06)); bow.rotation.set((1 - raised) * 1.15, Math.PI, (1 - raised) * 0.2, 'YXZ'); }
