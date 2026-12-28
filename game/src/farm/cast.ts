@@ -42,8 +42,11 @@ export const EXTRAS: Extra[] = [
 
 /** The names on the eight apartments of the bunkhouse. The first four are downstairs. Null: no name yet. */
 export const BEDS: (string | null)[] = ['Eli', 'Dale', null, null, null, null, null, null];
-/** Who gets each room downstairs once you hire them. Null: they live there from the start (`BEDS`). */
-export const SAVED_FOR: (HireId | null)[] = [null, null, 'owen', 'tess'];
+/** Who gets each room once you hire them, in the order of `BEDS`. Micah cannot be hired yet. Null: they live there from the start (`BEDS`). */
+export const SAVED_FOR: (HireId | 'fisher-2' | null)[] = [null, null, 'owen', 'tess', 'reed', 'mae', 'earl', 'fisher-2'];
+/** Whose room it is, by first name, and whether they live there yet. */
+export const ownerOf = (i: number) => BEDS[i] ?? EXTRAS.find((e) => e.id === SAVED_FOR[i])!.name.split(' ')[0];
+export const livesIn = (g: Garden, i: number) => { const id = SAVED_FOR[i]; return !id || (id !== 'fisher-2' && hireOf(g, id).hired); };
 /** Everybody you can hire who is ready to work, and whether they have been. */
 export type HireId = MateId | HunterId | FisherId;
 export const HIRE_IDS: HireId[] = [...MATE_IDS, ...HUNTER_IDS, ...FISHER_IDS];

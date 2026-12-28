@@ -3,7 +3,7 @@ import type { Garden } from './garden';
 import { SHED, SOUTHWARD, atShed, inYard, yard } from './machines';
 import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
 import { OLD_FISH_SHED } from './spots';
-import { inFrame, layRoom, roomWalls } from './room';
+import { layRoom, roomWalls } from './room';
 import { FARMYARD, toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
@@ -50,18 +50,13 @@ const inPen = (x: number, z: number, wide: number, deep: number) => ({ x: COOP.x
 /** The bunkhouse, on the grass east of the drive, looking west at it. In its own metres: four apartments side by side on each of two floors, a porch along both, and a stair up the right end. Who lives in which is in cast.ts. */
 export const BUNK = { x: -143, z: -65, yaw: -Math.PI / 2, half: 8, back: -3.6, front: 1.9, porch: 3.6, floor: 0.2, storey: 2.75, rise: 1.7, doors: [-6, -2, 2, 6], stair: { x: 8.75, wide: 1.1, foot: -2.4, top: 1.9 }, posts: [-7.9, -4, 0, 4, 7.9] };
 export const atBunk = (x: number, out: number) => toWorld(BUNK, x, out);
-const inBunk = (...box: [number, number, number, number]) => ({ x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw, solid: { box } }), BUNK_END = BUNK.stair.x + BUNK.stair.wide / 2;
-/** The four apartments downstairs, from the left. The ones upstairs have no room behind the door yet. */
+const inBunk = (...box: [number, number, number, number]) => ({ x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw, solid: { box } });
+export const BUNK_END = BUNK.stair.x + BUNK.stair.wide / 2;
+/** The four apartments on a floor, from the left. The ones upstairs are right over those downstairs, and the same. */
 export const ROOMS = BUNK.doors.map((d) => layRoom({ frame: { x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw }, left: d - 2, right: d + 2, back: BUNK.back, front: BUNK.front, wall: 0.1, tall: BUNK.storey - 0.1, door: { x: d - 0.85, wide: 0.96, tall: 2.06 },
   windows: [{ side: 'front', x: d + 0.75, low: 0.97, wide: 1.12, tall: 0.98 }, { side: 'back', x: d + 0.7, low: 1.05, wide: 0.94, tall: 0.74 }] }));
 /** How high the bunkhouse is set, so that no corner is under the ground. Its floor is `BUNK.floor` over this. */
 export const bunkLevel = (heightAt: (x: number, z: number) => number) => Math.max(...[-BUNK.half, BUNK_END].flatMap((x) => [BUNK.back, BUNK.porch].map((z) => { const p = atBunk(x, z); return heightAt(p.x, p.z); })));
-/** The floor of the porch and of the rooms downstairs, with the bunkhouse set at `y`, or -Infinity. */
-export function bunkFloor(g: Garden, y: number, x: number, z: number): number {
-  if (Math.abs(x - BUNK.x) > 12 || Math.abs(z - BUNK.z) > 12 || !g.built.includes('bunkhouse')) return -Infinity;
-  const p = inFrame(ROOMS[0], x, z);
-  return Math.abs(p.x) <= BUNK.half && p.z >= BUNK.back && p.z <= BUNK.porch ? y + BUNK.floor + 0.01 : -Infinity;
-}
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
@@ -112,9 +107,10 @@ export const BUILDS: Record<BuildId, Build> = {
     walls: [...[-1, 1].flatMap((e) => [inPen(e * YW, (YB + YF) / 2, 0.1, YF - YB), inPen((e * (YW + YG / 2)) / 2, YF, YW - YG / 2, 0.1), inPen((e * (YW + 3)) / 2, YB, YW - 3, 0.1)]), inPen(-YG / 2, YF + YG / 2, 0.08, YG), inPen(NESTS.x, NESTS.out, NESTS.wide, NESTS.deep)],
   },
   bunkhouse: {
-    name: 'Bunkhouse', price: 1500, about: 'Eight small apartments for the people who work for you. Eli and Dale have the first two. The rest are for the farmhands, hunters and fishing worker still to come', where: 'On the grass by the drive, south of the hydroponic house',
+    name: 'Bunkhouse', price: 1500, about: 'Eight small apartments for the people who work for you. Eli and Dale have the first two. The other six are for the farmhands, hunters and fishers you hire', where: 'On the grass by the drive, south of the hydroponic house',
     sign: { ...atBunk(0, 5.6), yaw: BUNK.yaw }, corners: [atBunk(-BUNK.half, BUNK.back), atBunk(BUNK_END, BUNK.back), atBunk(-BUNK.half, BUNK.porch), atBunk(BUNK_END, BUNK.porch)],
     posts: [...BUNK.posts, BUNK_END].map((x) => atBunk(x, BUNK.porch - 0.1)), thick: 0.16, yaw: BUNK.yaw,
+    // for everybody but you: you can go upstairs (bunk.ts)
     walls: [...ROOMS.flatMap(roomWalls), inBunk(BUNK.half, BUNK.stair.foot, BUNK_END, BUNK.stair.top)],
   },
 };

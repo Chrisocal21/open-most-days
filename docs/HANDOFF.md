@@ -70,11 +70,14 @@ How each piece of the code works, for the next tool that touches it. Part of the
 - `farm/room.ts`: the rules for any small room. `layRoom` takes the walls, the door and the windows and places the furniture. `roomWalls`, `doorSolid` and `pushOutOfAll` are what you bump into. Use `pushOutOfAll` indoors: `pushOutOf` one wall at a time lets you slip through a corner.
 - `farm/roomView.ts`: draws it. `wallWithHoles` also cuts the outside wall in `baseView.ts`, so the siding lines up.
 - `farm/roomHomes.ts`: whose room it is, one entry each in `HOMES`: the colours, and `things()` for what they keep there. A new room is a new entry.
-- `ROOMS` in `base.ts` is the four downstairs, from the left. `SAVED_FOR` in `cast.ts` says who gets each one when hired; until then their things and name are hidden and the light is off. `bunkFloor` is the floor of the rooms and of the porch downstairs, and is part of `deckAt` in `main.ts`.
+- `ROOMS` in `base.ts` is the four on a floor, from the left; upstairs is the same four, one storey higher. `BEDS`, `SAVED_FOR`, `ownerOf` and `livesIn` in `cast.ts` say whose each of the eight is; until they are hired their things and name are hidden and the light is off.
+- `farm/bunk.ts`: the two floors, the stair, the rails and the ceilings. `heightAt` and `wallPush` take an optional `feet` height, which only the player passes (`Walker`), and `roofAt` stops a jump at the ceiling. Everybody else gets the ground floor and a solid stair, so workers cannot go upstairs yet.
+- Small things, bulbs and room shadows are only drawn within 24 m.
+- `bunkFloor` is the floor under you, and is part of `deckAt` in `main.ts`.
 - The lamp is not a real light. `Buildings.room` in `world/buildings.ts` makes a material that glows by how near the lamp is, only behind the front wall. It costs nothing elsewhere. People and things made in other materials are not lit by it.
 - The door and the switch are in `building.ts` (`atRoom`). They are not saved: each visit starts with the doors shut and the light on where somebody lives. No sound, because there is no real recording of a door yet.
 - Nobody but the player uses the rooms yet.
-- `tests/room.test.ts` walks in and out of each room and runs at every wall and corner.
+- `tests/room.test.ts` walks in and out of each room, runs at every wall and corner, climbs the stair both ways and jumps at the rails.
 
 ## The bridge over the creek (18.20 step 1, Dec 28) [claude]
 

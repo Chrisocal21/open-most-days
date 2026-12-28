@@ -8,7 +8,8 @@ import { Knocked } from './player/knocked';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
-import { CLEARED, bunkFloor, bunkLevel } from './farm/base';
+import { CLEARED, bunkLevel } from './farm/base';
+import { bunkFloor, bunkRoof } from './farm/bunk';
 import { bridgeFloor } from './farm/bridge';
 import type { Garden } from './farm/garden';
 import { list } from './farm/needs';
@@ -127,17 +128,17 @@ async function main() {
   let crew: Crew | null = null, planters: Gardening['push'] | null = null;
   let garden: Garden | null = null;
   const bunkY = bunkLevel(valley.heightAt);
-  /** The highest floor over the land or the water here, or -Infinity. */
-  const deckAt = (x: number, z: number) => garden ? Math.max(farm.deckAt(x, z), bridgeFloor(garden, x, z), bunkFloor(garden, bunkY, x, z)) : farm.deckAt(x, z);
-  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => deckAt(x, z) > valley.heightAt(x, z);
+  /** The highest floor over the land or the water here that feet this high can step onto, or -Infinity. */
+  const deckAt = (x: number, z: number, feet?: number) => garden ? Math.max(farm.deckAt(x, z), bridgeFloor(garden, x, z), bunkFloor(garden, bunkY, x, z, feet)) : farm.deckAt(x, z);
+  const wallPush = (x: number, z: number, r: number, feet?: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r, feet) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => deckAt(x, z) > valley.heightAt(x, z);
   const ground = {
     ...valley, wallPush,
-    heightAt: (x: number, z: number) => Math.max(valley.heightAt(x, z), deckAt(x, z)),
+    heightAt: (x: number, z: number, feet?: number) => Math.max(valley.heightAt(x, z), deckAt(x, z, feet)),
     waterDepthAt: (x: number, z: number) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
   };
   let driving: Driving | null = null;
-  const orCar = (x: number, z: number, r: number) => wallPush(x, z, r) ?? driving?.push(x, z, r) ?? null; // the car does not bump into itself
-  const player = new Walker({ ...ground, wallPush: orCar }), ambience = createAmbience(land);
+  const orCar = (x: number, z: number, r: number, feet?: number) => wallPush(x, z, r, feet) ?? driving?.push(x, z, r) ?? null; // the car does not bump into itself
+  const player = new Walker({ ...ground, wallPush: orCar, roofAt: (x, z, feet) => (garden ? bunkRoof(garden, bunkY, x, z, feet) : Infinity) }), ambience = createAmbience(land);
   const herds = new Herds({ ...valley, wallPush: orCar }, land.clock.hour, Date.now()), animals = await createAnimals(herds.animals, valley.heightAt, tier);
   land.scene.add(animals.object);
   doing('Fetching the hoe');

@@ -4,12 +4,15 @@
  * instead of a physics world. Buildings are simple solid shapes for now; Rapier joins when you can go inside or build.
  */
 export type Ground = {
-  heightAt(x: number, z: number): number;
+  /** `feet`: how high yours are now, where there is one floor over another. */
+  heightAt(x: number, z: number, feet?: number): number;
   waterDepthAt(x: number, z: number): number;
   trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[];
   inside(x: number, z: number, margin?: number): boolean;
   /** If a body of radius `r` here is in a wall, the nearest place outside it. */
-  wallPush?(x: number, z: number, r: number): { x: number; z: number } | null;
+  wallPush?(x: number, z: number, r: number, feet?: number): { x: number; z: number } | null;
+  /** How high the ceiling is over feet this high, or Infinity. */
+  roofAt?(x: number, z: number, feet: number): number;
 };
 /** What the player wants: forward and strafe from -1 to 1. */
 export type Wish = { forward: number; strafe: number; run: boolean; crouch: boolean; jump: boolean };
@@ -17,6 +20,8 @@ export type Wish = { forward: number; strafe: number; run: boolean; crouch: bool
 export const WALK = 4.4, RUN = 7.2, JUMP = 6.8, GRAVITY = -18, EYE = 1.67;
 const CROUCH_SPEED = 0.5, CROUCH_DROP = 0.45, CROUCH_RATE = 6;
 export const BODY = 0.35;
+/** From the feet to the top of the head (m). */
+const HEAD = 1.8;
 /** Water deeper than this stops you: bridges, not swimming, get you across. */
 export const DEEP = 1.1;
 /** Steepest climb (rise over run): about 48 degrees. */
@@ -66,7 +71,7 @@ export class Walker {
     const d = Math.hypot(x - this.x, z - this.z);
     if (d < 1e-9) return true;
     const ux = (x - this.x) / d, uz = (z - this.z) / d;
-    const rise = g.heightAt(this.x + ux * PROBE, this.z + uz * PROBE) - g.heightAt(this.x, this.z);
+    const rise = g.heightAt(this.x + ux * PROBE, this.z + uz * PROBE, this.y) - g.heightAt(this.x, this.z, this.y);
     // steep ground stops a climb, and cannot be jumped up either
     return rise <= STEEP * PROBE;
   }
@@ -94,17 +99,18 @@ export class Walker {
     }
     if (!wish.jump) this.jumpHeld = false;
     if (wish.jump && this.grounded && !this.jumpHeld) { this.vy = JUMP; this.grounded = false; this.jumpHeld = true; }
-    const floor = g.heightAt(this.x, this.z);
+    const floor = g.heightAt(this.x, this.z, this.y);
     if (this.grounded && this.y - floor < SNAP) { this.y = floor; this.vy = 0; return; }
     this.grounded = false;
     this.vy += GRAVITY * dt;
     this.y += this.vy * dt;
+    if (this.vy > 0 && g.roofAt) { const most = g.roofAt(this.x, this.z, this.y) - HEAD; if (this.y > most) { this.y = Math.max(floor, most); this.vy = 0; } }
     if (this.y <= floor) { this.y = floor; this.vy = 0; this.grounded = true; }
   }
 
   /** Step out of any building, then of any trunk. Tree trunks and boulders are round posts: step out of any you have walked into, unless that would leave open ground. */
   private pushOut() {
-    const out = this.ground.wallPush?.(this.x, this.z, BODY);
+    const out = this.ground.wallPush?.(this.x, this.z, BODY, this.y);
     if (out) { this.x = out.x; this.z = out.z; }
     for (const t of this.ground.trunksNear(this.x, this.z, BODY)) {
       const dx = this.x - t.x, dz = this.z - t.z, d = Math.hypot(dx, dz), need = t.r + BODY;

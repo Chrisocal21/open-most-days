@@ -80,19 +80,19 @@ function inside(k: Kit, m: Room, home: Home) {
   k.box(light.x, light.y - 0.06, f - 0.006, 0.075, 0.12, 0.012, plain(0.85, 0.83, 0.76, 0.5));
 }
 
-export type RoomView = { object: Object3D; /** `lived`: somebody lives here, so their things and their name show. `near`: close enough to see them. */ update(shown: boolean, door: Door, on: boolean, lived: boolean, near: boolean): void; ready(on: boolean): void };
+export type RoomView = { object: Object3D; /** `lived`: somebody lives here, so their things and their name show. `near`: close enough to see them, and the shadows inside. */ update(shown: boolean, door: Door, on: boolean, lived: boolean, near: boolean): void; ready(on: boolean): void };
 /** `y`: how high the room's floor is in the world. `number` and `name`: on the door, the name only once somebody lives there. */
 export function createRoomView(m: Room, y: number, number: number, name: string, home: Home, room: Buildings['room']): RoomView {
   const object = new Group(), house = new Group(), hinge = new Group(), { x, z, yaw } = m.frame, at = roomSpot(m, m.lamp.x, m.lamp.z), face = roomSpot(m, 0, m.front), light = room({ x: at.x, y: y + m.lamp.y, z: at.z }, { x: face.x, z: face.z, yaw });
   object.name = 'room'; house.position.set(x, y, z); house.rotation.y = yaw; object.add(house);
   const kit = new Kit(), own = new Kit(); inside(kit, m, home); home.things(own, placesOf(m));
-  const things = light.mesh(own, 'room things'); things.castShadow = false; house.add(light.mesh(kit, 'room inside'), things);
   // the door hangs on its left edge and turns about it
   const leaf = new Kit(), w = m.door.wide - 0.05, h = m.door.tall - 0.04; hinge.position.set(m.door.x - m.door.wide / 2 + 0.025, 0, m.front - 0.04); house.add(hinge);
   leaf.box(w / 2, 0.03, 0, w, h - 0.02, 0.045, green);
   for (const s of [-1, 1]) { for (const [low, tall] of [[0.18, 0.72], [1.05, 0.82]]) for (const e of [-1, 1]) leaf.box(w / 2 + e * w * 0.215, low, s * 0.022, w * 0.33, tall, 0.012, { ...green, tint: [0.15, 0.245, 0.185] }); leaf.box(w - 0.075, 0.98, s * 0.045, 0.05, 0.05, 0.06, brass).box(w - 0.075, 0.94, s * 0.024, 0.06, 0.13, 0.01, brass); }
+  const things = light.mesh(own, 'room things'), shell = light.mesh(kit, 'room inside'), panel = light.mesh(leaf, 'room door'); things.castShadow = false; house.add(shell, things);
   const [bare, named] = [`${number}`, `${number} ${name.toUpperCase()}`].map((text) => createSigns([{ x: w / 2, y: 1.68 + 0.1, z: 0.031, yaw: 0, text, w: 0.78, h: 0.19, style: 'board' }]));
-  hinge.add(light.mesh(leaf, 'room door'), bare, named);
+  hinge.add(panel, bare, named);
   // glass you can see through, and the bulb
   const pos: number[] = []; for (const q of m.windows) { const pz = q.side === 'front' ? m.front - m.wall / 2 : m.back + m.wall / 2, a = q.x - q.wide / 2, b = q.x + q.wide / 2, c = q.low, d = q.low + q.tall; pos.push(a, c, pz, b, c, pz, b, d, pz, a, c, pz, b, d, pz, a, d, pz); }
   const panes = new BufferGeometry(); panes.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); panes.computeVertexNormals();
@@ -104,7 +104,7 @@ export function createRoomView(m: Room, y: number, number: number, name: string,
     object,
     update(shown, door, on, lived, near) {
       if (warm) return;
-      object.visible = shown; named.visible = lived; bare.visible = !lived; things.visible = lived && near;
+      object.visible = shown; named.visible = lived; bare.visible = !lived; things.visible = lived && near; bulb.visible = toggle.visible = shell.castShadow = panel.castShadow = near;
       const e = door.k * door.k * (3 - 2 * door.k); hinge.rotation.y = e * 1.52;
       if (on !== was) { was = on; light.on(on ? 1 : 0); glow.color.set(on ? 0xffe2b0 : 0x8f8a80); toggle.rotation.x = on ? -0.5 : 0.5; }
     },

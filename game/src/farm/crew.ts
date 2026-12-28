@@ -49,7 +49,7 @@ export type Crew = {
   /** The blueprint in your hands: turn it, or put it away. False if you hold none. */ turnPlan(): boolean; dropPlan(): boolean;
   /** `foot`: you are there on foot, so people can greet you. */ update(dt: number, camera: PerspectiveCamera, foot?: boolean): void;
   /** If you are in the tractor or the store worker, the nearest place outside. */
-  push(x: number, z: number, r: number): { x: number; z: number } | null;
+  /** `feet`: how high yours are. Leave it out for anything that stays on the ground. */ push(x: number, z: number, r: number, feet?: number): { x: number; z: number } | null;
 };
 
 /** Parked this near the market, he unloads your car for you (m). */
@@ -182,7 +182,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     turnPlan: () => base.turn(), dropPlan: () => base.cancel(),
     show() { base.cancel(); phone.show(); },
     hide() { phone.hide(); shop.hide(); },
-    push: (x, z, r) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r) ?? mockups.push(x, z, r) ?? solid(x, z, r),
+    push: (x, z, r, feet) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r, feet) ?? mockups.push(x, z, r) ?? solid(x, z, r),
     update(dt, camera, foot = false) {
       eye.copy(camera.position);
       const now = Date.now();
