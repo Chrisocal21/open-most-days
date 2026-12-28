@@ -56,6 +56,15 @@ How each piece of the code works, for the next tool that touches it. Part of the
 
 - [codex] Vehicle art review. All fifteen GLBs in `vehicles/improved/` use the placeholder filenames and original attachment transforms. Chris approved the Farmhand. See `vehicles/improved/fleet-preview.jpg` for the remaining review before game integration. Sources are in `CREDITS.md`.
 
+## Property lines and buying land (18.13, Dec 28) [claude]
+
+- `farm/property.ts` has the lines, prices and `buyLand` (pays once). `garden.land` is what you bought, in save version 31. Home is always yours and is not in the list.
+- `farm/propertyView.ts` draws the posts and signs. `building.ts` does the hold on the sign and the walls.
+- `placing.ts` lets a building stand on a bought plot with `build: true`, whole inside the line. Only River Landing has it, because Earl cannot reach the others: the creek is too deep to cross and the bridge is gone.
+- `fisher.ts`: `RANGE` reaches up to River Landing, and with the shed there he uses the `LANDING` banks.
+- `map/places.ts` makes the pins and lines, and `map/model.ts` draws the lines again each time the map opens.
+- Lines never overlap and corners are dry: `tests/property.test.ts`.
+
 ## Buildings you place yourself (18.12, Dec 28) [claude]
 
 - `farm/blueprint.ts`: the rules. `PLACED` lists what can be placed: so far only the fishing shed. `g.sites` holds where it stands and how much is up. `has()` stays false until it is finished. `poseOf` and `standing` say where it and its walls are.

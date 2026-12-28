@@ -10,7 +10,7 @@ export function pointInPolygon(p: Pt, poly: Pt[]): boolean {
   return inside;
 }
 
-function distToSegment(p: Pt, a: Pt, b: Pt): number {
+export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
   const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2));
   return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz));

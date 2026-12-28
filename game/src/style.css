@@ -101,6 +101,12 @@ body:has(#still:not(.gone)) .fps { visibility: hidden; }
 #map .pin span { padding: 6px 10px; border: 1.5px solid #f3e9d2; border-radius: 5px; background: #16304cf0; white-space: nowrap; box-shadow: 0 2px 8px #0008; }
 #map .pin i { width: 2px; height: 16px; background: #f3e9d2; }
 #map .pin.yours span { background: #a5372cf5; }
+#map .pin.sale span { background: #b4520af5; }
+#map .key { position: absolute; left: 24px; bottom: 18px; display: flex; gap: 16px; color: #f3e9d2; font: 600 13px/1 system-ui, sans-serif; text-shadow: 0 1px 4px #000; pointer-events: none; }
+#map .key span { display: flex; align-items: center; gap: 6px; }
+#map .key i { width: 18px; height: 4px; border-radius: 2px; background: #e9e2d0; }
+#map .key .mine i { background: #4fe07a; }
+#map .key .sale i { background: #ff8a1f; }
 #map .pin:hover, #map .pin.on { z-index: 1; }
 #map .pin:is(:hover, .on, :focus-visible) span { background: #f3e9d2; color: #16304c; }
 #map .you { position: absolute; left: 0; top: 0; z-index: 2; }

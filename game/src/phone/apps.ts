@@ -1,6 +1,7 @@
 /** The farm's own apps: the crew, the home base, the supply line, the hunter, clothes and furs, money and the weather. They only show and switch things; the rules are in src/farm. */
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has, raise, type BuildId } from '../farm/base';
+import { PLOTS, PLOT_IDS, owns } from '../farm/property';
 import { hoursLeft, placeable, started, upTo } from '../farm/blueprint';
 import type { Fisher } from '../farm/fisher';
 import { FISHES_WELL, FISH_JOBS, caught, stacked, type FishJob, type FisherId } from '../farm/fishers';
@@ -180,7 +181,11 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
       const list = make('div', root), into = make('div', root), about0 = make('p', into), where = make('p', into, 'small'), deal = make('div', into, 'row');
       const buy = button(deal, 'buy', '', () => { if (open && placeable(open)) return place(open); if (open && raise(garden, open)) { gardening.changed(); turned(); } });
       make('p', list, 'small', 'Pick a building to see what it does and to buy it. Paid once. The fishing shed goes where you put it, and builds itself. The others go up right away, on the spot with their sign at Home.');
+      const lots = PLOT_IDS.map((id) => ({ id, need: null as unknown as HTMLElement, cost: null as unknown as HTMLElement }));
       const mine = (make('h3', list, '', 'For sale'), make('div', list)), owned = make('h3', list, '', 'Yours'), theirs = make('div', list);
+      make('h3', list, '', 'Land'); make('p', list, 'small', 'Walk up to the sign by the road to buy it. Paid once, and yours for good. You can fish and hunt anywhere, also on land that is not yours.');
+      for (const l of lots) { const row = make('div', list, 'line'), words = make('span', row); make('b', words, '', PLOTS[l.id].name); l.need = make('small', words); l.cost = make('span', row, 'state'); }
+      button(make('div', list, 'row'), '', 'See it on the map', () => go('map'));
       const rows = BUILD_IDS.map((id) => { const row = button(mine, 'line person', '', () => { open = id; turned(); }), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, row, need: make('small', words), cost: make('span', row, 'state') }; });
       const corn = make('div', into); make('h3', corn, '', 'The grain silos');
       const count = numbers(corn, ['Ears in them', 'Price for 100', 'Next price']), says = make('p', corn, 'small'), did = () => { gardening.changed(); fill(); };
@@ -255,6 +260,7 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
           if (row.parentElement !== at) at.append(row);
           set(need, up ? `${b.about.split(/[.,:] /)[0]}` : short > 0 ? `${dollars(short)} to go` : 'You can afford it'); set(cost, up ? 'Yours' : dollars(b.price)); row.classList.toggle('now', !up && short <= 0);
         }
+        for (const { id, need, cost } of lots) { const p = PLOTS[id], up = owns(garden, id); set(need, `${p.about}. ${up ? p.later : p.where}.`); set(cost, up ? 'Yours' : dollars(p.price)); }
         owned.hidden = !theirs.children.length; if (mine.previousElementSibling) (mine.previousElementSibling as HTMLElement).hidden = !mine.children.length;
       }
       return { fill, inside: () => (open ? BUILDS[open].name : null), out() { open = null; } };

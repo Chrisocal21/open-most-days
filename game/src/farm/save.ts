@@ -14,6 +14,7 @@ import { EGG_BASKET, FEEDER_HOLDS, NESTS_HOLD, PER_CORN, EVERY, SACK, newCoop, t
 import { FISHER_IDS, FISHES_WELL, FISH_JOBS, newFishers, type FisherId, type FishWork } from './fishers';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
 import { COLLECTS, CRATE_HOLDS, LONG, ROWS, newHydro, type Hydro } from './hydro';
+import { PLOT_IDS, type PlotId } from './property';
 import { ROUND, newShed, type HuntShed } from './huntShed';
 import { GAME_BAG, GARMENTS, HUNTER_IDS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
 import { PRODUCT_IDS, type ProductId } from './market';
@@ -28,7 +29,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 30, SQUARE = '0,0';
+export const VERSION = 31, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -55,6 +56,8 @@ export type SaveFile = {
   built: BuildId[];
   /** Since version 30: where the buildings you place yourself stand. One that is built and not named here stands where it always has. */
   sites: Sites;
+  /** Since version 31: the land you have bought. */
+  land: PlotId[];
   /** Since version 17. */
   silos: Silos;
   /** Since version 18. */
@@ -89,7 +92,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
   hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
-  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], sites: Object.fromEntries(Object.entries(g.sites).map(([id, s]) => [id, { x: round(s.x), z: round(s.z), yaw: round(s.yaw), up: round(s.up) }])), car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, cargo: structuredClone(g.cargo), fishers: structuredClone(g.fishers), silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
+  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], land: [...g.land], sites: Object.fromEntries(Object.entries(g.sites).map(([id, s]) => [id, { x: round(s.x), z: round(s.z), yaw: round(s.yaw), up: round(s.up) }])), car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, cargo: structuredClone(g.cargo), fishers: structuredClone(g.fishers), silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -134,6 +137,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 28) f = { ...f, version: 28, fishers: newFishers() }; // Earl came in
   if (f.version < 29) f = { ...f, version: 29, squares: Object.fromEntries(Object.entries(f.squares ?? {}).map(([k, s]) => [k, { ...s, beds: (s?.beds ?? []).map(movedOver), barrels: (s?.barrels ?? []).map(movedOver) }])) }; // the garden you work by hand moved out of the corner of the field, with all that was in it
   if (f.version < 30) f = { ...f, version: 30, sites: {} }; // the fishing shed can stand where you like. One you have stays where it is
+  if (f.version < 31) f = { ...f, version: 31, land: [] }; // buying land came in
   return f;
 };
 
@@ -205,6 +209,7 @@ export function unpack(file: SaveFile): Garden {
     g.sites[id] = { x: s.x, z: s.z, yaw: s.yaw, up };
     if (up >= 1 && !has(g, id)) g.built.push(id);
   }
+  g.land = PLOT_IDS.filter((id) => Array.isArray(f.land) && f.land.includes(id));
   g.silos = { corn: whole(f.silos?.corn, SILO_HOLDS), keep: f.silos?.keep !== false, sold: whole(f.silos?.sold, 1e9), earned: whole(f.silos?.earned, 1e9) };
   g.tuned = TUNE_IDS.filter((id) => Array.isArray(f.tuned) && f.tuned.includes(id));
   const store = f.storage;

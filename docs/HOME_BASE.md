@@ -69,7 +69,7 @@ Exact spots get checked against the roads, the workers' paths and the machines' 
 
 **Land you buy (18.13), instead of a branch of the river.** Chris, Dec 28: no river branch. Property lines and buying land come next, before the other Home buildings, because people will want land with fishing or hunting on it. The hunting shed stays at Home. A hunting cabin and a fishing house are out on the land you buy.
 
-Suggested, waiting for his yes (prices are first guesses):
+**Built, Dec 28.** Chris said yes to these three. Prices are first guesses:
 
 | Land | What is there today | Price |
 |---|---|---|
@@ -77,7 +77,23 @@ Suggested, waiting for his yes (prices are first guesses):
 | Lake Cabin | The cabin by the boat ramp, x -392, z -470. Becomes the fishing house | $6,000 |
 | Hunting Camp | The cabin at the end of Lake Road, x 334, z -492, with deer, rabbits and boar close by | $8,000 |
 
-You can still fish and hunt everywhere without buying anything.
+You can still fish and hunt everywhere without buying anything. Lake Cabin and Hunting Camp are north of the creek, and the old bridge on County Road is gone, so today you only get there with "Go there" on the map. You cannot drive or walk.
+
+**A base of operations on land you buy (18.20).** Asked for by Chris, Dec 28: "a full blown base of operations", where you hire fishermen or hunters who take trips to it and live there. Suggested, not built:
+
+| Building | Fishing base | Hunting base |
+|---|---|---|
+| Living quarters | Fishing house: beds for four, a stove, a porch | Hunting cabin: beds for four, a stove, a porch |
+| Work | Fishing shed: clean and ice | Skinning shed: skin, cut, hang hides |
+| Keep it cold | Ice house, holds the catch until the truck comes | Meat locker, the same |
+| Place of its own | Dock with a small boat | Tree stands and blinds |
+| For both | Smokehouse, wood shed, a parking spot for the pickup, a fire pit where they eat and talk | |
+
+How a trip goes: you pick who goes and to which place. They drive there, live there, and work from there. When the ice house is full, one of them drives a full load home or to market. Nothing is lost if you forget about them.
+
+The order: (1) mend the bridge, so people and trucks can get there; (2) the living quarters, with doors that open; (3) sending a crew, first Earl to the water; (4) hunters to the camp; (5) the other buildings, each placed from a blueprint like the fishing shed.
+
+**Doors on the bunkhouse (18.19).** They do not open today: it is one solid block with doors drawn on it. Making them open means rooms behind them: eight small rooms with a bed, a light and the person's own things. The same doors and rooms are used for the cabins, so this is done once.
 
 **Old saves:** everything bought, stored or growing is kept, and is never paid for twice. A building that stands where the big field grows moves to the building yard, and you can move it from there for free.
 

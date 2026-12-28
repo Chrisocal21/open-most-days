@@ -15,14 +15,18 @@ import { TRAYS } from './fishShed';
 import type { Garden } from './garden';
 import type { FishId } from './kitchen';
 import { inYard } from './machines';
+import { plotAt } from './property';
 import type { Area, Routes } from './route';
 import { STAND } from './spots';
 import { PICKUP } from './trucks';
 
-/** Everywhere they walk: from the river to the bunkhouse, north of the highway. */
-export const RANGE: Area = { x0: -446, z0: -154, x1: -122, z1: 2 };
+/** Everywhere they walk: from the river to the bunkhouse, and from the highway up to River Landing. */
+export const RANGE: Area = { x0: -446, z0: -300, x1: -122, z1: 2 };
 /** On the east bank of the river, and where the bobber lands from there. A new one each trip. */
 export const BANKS: { at: Pt; bob: Pt }[] = [{ at: { x: -422, z: -62 }, bob: { x: -431, z: -62 } }, { at: { x: -419, z: -86 }, bob: { x: -428, z: -86 } }, { at: { x: -428, z: -44 }, bob: { x: -436, z: -45 } }];
+/** And at River Landing, for when your fishing shed stands there. */
+export const LANDING: typeof BANKS = [{ at: { x: -410, z: -246 }, bob: { x: -419, z: -246 } }, { at: { x: -416, z: -230 }, bob: { x: -426, z: -230 } }, { at: { x: -414, z: -262 }, bob: { x: -423, z: -262 } }];
+const banksOf = (g: Garden) => (has(g, 'fishing') && plotAt(poseOf(g, 'fishing')) === 'river' ? LANDING : BANKS);
 /** Where they wait with nothing to do, by the bunkhouse; the front of the market; and at the shed, out on the gravel and in at the table. */
 export const REST = atBunk(5.8, 6.4), COUNTER: Pt = { x: STAND.x - 4.2, z: STAND.z + 1.5 };
 const atShed = (g: Garden, out: number) => toWorld(poseOf(g, 'fishing'), CLEAN.x, out);
@@ -57,6 +61,7 @@ export class Fisher {
   private goal: Goal = 'home';
   private path: Pt[] = [];
   private trip = 0;
+  private spots = BANKS;
 
   constructor(private readonly g: Garden, private readonly routes: Routes, private readonly did: (d: FisherDid) => void, private readonly self: { who(g: Garden): FishWork; bites: number; holds: number }, private readonly rand: () => number = Math.random) {
     ({ x: this.x, z: this.z } = REST);
@@ -64,7 +69,8 @@ export class Fisher {
   get work(): FishWork { return this.self.who(this.g); }
   get holds() { return this.self.holds; }
   /** Where the line goes in. */
-  get bob(): Pt { return BANKS[this.trip % BANKS.length].bob; }
+  get bob(): Pt { return this.bank.bob; }
+  private get bank() { return this.spots[this.trip % this.spots.length]; }
 
   update(dt: number): void {
     this.t += dt; this.speed = 0;
@@ -122,11 +128,12 @@ export class Fisher {
     return w.jobs.fish ? 'bank' : 'home';
   }
   /** The shed stands somewhere else now, or something new is in the way: find the way again from here. */
-  moved(): void { if (this.state === 'shed' || this.state === 'walk') this.set(this.next()); }
+  moved(): void { if (this.state === 'bank') this.leave(); else if (this.state === 'shed' || this.state === 'walk') this.set(this.next()); }
   private leave() { this.line = 'in'; this.trip++; this.set(this.next()); }
   private to(line: Fisher['line'], lasts: number) { this.line = line; this.lasts = lasts; this.t = 0; }
   private set(goal: Goal) {
-    const GATE = gateOf(this.g), TABLE_AT = tableOf(this.g), end = goal === 'home' ? REST : goal === 'bank' ? BANKS[this.trip % BANKS.length].at : goal === 'shed' ? GATE : COUNTER, inside = far(this, TABLE_AT) <= far(GATE, TABLE_AT) - 0.05, start = inside ? GATE : this;
+    this.spots = banksOf(this.g);
+    const GATE = gateOf(this.g), TABLE_AT = tableOf(this.g), end = goal === 'home' ? REST : goal === 'bank' ? this.bank.at : goal === 'shed' ? GATE : COUNTER, inside = far(this, TABLE_AT) <= far(GATE, TABLE_AT) - 0.05, start = inside ? GATE : this;
     this.goal = goal; this.state = 'walk'; this.t = 0;
     this.path = inside && goal === 'shed' ? [TABLE_AT] : [...(inside ? [GATE] : []), ...(this.routes.route(start, end) ?? [end]), ...(goal === 'shed' ? [TABLE_AT] : [])];
   }

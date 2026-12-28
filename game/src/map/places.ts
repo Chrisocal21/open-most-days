@@ -2,9 +2,12 @@
 import type { Viewpoint } from '../land';
 import { MARKETS, atMarket } from '../farm/cast';
 import { SHOP, SMOKE, STAND } from '../farm/stand';
+import type { Garden } from '../farm/garden';
+import { HOME_LINE, NEIGHBORS, PLOTS, PLOT_IDS, owns } from '../farm/property';
+import type { Pt } from '../land/valley/types';
 import { SQUARE_0_0 } from '../world/square_0_0';
 
-export type Place = { name: string; about: string; yours?: boolean; /** Where its pin stands. */ x: number; z: number; /** Where you stand, and look, when you go there. */ view: Viewpoint };
+export type Place = { name: string; about: string; yours?: boolean; /** What it costs, while it is for sale. */ sale?: number | null; /** Where its pin stands. */ x: number; z: number; /** Where you stand, and look, when you go there. */ view: Viewpoint };
 
 const view = (name: string): Viewpoint => {
   const v = SQUARE_0_0.viewpoints.find((p) => p.name === name);
@@ -20,7 +23,6 @@ export const PLACES: readonly Place[] = [
   at('The Lake', -500, -605, 'Docks, a boat ramp and a cabin on the shore.'),
   at('The Creek', 200, -396, 'Runs in from the east, along the foot of the Big Woods.'),
   at('Big Woods', 300, -690, 'Mountain forest, climbing to the snow.'),
-  at('Hunting Camp', 336, -486, 'A cabin at the end of Lake Road.', { view: { name: 'Hunting Camp', pos: { x: 337, z: -462, h: 1.7 }, look: { x: 334, z: -492, h: 3 } } }),
   at('River Bottoms', -627, -180, 'The best soil on the map.'),
   at('The Bluff', -765, -40, 'Bare rock, and a long view over the river.'),
   at('The Crossroads', -180, 150, 'A small mountain town: diner, store, fire station, seed store.', { view: { name: 'The Crossroads', pos: { x: -180, z: 80, h: 1.7 }, look: { x: -180, z: 200, h: 3 } } }),
@@ -29,6 +31,18 @@ export const PLACES: readonly Place[] = [
   at('Orchard Hill', -240, 573, 'Fruit trees in rows, under a snowy wall.'),
   at('East Field', 602, -120, 'The Millers\' farm: corn, beans, wheat and hay.'),
   ...MARKETS.map((m) => { const name = m.sign, pos = atMarket(m, -1.5, 11); return at(name, m.x, m.z, m.about, { view: { name, pos: { ...pos, h: 1.7 }, look: { x: m.x, z: m.z, h: 1.9 } } }); }), // stand-ins, see cast.ts
+];
+
+/** A pin for each piece of land you can buy, saying whether it is yours yet. You are put down in front of its sign. */
+export const landPins = (g: Garden): Place[] => PLOT_IDS.map((id) => {
+  const { name, about, price, sign: s, later, line } = PLOTS[id], out = 3.6, mid = (k: 'x' | 'z') => (Math.min(...line.map((p) => p[k])) + Math.max(...line.map((p) => p[k]))) / 2;
+  return { name, x: mid('x'), z: mid('z'), get about() { return owns(g, id) ? `${about}. ${later}.` : `${about}. For sale: hold the mouse on the sign to buy it.`; }, get yours() { return owns(g, id); }, get sale() { return owns(g, id) ? null : price; },
+    view: { name, pos: { x: s.x + Math.sin(s.yaw) * out, z: s.z + Math.cos(s.yaw) * out, h: 1.7 }, look: { x: s.x, z: s.z, h: 1.4 } } };
+});
+/** The property lines, as the map draws them now. */
+export const landLines = (g: Garden): { line: Pt[]; color: string }[] => [
+  ...NEIGHBORS.map((line) => ({ line, color: '#e9e2d0' })), ...PLOT_IDS.filter((id) => !owns(g, id)).map((id) => ({ line: PLOTS[id].line, color: '#ff8a1f' })),
+  { line: HOME_LINE, color: '#4fe07a' }, ...PLOT_IDS.filter((id) => owns(g, id)).map((id) => ({ line: PLOTS[id].line, color: '#4fe07a' })),
 ];
 
 /** Keep what the camera turns around on the land. */

@@ -1,6 +1,7 @@
 /** Where a building you place yourself may stand at Home, and how it lines up with the road. Paying for it and building it are in blueprint.ts. */
 import type { Pt } from '../land/valley/types';
 import { FARMYARD, toWorld } from '../world/farmyard';
+import { sdPolygon } from '../land/valley/geom';
 import { FIELDS, ROADS } from '../world/plan';
 import { BUILDS, BUILD_IDS, has, type BuildId } from './base';
 import { PLACED, standing, started } from './blueprint';
@@ -12,6 +13,7 @@ import type { Garden } from './garden';
 import { HAUL_WAY } from './hunter';
 import { bringLegs, cutLegs, deliverLegs, haulLegs, towLegs, truckLegs } from './machines';
 import { PATCH } from './needs';
+import { PLOTS, PLOT_IDS, owns, plotAt } from './property';
 import { sellLegs, shedLegs, shopLegs } from './trucks';
 
 /** Your yard at Home, where buildings can stand. */
@@ -19,10 +21,12 @@ export const YARD_LAND = { x0: -236, z0: -150, x1: -124, z1: -28 };
 type Ground = { heightAt(x: number, z: number): number; waterDepthAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): unknown[]; wallPush(x: number, z: number, r: number): unknown };
 type Keep = Pt & { r: number; what: 'road' | 'way' };
 let keep: Keep[] | null = null;
+/** Anywhere a building could ever go, with some room around it. */
+const near = (x: number, z: number) => (x > YARD_LAND.x0 - 8 && x < YARD_LAND.x1 + 8 && z > YARD_LAND.z0 - 8 && z < YARD_LAND.z1 + 8) || PLOT_IDS.some((id) => PLOTS[id].build && sdPolygon({ x, z }, PLOTS[id].line) < 8);
 const along = (way: readonly Pt[], r: number, what: Keep['what'], out: Keep[]) => {
   for (let i = 1; i < way.length; i++) {
     const a = way[i - 1], b = way[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.8));
-    for (let k = 0; k <= n; k++) { const x = a.x + ((b.x - a.x) * k) / n, z = a.z + ((b.z - a.z) * k) / n; if (x > YARD_LAND.x0 - 8 && x < YARD_LAND.x1 + 8 && z > YARD_LAND.z0 - 8 && z < YARD_LAND.z1 + 8) out.push({ x, z, r, what }); }
+    for (let k = 0; k <= n; k++) { const x = a.x + ((b.x - a.x) * k) / n, z = a.z + ((b.z - a.z) * k) / n; if (near(x, z)) out.push({ x, z, r, what }); }
   }
 };
 /** Every road, every way the machines and trucks drive, and every way people walk that they do not find for themselves. */
@@ -48,7 +52,12 @@ const square = (cs: readonly Pt[], more: number): Pt[] => { const xs = cs.map((c
 /** Why it cannot stand here, in words, or null if it can. */
 export function blocked(g: Garden, id: BuildId, at: Pose, ground: Ground): string | null {
   const p = PLACED[id]!, me = roomAt(id, at), { x0, z0, x1, z1 } = YARD_LAND, [l, b, r, f] = p.room;
-  if (me.some((c) => c.x < x0 || c.x > x1 || c.z < z0 || c.z > z1)) return 'It has to stand in your yard at Home';
+  if (me.some((c) => c.x < x0 || c.x > x1 || c.z < z0 || c.z > z1)) {
+    const on = plotAt(at);
+    if (!on || !PLOTS[on].build) return on && owns(g, on) ? 'You cannot build on this land yet' : `It has to stand in your yard at Home${PLOT_IDS.some((i) => PLOTS[i].build && owns(g, i)) ? `, or at ${PLOTS.river.name}` : ''}`;
+    if (!owns(g, on)) return `${PLOTS[on].name} is not yours yet. Buy it at the sign by the lane`;
+    if (me.some((c) => sdPolygon(c, PLOTS[on].line) > -0.5)) return 'Too close to your property line';
+  }
   if (FIELDS.some((q) => q.crop !== 'hay' && !apart(me, [{ x: q.x0, z: q.z0 }, { x: q.x1, z: q.z0 }, { x: q.x1, z: q.z1 }, { x: q.x0, z: q.z1 }]))) return 'Things grow here. Find a place beside the field';
   const c = Math.cos(at.yaw), s = Math.sin(at.yaw);
   for (const k of kept()) {

@@ -30,6 +30,7 @@ import { Recorder, summarize } from './report/recorder';
 import { fileName, write, type Report } from './report/report';
 import { createShow, download } from './report/show';
 import { createMap } from './map/map';
+import { landLines, landPins } from './map/places';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -246,7 +247,7 @@ async function main() {
   const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap }, [{
     name: 'Your El Cajon', about: 'Where you left your car.', yours: true, get x() { return drive.car.at.x; }, get z() { return drive.car.at.z; },
     get view() { const { x, z } = drive.car.at; return { name: 'Your El Cajon', pos: { ...drive.beside(), h: 1.7 }, look: { x, z, h: 1 } }; },
-  }]);
+  }, ...landPins(gardening.garden)], () => landLines(gardening.garden));
   const openMap = () => {
     const at = fly ? { x: fly.pos.x, z: fly.pos.z, yaw: fly.yaw } : { x: player.x, z: player.z, yaw: player.yaw };
     event('the map opened');

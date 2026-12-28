@@ -6,6 +6,8 @@ import type { Buildings } from '../world/buildings';
 import { WALLED, hoursLeft, placeable, poseOf, putDown, standing, started, upTo } from './blueprint';
 import { apron, blocked, lineUp, roomAt } from './placing';
 import { createRaisingView } from './raisingView';
+import { PLOTS, PLOT_IDS, buyLand, owns } from './property';
+import { createPropertyView } from './propertyView';
 import type { Bare } from '../land';
 import type { Pose } from './car';
 import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
@@ -25,15 +27,18 @@ const REACH = 4;
 const PACKING = 1.4;
 /** And to do one job at the workbench. */
 const TUNING = 3;
+/** And to buy a piece of land, so that no slip of the hand does it. */
+const SIGNING = 1.5;
 
 export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'>, produce: Produce, wear: (place: Bare, on: boolean) => void): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
-  let packed = 0, worked = 0;
+  let packed = 0, worked = 0, signed = 0;
   view.update(garden);
 
   // ---------- the blueprint in your hands ----------
   const raising = createRaisingView(farm.mesh, valley.heightAt), ground = { ...valley, wallPush: farm.wallPush };
-  view.object.add(raising.object);
+  const property = createPropertyView(farm.mesh, valley);
+  view.object.add(raising.object, property.object);
   let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
   /** How far off you can put it, and how near (m). */
   const FAR = 24, CLOSE = 7;
@@ -123,11 +128,30 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     worked = 0;
     return null;
   };
+  /** At the sign by the road of a piece of land. */
+  const atLand = (eye: Vector3, ahead: Vector3, dt: number): Special | null => {
+    for (const id of PLOT_IDS) {
+      const { sign: s, name, price, about, later } = PLOTS[id];
+      if (Math.abs(eye.x - s.x) > REACH + 2 || Math.abs(eye.z - s.z) > REACH + 2) continue;
+      local.set(eye.x - s.x, eye.y - valley.heightAt(s.x, s.z), eye.z - s.z).applyAxisAngle(up, -s.yaw); look.copy(ahead).applyAxisAngle(up, -s.yaw);
+      if (boxAhead(local, look, REACH + 1, 0, 1.3, 0, 2.3, 1.5, 0.2) === null) break;
+      const cost = `$${price.toLocaleString('en-US')}`, { cash } = garden.stand;
+      if (owns(garden, id)) return { hint: `${name} is yours. ${later}`, ok: false };
+      if (cash < price) return { hint: `${name}, ${cost}. ${about}. You have $${cash.toLocaleString('en-US')} on you`, ok: false };
+      return { hint: signed > 0 ? `Signing the papers, ${Math.min(100, Math.round(signed * 100))}%` : `Hold to buy ${name} for ${cost}. ${about}`, ok: true, hold: true, act: () => {
+        if ((signed += dt / SIGNING) < 1) return;
+        signed = 0;
+        if (buyLand(garden, id)) changed();
+      } };
+    }
+    signed = 0;
+    return null;
+  };
   return {
     object: view.object,
     special(eye, ahead, dt) {
       if (holding) return placing(holding, eye, ahead);
-      const open = goingUp(eye, ahead) ?? atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt);
+      const open = goingUp(eye, ahead) ?? atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt) ?? atLand(eye, ahead, dt);
       if (open) return open;
       for (const id of BUILD_IDS) {
         const { sign: s, name, price } = BUILDS[id];
@@ -139,6 +163,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       return null;
     },
     push(x, z, r) {
+      for (const id of PLOT_IDS) { const s = PLOTS[id].sign; if (Math.abs(s.x - x) < 4 && Math.abs(s.z - z) < 4) { const p = pushOutOf({ ...s, solid: { box: [-1.15, -0.12, 1.15, 0.06] } }, x, z, r); if (p) return p; } }
       for (const id of BUILD_IDS) {
         const { sign: s, posts, thick, yaw, round = [], walls = [] } = standing(garden, id), up = has(garden, id) || (!!placeable(id) && upTo(garden, id) >= WALLED), t = up ? thick / 2 : 0;
         if (!up && placeable(id)) continue;
@@ -150,13 +175,13 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       return null;
     },
     update() {
-      view.update(garden); tread();
+      view.update(garden); property.update(garden); tread();
       raising.build(started(garden, 'fishing') ? poseOf(garden, 'fishing') : null, upTo(garden, 'fishing'));
       if (has(garden, 'fishing') !== done) { done = has(garden, 'fishing'); changed(); } // finished: save it
       if (!seen) raising.ghost(null, true); // your hands are busy with something else
       seen = false;
     },
-    ready(on) { view.ready(on); raising.ready(on); if (!on) view.update(garden); },
+    ready(on) { view.ready(on); raising.ready(on); property.ready(on); if (!on) { view.update(garden); property.update(garden); } },
     place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
     turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
     cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },

@@ -3,7 +3,7 @@
  * It is a scene of its own, made the first time the map opens and drawn only while the map is open.
  */
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshLambertMaterial,
   Quaternion, SRGBColorSpace, Scene, Vector3, type Object3D,
 } from 'three/webgpu';
 import type { Landscape } from '../land';
@@ -180,7 +180,7 @@ function built(object: Object3D): Group {
   return out;
 }
 
-export type MapModel = { scene: Scene; /** How high the model's surface is here. */ top(x: number, z: number): number };
+export type MapModel = { scene: Scene; /** How high the model's surface is here. */ top(x: number, z: number): number; /** Draw these property lines, instead of the ones before. */ lines(all: { line: Pt[]; color: string }[]): void };
 export function createMapModel(o: Landscape, buildings: Object3D): MapModel {
   const scene = new Scene(), model = new Group();
   scene.background = new Color(TABLE);
@@ -196,5 +196,22 @@ export function createMapModel(o: Landscape, buildings: Object3D): MapModel {
   sun.shadow.autoUpdate = false; // nothing on it moves
   sun.shadow.needsUpdate = true;
   scene.add(model, sun, new HemisphereLight('#cfe2ff', '#6b5a44', 1.7));
-  return { scene, top: (x, z) => surface(o, x, z) * TALLER };
+  const drawn = new Group(), paints = new Map<string, MeshBasicNodeMaterial>(), top = (x: number, z: number) => surface(o, x, z) * TALLER;
+  scene.add(drawn);
+  /** A flat ribbon along the line, laid over the land and seen through the trees. */
+  const ribbon = ({ line, color }: { line: Pt[]; color: string }) => {
+    const pos: number[] = [], idx: number[] = [], W = 2.2;
+    line.forEach((a, i) => {
+      const b = line[(i + 1) % line.length], l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(l / 8), ux = (b.x - a.x) / l, uz = (b.z - a.z) / l;
+      for (let k = 0; k <= n; k++) {
+        const d = -W + ((l + 2 * W) * k) / n, x = a.x + ux * d, z = a.z + uz * d, y = top(x, z) + 2.5, at = pos.length / 3;
+        pos.push(x - uz * W, y, z + ux * W, x + uz * W, y, z - ux * W);
+        if (k) idx.push(at - 2, at, at - 1, at - 1, at, at + 1);
+      }
+    });
+    const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); geo.setIndex(idx);
+    let mat = paints.get(color); if (!mat) paints.set(color, (mat = new MeshBasicNodeMaterial({ color, side: 2, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false })));
+    const m = new Mesh(geo, mat); m.renderOrder = 5; return m;
+  };
+  return { scene, top, lines(all) { for (const m of drawn.children) (m as Mesh).geometry.dispose(); drawn.clear(); drawn.add(...all.map(ribbon)); } };
 }

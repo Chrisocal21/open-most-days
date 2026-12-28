@@ -17,7 +17,7 @@ export type WorldMap = {
 
 const el = <T extends keyof HTMLElementTagNameMap>(tag: T, name: string, text = '') => { const e = document.createElement(tag); e.className = name; e.textContent = text; return e; };
 
-export function createMap(land: Landscape, buildings: Object3D, on: { go(place: Place): void; close(): void }, more: Place[] = []): WorldMap {
+export function createMap(land: Landscape, buildings: Object3D, on: { go(place: Place): void; close(): void }, more: Place[] = [], lines: () => Parameters<MapModel['lines']>[0] = () => []): WorldMap {
   const places = [...PLACES, ...more]; // `more` may move about
   const renderer: WebGPURenderer = land.renderer, camera = new PerspectiveCamera(38, 1, 10, 6000);
   const root = el('div', ''), drag = el('div', 'drag'), pins = el('div', 'pins'), head = el('div', 'head', 'Home and around'), keys = el('div', 'help', 'Drag to turn. Scroll to zoom. Right-drag to slide.'), wait = el('div', 'wait', 'Unfolding the map...');
@@ -59,6 +59,11 @@ export function createMap(land: Landscape, buildings: Object3D, on: { go(place: 
     pins.append(b);
     return b;
   });
+  /** Whose land is whose changes as you play. */
+  const relabel = () => places.forEach((p, i) => { const b = buttons[i]; b.classList.toggle('yours', !!p.yours); b.classList.toggle('sale', !!p.sale); b.firstChild!.textContent = p.sale ? `${p.name}, $${p.sale.toLocaleString('en-US')}` : p.name; });
+  const key = el('div', 'key');
+  for (const [name, text] of [['mine', 'Yours'], ['sale', 'For sale'], ['theirs', 'Neighbors']]) { const row = el('span', name); row.append(el('i', ''), text); key.append(row); }
+  root.append(key);
   pins.append(arrow);
   drag.addEventListener('pointerdown', () => { glide = null; });
   drag.addEventListener('wheel', () => { glide = null; }, { passive: true });
@@ -93,13 +98,14 @@ export function createMap(land: Landscape, buildings: Object3D, on: { go(place: 
       if (open) return;
       open = true;
       you = at;
-      pick(null);
+      pick(null); relabel(); model?.lines(lines());
       root.hidden = false;
       controls.enabled = true;
       if (!model) {
         root.classList.add('making');
         await new Promise((r) => setTimeout(r, 60)); // let the words show first
         const made = createMapModel(land, buildings);
+        made.lines(lines());
         camera.aspect = root.clientWidth / Math.max(1, root.clientHeight);
         await renderer.compileAsync(made.scene, camera);
         model = made;
