@@ -179,3 +179,7 @@ No code, deployment, account configuration, spending or simulation changes were 
 ## Full game on tablet and capable phones (separate project direction)
 
 Chris also wants the actual first-person OMD game to run on tablets and mobile phones. See [MOBILE_GAME.md](MOBILE_GAME.md). The companion remains separate and deliberately restricted to map/employee control. A supported mobile full-game device can be a host when it is actually running/awake, just like PC; never imply its game progresses while suspended/locked. One authoritative save/epoch at a time. Full-game cross-device save transfer, mobile GPU/backend compatibility and native packaging are distinct unproven features. No cloud sync or paid provider authorized.
+
+### Full-game controls clarification (Chris, Dec 28)
+
+[Mobile game plan](MOBILE_GAME.md) now requires all three full-game input modes: touch (left thumb movement/steering, right swipe look and contextual original four-button diamond), keyboard + mouse on tablet, and supported physical wired/Bluetooth controllers. A physical gamepad is for the **full game on the host device**, not a way to remotely steer, walk or farm through the companion. The companion retains its contained gesture-controlled offline 3D map, mouse/trackpad support, and authorized NPC assignments only. No stale money, stock, tasks or live markers when offline. Do not tie the companion's UI to any host input mode.
