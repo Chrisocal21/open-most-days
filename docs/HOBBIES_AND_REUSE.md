@@ -280,3 +280,48 @@ Additional low-cost candidates: chess/checkers, cards, dominoes, tabletop foosba
 - Reuse existing procedural assets and source/license-verified free items before creating new art. Keep interactive balls, cues, pins, cabinets, removable props and doors separately addressable. Do not submit anything to Meshy until Chris approves the specific visual, scope and cost.
 - NPCs can have relatable original one-liners, friendly rivalries and harmless quirks. Examples for review: "That table leans. That's my official statement." / "I used to bowl a 200. Don't ask which year." Keep comedy light, no borrowed game characters or lines.
 - Venue names, mockups, ownership rules, physical dimensions, scores/physics balance, exact fees and new store inventories are pending review. No new code, GLB or paid generation in this handoff.
+
+## Free/open-source recreation shortlist (Dec 28, 2026)
+
+**FOUND — research candidates, not imported or build-approved.** Repository landing pages, exposed license files/metadata and upstream asset pages were checked. No repo was cloned, executed, security-tested or integrated. Use owner-controlled source first where equivalent; otherwise prefer permissive code (MIT/BSD/Apache-2.0) and CC0 assets. Preserve notices. A public repo is not automatically licensed, and the repo's code license does not necessarily cover bundled art, music, brand names, fonts, third-party code or models.
+
+### Gameplay code
+
+| Activity | Upstream repository | Published license | Integration assessment |
+|---|---|---|---|
+| 3D pool | [Sk4rKr0w/8ball-threejs-game](https://github.com/Sk4rKr0w/8ball-threejs-game) | MIT | **First-choice candidate.** Three.js, cue, collisions/friction, 8-ball rules. Extract generic physics/rules; adapt OMD controls, build its own table; separate model/texture audit. |
+| Pool fallback | [henshmi/Classic-Pool-Game](https://github.com/henshmi/Classic-Pool-Game) | MIT | Canvas, pool physics and AI; reference for NPC aiming. No need to port renderer. |
+| Darts | [raulr/darts](https://github.com/raulr/darts) | MIT | Working Pixi.js HTML5 dart game per README; adapt aiming/score logic, reimplement world interaction and board visuals. |
+| Darts scoring | [bogwro/darts-scorer-core](https://github.com/bogwro/darts-scorer-core) | MIT | JS scoring module; review legacy dependency versions and tests, avoid UI/framework import. |
+| Bowling | [freegamestore-online/bowling](https://github.com/freegamestore-online/bowling) | MIT | Browser 3D bowling using Babylon.js, ten-frame score reported by [upstream demo](https://freegamestore.online/games/bowling). Extract/adapt rules and ball/pin logic, not Babylon or host services. Verify actual physics implementation. |
+| Bowling scoreboard | [tphummel/node-bowling](https://github.com/tphummel/node-bowling) | MIT | Dependency-free scorekeeping according to README, supports incomplete games; test strikes/spares and tenth frame. No ball/pin physics. |
+| Mini golf | [freegamestore-online/minigolf](https://github.com/freegamestore-online/minigolf) | MIT | Browser putting game with hazards and moving obstacles, exact render/physics architecture needs inspection. Use aim/power/stroke logic if suitable, not its courses or daily challenge scheme. |
+| Mini golf physics/reference | [mgerdes/Open-Golf](https://github.com/mgerdes/Open-Golf) | MIT | C-based 3D minigolf with collision/response and level editing, browser build available. Reference or translate small generic routines, not a second renderer/engine. |
+| Pinball | [pemmyz/js_flipper](https://github.com/pemmyz/js_flipper) | MIT | Plain Canvas ball, flipper, bumper and plunger game. Adapt onto an original cabinet/table layout; no imported music or branded art. |
+| Foosball | [pea1bee/football-game](https://github.com/pea1bee/football-game) | MIT | Vanilla JS Canvas table soccer; adapt control/scoring concepts into 3D table. Verify fork/asset provenance. |
+| Roll-and-score arcade game | [lightlessdays/Skeeball-VR](https://github.com/lightlessdays/Skeeball-VR) | MIT | Unity/C# reference only, not direct browser port. Build original ramp, rings and scoring using OMD ball physics, avoid branded names/logos. |
+| Chess | [jhlywa/chess.js](https://github.com/jhlywa/chess.js) | BSD-2-Clause | TypeScript move validation and state; does not include AI. Use own board and simple optional NPC opponent. |
+| Checkers | [kingdomStack/Simple-Checkers-Game](https://github.com/kingdomStack/Simple-Checkers-Game) | MIT (README) | Vanilla JS rules and human/AI play; verify license file, rule variant and source provenance before adopting. |
+| Dominoes | [ppyne/dominoes](https://github.com/ppyne/dominoes) | BSD-3-Clause | Double-six, computer opponent described by README; separate rules from presentation. |
+| Arcade library | [techsocialnetwork/tsn-arcade](https://github.com/techsocialnetwork/tsn-arcade) | MIT (README) | Small client-side games; consider generic snake, tile-number puzzle and original paddle/brick game logic only, with individual provenance review. Artcade house games preferred. No copying protected classics' sprites, names, soundtracks, layouts or other recognizable content. |
+| Arcade research library | [prateek121/90s-games](https://github.com/prateek121/90s-games) | MIT | 114 small Canvas games claimed by README. Source catalogue only; many entries recreate protected commercial games, so use only genuinely original/generic permitted code and replace all presentation. No bulk import. |
+| Trivia | [dmcslab/BrainZap](https://github.com/dmcslab/BrainZap) | MIT | Local offline quiz structure reference; write OMD's own questions instead of copying bundled content; prefer existing Ruckus Live round patterns. |
+| Shared turn-based library, optional | [boardgameio/boardgame.io](https://github.com/boardgameio/boardgame.io) | MIT | State/turn handling and bots. Probably overkill for local board games; don't add networking/server dependency. |
+| Shared 3D physics, optional | [pmndrs/cannon-es](https://github.com/pmndrs/cannon-es) | MIT | Lightweight JS rigid-body library; only consider if existing OMD physics is insufficient. Pool, bowling, golf, ramp-ball, shuffleboard, horseshoes and cornhole could share one bounded physics abstraction/aim control. |
+
+### Free 3D asset candidates (visual review first)
+
+| Upstream asset | Published license | Use |
+|---|---|---|
+| [Kenney Minigolf Kit](https://kenney-assets.itch.io/minigolf-kit) | CC0-1.0 | 120+ models per publisher, optimized color map. Original course arrangement; inspect scale, format, collision and fit with realistic worn Midwest look; retexture as needed. |
+| [Kenney Mini Arcade](https://kenney-assets.itch.io/mini-arcade) | CC0-1.0 | 20 models per publisher in OBJ/FBX/glTF. Use cabinet geometry as placeholder or adapt to OMD aesthetic, don't duplicate owned props. |
+| [Deplorable Mountaineer Bowling Ball and Pins](https://deplorablemountaineer.itch.io/bowling-ball-and-pins) | CC0 indicated by publisher's CC0 tag; confirm included license text before import | Blender/FBX separate pin and ball models; choose low-poly version, export GLB, map rigid-body collider and independently inspect count/pivots. |
+| [Poly by Google bowling pin on Poly Pizza](https://poly.pizza/m/92eI1h_UJpU) | Creative Commons Attribution (listing; verify exact version and attribution) | Alternate single pin OBJ/glTF, not automatically preferred over CC0 or Procedural. |
+
+### Hold / gaps and reuse plan
+
+- [Putt Quest](https://github.com/leonvanzyl/3d-golf-sonnet) and [Golf 9](https://github.com/jasanbornn/golfgame) look relevant (Three.js); **no repository-wide license was visible in checked file lists.** Do not copy code/assets without explicit permission.
+- [Tailuge Billiards](https://github.com/tailuge/billiards) and [iliagrigorevdev/bowling](https://github.com/iliagrigorevdev/bowling) are GPL-3.0 projects, not selected for direct inclusion. Free of charge is different from unrestricted redistribution; choose permissive candidates instead unless Chris explicitly reviews compatibility and requirements.
+- No suitably licensed, verified drop-in browser repos selected for cornhole, horseshoes, shuffleboard, disc golf or ring toss. These are small original implementations using the same aim/power/release, flight or rolling-ball physics and scoring system. Fair/exhibitions, fishing tournaments, gardening contests and photography can reuse the existing OMD activities, photo journal, and NPC scheduling; Ruckus Live for event rounds. No second game engine.
+- Start with pool plus darts, then a single original arcade cabinet, then one mini golf hole and one bowling lane; each needs Chris's playtest. Current build order unchanged.
+- **Before reuse:** record repo URL, exact revision and files, all licenses/credits in a third-party notice inventory; audit dependencies, all media, required attribution and modifications; isolate and test; use OMD scene, time, inputs, inventory and save. Register any approved asset in ASSET_TRACKER (source and status) rather than regenerate. Treat each as FOUND, not acquired, integrated, live or approved. No model generation or spending.
