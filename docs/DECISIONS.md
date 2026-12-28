@@ -40,6 +40,9 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: Free parts whenever possible: free repos, free models, free everything.
 - Dec 27, 2026: Get the whole game working first. Finer detail and more features come after that.
 
+- Dec 27, 2026: Player pickup visual and Stage 1 driving/reuse approved: adapt Salvage Road first, use Project Baja for measured cargo and later physics if needed, and keep Least Concern collision optional. No paid vehicle model; free paint, separable interactive parts, relaxing handling. Cargo and accessories are later stages. See [PLAYER_PICKUP.md](PLAYER_PICKUP.md) and [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md).
+- Dec 27, 2026: Visual approvals are not Meshy spending approvals. Check the [asset registry](ASSET_TRACKER.md) for exact status; Tess/Mae and production assets remain held, fish are low priority, and the existing raw bunkhouse must be fixed rather than regenerated.
+
 ## Decided by the Forge
 
 Chris can change any of these.
