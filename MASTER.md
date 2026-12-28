@@ -54,6 +54,7 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 | [docs/TALK_LINES.md](docs/TALK_LINES.md) | What eleven workers say up close |
 | [docs/NPC_ROUTINES.md](docs/NPC_ROUTINES.md) | Working doors, and Dale's daily trip to his cabin |
 | [docs/STORE_PRICES.md](docs/STORE_PRICES.md) | Suggested prices for machines and vehicles, and wages |
+| [docs/GRAPHICS.md](docs/GRAPHICS.md) | What would make the game look better, in what order, and what to leave alone |
 
 ## Everything else
 
