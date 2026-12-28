@@ -46,6 +46,8 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 
 - Dec 27, 2026: Chris selected his original Salvage Road **El Cajon** as the player vehicle instead of the generic pickup body. Preserve the modular doors/hood/tailgate, visible cargo, trailer hookup and purchasable hood/front/bed/camping/fishing/mobile-processing attachments. Source code is existing, but original geometry is 143,706 triangles; optimize and verify performance before integration. No new Meshy. [PLAYER_PICKUP.md](PLAYER_PICKUP.md) is canonical.
 
+- Dec 27, 2026: Chris asked to plan the full rural-life hobby expansion in GitHub: optional old-car collecting/customization, exploration/photography, foraging, woodworking/camping, production hobbies, collecting and deliveries. Canonical roadmap [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md); expand the already-named Still Runs Auto rather than duplicate shops, use owned/free assets first. Player can relax while the farm works. Planning scope approved, each new implementation/price/asset still requires review; current TRACKER order unchanged.
+
 ## Decided by the Forge
 
 Chris can change any of these.
