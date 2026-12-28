@@ -58,7 +58,7 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 |---|---|---|
 | 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6), the hydroponic house (18.7) and the chicken coop (18.8) are all built, waiting for a look |
 | 2 | **Two more farmhands** (16.11), and **pick the field each one works** (18.9) | **Next up** |
-| 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Planned. Skinning, cuts and hides already work |
+| 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Stage 1 driving approved, not yet built/tested; [reuse plan](docs/PLAYER_PICKUP.md). Cargo and attachments wait for review. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
 | 5 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
 | 6 | **A farm supply store and a car dealer** (Phase 17), and buying land (5.1) | Needs prices first |
