@@ -7,7 +7,7 @@ import { has } from './base';
 import { pace } from './garage';
 import type { Gardening, Special } from './gardening';
 import { GAME_BAG, heft, named, shoulder, worn } from './hunt';
-import { FLIGHT, GROUND, Hunter } from './hunter';
+import { FLIGHT, GROUND, Hunter, underShed } from './hunter';
 import { createArrow, createHunterView, type Person } from './hunterView';
 import { createRoutes } from './route';
 
@@ -29,12 +29,12 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
   const loose = () => { const s = shots[nextShot++ % shots.length]; s.life = 4; s.stuck = 0; s.mark = null; s.mesh.visible = true; return s; };
   const loud = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 40) ** 2;
   const tell = (t: string) => { said = t; saidFor = 3; };
-  const routes = createRoutes((x, z) => herds.open(x, z), GROUND), hunter = new Hunter(garden, herds, routes, (d) => {
+  const routes = createRoutes((x, z) => herds.open(x, z) && !underShed(x, z), GROUND), hunter = new Hunter(garden, herds, routes, (d) => {
     if (d.what === 'shot' && d.at) {
       const s = loose(), n = NATURE[d.at.kind], { x, z } = d.at;
       s.mark = { from: new Vector3(d.x, ground.heightAt(d.x, d.z) + 1.4, d.z), to: new Vector3(x, d.at.y + n.high * d.at.size, z) }; s.life = FLIGHT;
       sounds.play('hoe', 0.6 * loud(d.x, d.z), 2.4);
-    } else { if (loud(d.x, d.z)) sounds.play('plant', loud(d.x, d.z)); gardening.changed(); }
+    } else { if (loud(d.x, d.z)) sounds.play('plant', (d.what === 'cut' ? 0.5 : 1) * loud(d.x, d.z), d.what === 'cut' ? 1.5 : 1); gardening.changed(); }
   });
 
   gardening.special = (e, ahead, dt): Special | null => {

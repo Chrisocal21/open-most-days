@@ -49,7 +49,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   for (const m of shapes) { m.boundingSphere = new Sphere(v(0, 0.5, 0), 1.4); m.castShadow = m.receiveShadow = true; }
   const bone = (n: string) => scene.getObjectByName(`mixamorig${n}`)!, B = { rh: bone('RightHand'), lh: bone('LeftHand'), ra: bone('RightArm'), la: bone('LeftArm'), rf: bone('RightForeArm'), lf: bone('LeftForeArm'), sp: bone('Spine') };
   type Act = 'idle' | 'walk' | 'run' | 'plant' | 'brow';
-  const mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>, plays: Record<HunterMove, Act> = { idle: 'idle', walk: 'walk', run: 'run', sneak: 'walk', draw: 'idle', skin: 'plant', brow: 'brow' };
+  const mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>, plays: Record<HunterMove, Act> = { idle: 'idle', walk: 'walk', run: 'run', sneak: 'walk', draw: 'idle', skin: 'plant', cut: 'idle', brow: 'brow' };
   for (const m of ['idle', 'walk', 'run', 'plant', 'brow'] as Act[]) { acts[m] = mixer.clipAction(clips.find((c) => c.name === m)!); acts[m].play(); acts[m].setEffectiveWeight(Number(m === 'idle')); }
 
   const string = [0, 1].map(() => new Mesh(new CylinderGeometry(0.0022, 0.0022, 1, 4).translate(0, 0.5, 0), new MeshStandardNodeMaterial({ color: 0x2a2622, roughness: 0.9 }))), arrow = createArrow(), pack = new Group();
@@ -86,7 +86,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
     o.quaternion.premultiply(inv.clone().invert().multiply(turn).multiply(inv));
   };
   const at = (o: Object3D, out: Vector3) => body.worldToLocal(o.getWorldPosition(out));
-  let raised = 0, low = 0;
+  let raised = 0, low = 0, saw = 0;
 
   return {
     object,
@@ -109,7 +109,11 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       acts.walk.timeScale = hunter.speed / WALK_FITS || 1; acts.run.timeScale = hunter.speed / RUN_FITS || 1;
       mixer.update(dt);
       if (low > 0.01) { inv.setFromAxisAngle(a.set(1, 0, 0), low * (0.42 - raised * 0.3)); B.sp.quaternion.multiply(inv); }
-      const holding = move !== 'skin' && move !== 'brow';
+      const holding = move !== 'skin' && move !== 'cut' && move !== 'brow';
+      if (move === 'cut') { // his left hand holds it still on the table and the right one draws the knife
+        const s = Math.sin((saw += dt) * 7) * 0.22;
+        aim(B.la, B.lf, v(0.25, -0.95, 0.35)); aim(B.lf, B.lh, v(-0.3, -0.12, 0.95)); aim(B.ra, B.rf, v(-0.25, -0.95, 0.3 + s)); aim(B.rf, B.rh, v(0.3, -0.15, 0.9));
+      }
       if (holding) { // the bow in his left hand, down by his side or up and drawn
         aim(B.la, B.lf, v(0.35 - raised * 0.15, -1 + raised * 0.95, 0.15 + raised * 1), 1); aim(B.lf, B.lh, v(0.05 - raised * 0.05, -0.75 + raised * 0.75, 0.65 + raised * 0.4), 1);
         if (raised > 0.05) { aim(B.ra, B.rf, v(-0.9, 0.05, 0.75 - hunter.drawn * 0.9), raised); aim(B.rf, B.rh, v(0.95, 0.02, 0.35), raised); }

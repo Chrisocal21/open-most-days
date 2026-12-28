@@ -1,9 +1,10 @@
-/** The hunting shed's rules, with nothing about how it looks: a second place to skin and cut, by the woods, that works the same way as the butcher shop. You do the cutting. If you have hired the butcher, he comes by for what is finished. */
+/** The hunting shed's rules, with nothing about how it looks: a second place to skin and cut, by the woods, that works the same way as the butcher shop. You or the hunter do the cutting. If you have hired the butcher, he comes by for what is finished. */
 import { has } from './base';
-import { DRYING, cutsReady, isDry, newButcher, takeDown, type ButcherShop } from './butcher';
+import { DRYING, cutUp, cutsReady, hang, isDry, newButcher, takeDown, type ButcherShop } from './butcher';
 import type { Garden } from './garden';
-import { GAME_BAG, heft, shoulder } from './hunt';
+import { GAME_BAG, HUNT_JOBS, SPARE, heft, shoulder } from './hunt';
 import { CUT_IDS, DRIED, serve } from './kitchen';
+import { sum } from './supply';
 import { KINDS, NATURE } from '../animals/kinds';
 
 /** Hours between the butcher's visits. */
@@ -12,6 +13,19 @@ export type HuntShed = ButcherShop & { /** Hours until he comes by. */ next: num
 export const newShed = (): HuntShed => ({ ...newButcher(), next: ROUND });
 /** Does the butcher come by? */
 export const calls = (g: Garden) => g.butcher.hired && g.butcher.works;
+
+/** Is the hunter out for any animal? Then he works at the shed too. */
+export const hunterOut = (g: Garden) => HUNT_JOBS.some((j) => j !== 'sell' && g.hunt.hunter.jobs[j]);
+/** Animals waiting there to be cut, with the one on the table. */
+export const uncut = (g: Garden) => sum(g.shed.in) + Number(!!g.shed.on);
+/** Seconds for each of the hunter's cuts. */
+export const HIS_CUT = 1.5;
+/** The hunter cuts for a while, and hangs the hides you do not need for clothes. Returns how many things came away. */
+export function hunterCuts(g: Garden, seconds: number): number {
+  const n = cutUp(g, seconds / HIS_CUT, g.shed).came.length;
+  while (hang(g, SPARE, g.shed));
+  return n;
+}
 
 /** Take what hangs on the rail back onto your shoulders, the biggest first, as much as you can carry. Returns how many. */
 export function takeBack(g: Garden): number {

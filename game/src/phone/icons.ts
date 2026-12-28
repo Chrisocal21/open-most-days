@@ -3,7 +3,7 @@ import type { AppId } from './home';
 
 const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 export const ICONS: Record<AppId, string> = {
-  jobs: icon('M12 21v-9M12 14c0-4-3-6-7.5-6 0 4 3 6 7.5 6ZM12 11c0-4 2.5-7 7.5-7 0 4.5-3 7-7.5 7ZM7 21h10'), // a seedling
+  jobs: icon('M9 4.5a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M2.5 19.5c0-3.6 2.7-5.8 6.5-5.8s6.5 2.2 6.5 5.8M15.5 5a3 3 0 0 1 0 5.6M17.8 14.2c2.3.7 3.7 2.6 3.7 5.3'), // two people
   base: icon('M3 11 12 5l9 6M5 10v10M19 10v10M5 13h14M12 5v8M2.5 20h19'), // a roof on posts
   supply: icon('M2.5 8h6v8h-6ZM15.5 8h6v8h-6ZM10.5 12h3.2M12.3 10.3 14 12l-1.7 1.7'), // one place feeding the next
   smoke: icon('M5 21V11l7-5 7 5v10ZM9.5 21v-5.5h5V21M12 6V4.5c0-1.2 1.6-1.2 1.6-2.4M16 5.6c0-1 1.3-1.1 1.3-2.2'), // a shed with smoke rising

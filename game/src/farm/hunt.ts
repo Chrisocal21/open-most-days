@@ -60,10 +60,10 @@ export function dropHalf(h: Hunt): { animals: number; cuts: number } {
   return { animals: lose(h.game), cuts: lose(h.cuts) };
 }
 
-/** The hunter at the butcher shop: what he shot is hung up, and spare furs are sold if that is one of his jobs. Returns the furs sold. */
-export function deliver(g: Garden): number {
+/** The hunter at the butcher shop, or at your hunting shed once you have one: what he shot is hung up, and spare furs are sold if that is one of his jobs. Returns the furs sold. */
+export function deliver(g: Garden, to: { in: Furs } = g.butcher): number {
   const { hunt: h } = g;
-  for (const k of KINDS) { g.butcher.in[k] += h.hunter.game[k]; h.hunter.game[k] = 0; }
+  for (const k of KINDS) { to.in[k] += h.hunter.game[k]; h.hunter.game[k] = 0; }
   let sold = 0;
   if (h.hunter.jobs.sell) for (const k of KINDS) { const n = Math.max(0, h.furs[k] - SPARE); h.furs[k] -= n; g.stand.box += n * NATURE[k].price; sold += n; }
   return sold;

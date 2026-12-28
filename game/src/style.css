@@ -241,6 +241,10 @@ body:has(#phone[open]) #purse { visibility: hidden; }
 #phone :is(.line, .supply label) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.55rem 0 0.55rem 0.6rem; border-bottom: 1px solid #e5ddd01f; border-left: 3px solid transparent; }
 #phone label { cursor: pointer; }
 #phone .line :is(b, small) { display: block; }
+#phone .person { width: 100%; border-width: 0 0 1px 3px; border-style: solid; background: none; color: inherit; text-align: left; }
+#phone .person:hover { background: #e5ddd012; }
+#phone .person .state { flex: none; font-size: 13px; color: #e5ddd0c4; }
+#phone .person .state::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 4px 1px 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
 #phone .line.wants { border-left-color: #e0a03a; }
 #phone .line.wants small { color: #f0bd68; }
 #phone .line.now { border-left-color: #7fae5a; }

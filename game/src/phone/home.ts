@@ -20,7 +20,7 @@ import { elevationDeg, moonPhase, sunDirection } from '../land/world/clock';
 export type AppId = 'jobs' | 'base' | 'supply' | 'smoke' | 'hunter' | 'clothes' | 'money' | 'map' | 'weather';
 /** In the order they are on the home screen. A new business is one more here, and its page in apps.ts. */
 export const APPS: { id: AppId; name: string }[] = [
-  { id: 'jobs', name: 'Jobs' }, { id: 'base', name: 'Home base' }, { id: 'supply', name: 'Supply line' }, { id: 'smoke', name: 'Smokehouse' }, { id: 'hunter', name: 'Hunter' },
+  { id: 'jobs', name: 'Crew' }, { id: 'base', name: 'Home base' }, { id: 'supply', name: 'Supply line' }, { id: 'smoke', name: 'Smokehouse' }, { id: 'hunter', name: 'Hunter' },
   { id: 'clothes', name: 'Clothes' }, { id: 'money', name: 'Money' }, { id: 'map', name: 'Map' }, { id: 'weather', name: 'Weather' },
 ];
 export const dollars = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -45,7 +45,7 @@ export function notes(g: Garden): Note[] {
   if (has(g, 'coop') && !jobs.hens && g.coop.nests >= NESTS_HOLD) stuck('base', 'The nests are full of eggs', 'Gather them, or turn on Look after the hens.');
   const can = GARMENTS.find((c) => !g.hunt.made.includes(c) && !lacking(g.hunt, c).length);
   if (can) stuck('clothes', 'You have the furs for new clothes', `${CLOTHES[can].name}: ${CLOTHES[can].about}.`);
-  if (!n.planted) out.push({ app: 'jobs', tone: 'wait', title: 'Nothing is growing', detail: 'Dig and plant, or put the farmhand to work.' });
+  if (!n.planted) out.push({ app: 'jobs', tone: 'wait', title: 'Nothing is growing', detail: 'Dig and plant, or give your farmhand some jobs.' });
   if (line.tone === 'wait') out.push({ app: 'hunter', tone: 'wait', title: 'Nobody is hunting', detail: line.detail });
   return out;
 }

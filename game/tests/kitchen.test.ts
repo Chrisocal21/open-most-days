@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Farmhand } from '../src/farm/farmhand';
 import { FAR, Fishing, KINDS, NEAR, type Heard } from '../src/farm/fishing';
 import { newGarden, none, pass } from '../src/farm/garden';
-import { COOK, FOOD, KEEP, MEALS, SALAD, canLay, lay, makeSalad, missing, ready, sellFood, serve, takeOff } from '../src/farm/kitchen';
+import { BOWLS, COOK, FOOD, KEEP, MEALS, SALAD, canLay, cook, ladle, lay, makeSalad, missing, ready, sellFood, serve, startStew, takeOff } from '../src/farm/kitchen';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 import { PRICE } from '../src/farm/stand';
 
@@ -18,6 +18,11 @@ describe('the kitchen', () => {
     pass(g, 5); // nothing burns
     expect(takeOff(g, 'corn')).toBe(3); expect(takeOff(g)).toBe(3);
     expect(g.kitchen.out).toMatchObject({ roastcorn: 3, roastpotato: 2, grilledpike: 1 });
+  });
+  it('sells a salad and a pot of stew you made, and the money reaches the box', () => {
+    const g = newGarden(); Object.assign(g.basket, { lettuce: 1, tomato: 2, carrot: 2, onion: 2, potato: 2 }); g.hunt.cuts.meat = 2;
+    expect(makeSalad(g)).toBe(true); expect(startStew(g)).toBe(true); g.kitchen.pot!.done = COOK; expect(ladle(g.kitchen)).toBe(BOWLS);
+    cook(g, 1); expect([g.kitchen.out.salad, g.kitchen.out.stew]).toEqual([0, 0]); expect([g.kitchen.sold.salad, g.kitchen.sold.stew]).toEqual([1, BOWLS]); expect(g.stand.box).toBe(FOOD.salad.price + BOWLS * FOOD.stew.price);
   });
   it('chops a salad only when everything is there', () => {
     const g = newGarden();

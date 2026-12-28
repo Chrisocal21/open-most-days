@@ -23,7 +23,7 @@ export function firstStep(g: Garden, you: { x: number; z: number; tool: Tool }):
   if (!here) return planted.length ? (ripe ? 'Something is ripe. Go back to your garden and pick it' : null) : 'Walk with W A S D to the dark soil by the red barn. Hold Shift to run';
   if (ripe) return you.tool === 'hands' || you.tool === 'basket' ? 'Something is ripe. Point at it and click to pick it' : 'Something is ripe. Press Q until your hands are empty, then click to pick it';
   if (planted.some((b) => b.wet <= 0)) return pick('can', 'watering can', 'Point at the dry bed and hold the left mouse button');
-  if (planted.length) return 'It is growing. Press ] to speed up time. Or press J, open Jobs, and let the farmhand do the work';
+  if (planted.length) return 'It is growing. Press ] to speed up time. Or press J, open Crew, and give Eli the farmhand some jobs';
   if (beds.length) return SEED[you.tool] ? 'Click the bed to plant it' : 'Press Q until you hold some seeds. Click the bed to plant them';
   return pick('hoe', 'hoe', 'Click the dark soil to dig a bed');
 }

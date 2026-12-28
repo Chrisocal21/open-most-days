@@ -37,6 +37,7 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: A funny trailer plays before the title screen. It is a finished video, not the game playing live, so it can start while the game loads and can be shared.
 - Dec 27, 2026: You start farming and hunting by hand and work up to owning machines. A farm supply store and a car dealer sell them. Workers buy their own vehicles with the money they earn, without you doing anything.
 - Dec 27, 2026: The home base comes first: a place at Home for each part of the business, the chicken coop included. Then crew fields, then hunting with a truck, then fishing and other activities. For now, just being able to do it and sell it. Buying land and deeper mechanics come later. This replaces the order above.
+- Dec 27, 2026: Hiring somebody is paid once. What workers earn never comes out of your cash.
 - Dec 27, 2026: Free parts whenever possible: free repos, free models, free everything.
 - Dec 27, 2026: Get the whole game working first. Finer detail and more features come after that.
 
@@ -65,7 +66,8 @@ Chris can change any of these.
 - [ ] Which Meshy plan made each of Chris's models? Needed for task 0.4.
 - [ ] How worn should the barn be? Look at the aging test picture.
 - [ ] What is the second square mile? Not needed until Phase 10.
-- [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), and who the fishing worker is
+- [ ] Prices for machines and vehicles. Suggested, Dec 27, none of it in the game: farm cart $200, plow $250, seeder $450, grain trailer $1,250, tractor $1,400, harvester $6,500, older sedan $550, old pickup $750, motorboat $850, better pickup $1,450, work van $1,600, grain truck $2,800. Workers earn $70 to $110 a game day toward their own vehicle, about 8 to 10 days for the first. Chris wants selling to pay more to match, and all of it can still change.
+- [ ] Final names for the farmhand (Eli Mercer?) and the hunter (Dale Rusk?), both on the crew page as Eli and Dale for now, and who the fishing worker is
 - [x] Where did `chicken.glb` come from? No longer needed: the hens are our own shapes, made in code. The file stays out of the repo.
 
 ## Tests that decide things

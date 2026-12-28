@@ -5,7 +5,7 @@ import { COOLER, RAIL, TABLE, type CutPlace } from './cutPlace';
 import { FARMYARD, toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
-export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro' | 'coop';
+export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro' | 'coop' | 'bunkhouse';
 export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
@@ -43,6 +43,10 @@ export const COOP = FARMYARD.find((b) => b.model === 'chicken-coop')!, atCoop = 
 export const YARD = { half: 3.7, back: 1.65, front: 8.2, tall: 1.2, gate: 1.3 }, RAMP = { x: -0.59, top: 1.6, foot: 2.86, tall: 0.31 };
 export const FEEDER = { x: -2.1, z: 5.2, r: 0.27 }, WATERER = { x: 2.2, z: 5.7, r: 0.27 }, NESTS = { x: 1.98, out: 2.02, wide: 1.56, deep: 0.5, tall: 0.6 };
 const inPen = (x: number, z: number, wide: number, deep: number) => ({ x: COOP.x, z: COOP.z, yaw: COOP.yaw, solid: { box: [x - wide / 2, z - deep / 2, x + wide / 2, z + deep / 2] as [number, number, number, number] } }), { half: YW, back: YB, front: YF, gate: YG } = YARD;
+/** The bunkhouse, on the grass east of the drive, looking west at it. In its own metres: four apartments side by side on each of two floors, a porch along both, and a stair up the right end. Who lives in which is in cast.ts. */
+export const BUNK = { x: -143, z: -65, yaw: -Math.PI / 2, half: 8, back: -3.6, front: 1.9, porch: 3.6, floor: 0.2, storey: 2.75, rise: 1.7, doors: [-6, -2, 2, 6], stair: { x: 8.75, wide: 1.1, foot: -2.4, top: 1.9 }, posts: [-7.9, -4, 0, 4, 7.9] };
+export const atBunk = (x: number, out: number) => toWorld(BUNK, x, out);
+const inBunk = (...box: [number, number, number, number]) => ({ x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw, solid: { box } }), BUNK_END = BUNK.stair.x + BUNK.stair.wide / 2;
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
     name: 'Machinery cover', price: 500, about: 'A roof over the big machines. Kept dry, the harvester and the grain truck run 15% faster', where: 'Beside the farm lane, where the harvester is parked',
@@ -68,7 +72,7 @@ export const BUILDS: Record<BuildId, Build> = {
       inGarage(PICKUP.x - PICKUP.wide / 2, PICKUP.out + PICKUP.back, PICKUP.x + PICKUP.wide / 2, PICKUP.out + PICKUP.front), inGarage(WORKBENCH.x - WORKBENCH.wide / 2, WORKBENCH.out - WORKBENCH.deep / 2, WORKBENCH.x + WORKBENCH.wide / 2, WORKBENCH.out + WORKBENCH.deep / 2)],
   },
   hunting: {
-    name: 'Hunting shed', price: 600, about: 'Skin and cut up animals close to the woods, with six more hooks to dry hides. If you hire the butcher, he comes by for the cuts and the dry hides', where: 'Behind the red barn, by the hay lane',
+    name: 'Hunting shed', price: 600, about: 'Your hunter brings what he shoots here, and skins and cuts it. You can too. Six more hooks to dry hides. If you hire the butcher, he comes by for the cuts and the dry hides', where: 'Behind the red barn, by the hay lane',
     sign: { ...atHuntShed(0, 3.4), yaw: HUNT_SHED.yaw }, corners: [atHuntShed(-HW, HB), atHuntShed(HW, HB), atHuntShed(-HW, HF), atHuntShed(HW, HF)],
     posts: [atHuntShed(-HW, HF), atHuntShed(HW, HF)], thick: 0.2, yaw: HUNT_SHED.yaw,
     walls: [inShed(0, HB, 2 * HW, 0.14), ...[-HW, HW].map((x) => inShed(x, (HB - 0.6) / 2, 0.14, -0.6 - HB)), inShed(TABLE.x, TABLE.z, TABLE.wide, TABLE.deep), inShed(COOLER.x, COOLER.z, COOLER.wide, COOLER.deep), inShed(-2.45, -0.4, 0.65, 1.2), ...HUNT_SHED.racks.map((r) => inShed(r.x, r.z, 2.15, 0.9)), ...[-1, 1].map((e) => inShed(RAIL.x + e * (RAIL.wide / 2 + 0.05), RAIL.z, 0.12, 0.12))],
@@ -92,6 +96,12 @@ export const BUILDS: Record<BuildId, Build> = {
     posts: [], thick: 0, yaw: COOP.yaw, round: [FEEDER, WATERER].map((p) => ({ ...atCoop(p.x, p.z), r: p.r })),
     walls: [...[-1, 1].flatMap((e) => [inPen(e * YW, (YB + YF) / 2, 0.1, YF - YB), inPen((e * (YW + YG / 2)) / 2, YF, YW - YG / 2, 0.1), inPen((e * (YW + 3)) / 2, YB, YW - 3, 0.1)]), inPen(-YG / 2, YF + YG / 2, 0.08, YG), inPen(NESTS.x, NESTS.out, NESTS.wide, NESTS.deep)],
   },
+  bunkhouse: {
+    name: 'Bunkhouse', price: 1500, about: 'Eight small apartments for the people who work for you. Eli and Dale have the first two. The rest are for the farmhands, hunters and fishing worker still to come', where: 'On the grass by the drive, south of the hydroponic house',
+    sign: { ...atBunk(0, 5.6), yaw: BUNK.yaw }, corners: [atBunk(-BUNK.half, BUNK.back), atBunk(BUNK_END, BUNK.back), atBunk(-BUNK.half, BUNK.porch), atBunk(BUNK_END, BUNK.porch)],
+    posts: [...BUNK.posts, BUNK_END].map((x) => atBunk(x, BUNK.porch - 0.1)), thick: 0.16, yaw: BUNK.yaw,
+    walls: [inBunk(-BUNK.half, BUNK.back, BUNK.half, BUNK.front), inBunk(BUNK.half, BUNK.stair.foot, BUNK_END, BUNK.stair.top)],
+  },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
 /** The ground under each, cleared before it is built: nothing grows or lies there. */
@@ -99,7 +109,7 @@ export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(
   const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
   return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
-CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 });
+CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 }, { x0: -147.4, x1: -138.8, z0: -74.8, z1: -55 });
 { // the hens have scratched their yard bare
   const at = [atCoop(-YW, YB - 1), atCoop(YW, YB - 1), atCoop(-YW, YF), atCoop(YW, YF)], xs = at.map((p) => p.x), zs = at.map((p) => p.z), c = Math.cos(COOP.yaw), s = Math.sin(COOP.yaw);
   CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });

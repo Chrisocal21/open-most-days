@@ -1,0 +1,48 @@
+/** Everybody who works for you, with nothing about how it looks: who they are, what hiring them costs (once, never a wage), and how each one is getting on. A new person to hire is one more here, and their page in src/phone/apps.ts. */
+import { BUTCHERY, BUTCHER_NAME } from './butcher';
+import { CLERK_NAME } from './clerk';
+import type { Garden } from './garden';
+import { needs, report, JOBS } from './needs';
+import { SMOKERY, SMOKER_NAME, fireOut, hanging } from './smokehouse';
+import { hire, sum } from './supply';
+import { NATURE } from '../animals/kinds';
+
+export type PersonId = 'farmhand' | 'hunter' | 'butcher' | 'smoker' | 'clerk';
+/** Those who are simply at work or not. The farmhand and the hunter have a list of jobs instead. */
+export type PostId = 'butcher' | 'smoker' | 'clerk';
+/** Names of the first two are from docs/NPC_ROSTER.md. To change one, change it here. */
+export const PEOPLE: { id: PersonId; name: string; work: string; /** Paid once ($). None: they came with the farm. */ fee: number }[] = [
+  { id: 'farmhand', name: 'Eli', work: 'Farmhand', fee: 0 },
+  { id: 'hunter', name: 'Dale', work: 'Hunter', fee: 0 },
+  { id: 'butcher', name: BUTCHER_NAME, work: 'Butcher', fee: BUTCHERY.fee },
+  { id: 'smoker', name: SMOKER_NAME, work: 'Smokehouse', fee: SMOKERY.fee },
+  { id: 'clerk', name: CLERK_NAME, work: 'Market', fee: 0 },
+];
+
+export type Person = (typeof PEOPLE)[number] & { hired: boolean; /** At work, or with at least one job turned on. */ on: boolean; now: string; /** Jobs that want doing and are turned off. */ wants: number };
+/** How everybody is getting on. What the two who walk about are doing comes from outside, as only they know. */
+export function roster(g: Garden, doing: { farmhand: string; hunter?: string }): Person[] {
+  const { jobs } = g.hand, asked = report(g, needs(g)), wants = JOBS.filter((j) => asked[j].wants && !jobs[j]).length, h = hanging(g.smoke), cut = g.butcher.on, any = (r: Record<string, boolean>) => Object.values(r).some(Boolean);
+  const is: Record<PersonId, Pick<Person, 'hired' | 'on' | 'now'>> = {
+    farmhand: { hired: true, on: any(jobs), now: doing.farmhand },
+    hunter: { hired: true, on: any(g.hunt.hunter.jobs), now: doing.hunter ?? 'Not here yet' },
+    butcher: { hired: g.butcher.hired, on: g.butcher.works, now: cut ? `Cutting a ${NATURE[cut].name}` : sum(g.butcher.in) ? 'Starting on the next animal' : 'Nothing to cut just now' },
+    smoker: { hired: g.smoke.hired, on: g.smoke.works, now: fireOut(g.smoke) ? 'Getting the fire going' : h.left ? `Smoking ${h.left} piece${h.left === 1 ? '' : 's'}` : 'Nothing to smoke just now' },
+    clerk: { hired: true, on: g.clerk.works, now: 'Selling at the market' },
+  };
+  return PEOPLE.map((p) => {
+    const s = is[p.id], list = p.id === 'farmhand' || p.id === 'hunter';
+    return { ...p, ...s, wants: p.id === 'farmhand' ? wants : 0, now: !s.hired ? 'Not hired yet. You pay once' : s.on || list ? s.now : 'Taking it easy. Turned off' };
+  });
+}
+
+/** Pay for somebody, once. False, and nothing paid, if they already work for you or you cannot afford it. */
+export const hirePerson = (g: Garden, id: PersonId): boolean => (id === 'butcher' ? hire(BUTCHERY, g.butcher, g.stand) : id === 'smoker' ? hire(SMOKERY, g.smoke, g.stand) : false);
+/** Send somebody to work, or let them rest. Only if they work for you. */
+export function putToWork(g: Garden, id: PostId, on: boolean): boolean {
+  if (id === 'clerk') { g.clerk.works = on; return true; }
+  const at = id === 'butcher' ? g.butcher : g.smoke;
+  if (!at.hired) return false;
+  at.works = on;
+  return true;
+}

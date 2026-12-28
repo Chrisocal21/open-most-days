@@ -7,8 +7,8 @@ import { KINDS } from '../animals/kinds';
 import { BUTCHERY, BUTCHER_NAME, HOOKS, cutsReady, isDry } from './butcher';
 import { has } from './base';
 import type { Garden } from './garden';
-import { calls } from './huntShed';
-import { HUNT_JOBS, SPARE, carriedCuts, named } from './hunt';
+import { calls, hunterOut } from './huntShed';
+import { SPARE, carriedCuts, named } from './hunt';
 import { CUT_IDS, DRIED, FOOD, HIDE_IDS, RAW, SMOKED, type FoodId, type SmokedId } from './kitchen';
 import { nameOf } from './market';
 import { HANGERS, SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from './smokehouse';
@@ -26,7 +26,7 @@ const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('
 export const SHOP_GOODS: FoodId[] = [...CUT_IDS, ...HIDE_IDS, ...SMOKED];
 
 export function supplyLine(g: Garden): SupplyLine {
-  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = HUNT_JOBS.some((q) => q !== 'sell' && hunt.hunter.jobs[q]), yours = sum(hunt.game), his = sum(hunt.hunter.game), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
+  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = hunterOut(g), yours = sum(hunt.game), his = sum(hunt.hunter.game), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
   const furs = KINDS.reduce((n, q) => n + Math.max(0, hunt.furs[q] - SPARE), 0), onYou = carriedCuts(hunt) + sum(hunt.dry) + bagged(g.smoke), here = SHOP_GOODS.reduce((n, f) => n + k.out[f], 0), held = SHOP_GOODS.filter((f) => k.out[f] && stand.held.includes(f));
 
   const woods: Stop = { id: 'woods', name: 'The woods', in: ['On you', yours], out: ['On the hunter', his], tone: yours ? 'stuck' : hunting ? 'going' : 'idle',
@@ -39,9 +39,9 @@ export function supplyLine(g: Garden): SupplyLine {
     text: dry && !s.works ? `${some(dry, 'hide is', 'hides are')} dry` : hung ? `${hung} of ${HOOKS} hooks in use` : 'The racks are empty',
     ...(dry && !s.works ? { fix: 'Take them down and over to the market' } : !hung && furs && !s.works ? { fix: `You have ${some(furs, 'spare hide')} to hang up` } : {}) };
   const c = g.shed, cut = sum(c.in) + Number(!!c.on), done = cutsReady(c), dried = c.rack.filter(isDry).length, up = c.rack.filter(Boolean).length, fetch = calls(g);
-  const shed: Stop = { id: 'shed', name: 'Hunting shed', in: ['To cut', cut], out: ['Ready to go', done + dried], tone: cut || ((done || dried) && !fetch) ? 'stuck' : done || up ? 'going' : 'idle',
-    text: cut ? `${some(cut, 'animal')} waiting in the hunting shed` : done || dried ? (fetch ? `${BUTCHER_NAME} comes by in ${some(Math.max(1, Math.ceil(c.next)), 'hour')}` : `${some(done + dried, 'thing is', 'things are')} ready in the hunting shed`) : up ? `${up} of ${HOOKS} hooks in use` : 'Nothing to cut',
-    ...(cut ? { fix: 'Cut at the table there, or take them down and carry them to the butcher shop' } : (done || dried) && !fetch ? { fix: 'Take them over to the market' } : {}) };
+  const shed: Stop = { id: 'shed', name: 'Hunting shed', in: ['To cut', cut], out: ['Ready to go', done + dried], tone: (cut && !hunting) || ((done || dried) && !fetch) ? 'stuck' : cut || done || up ? 'going' : 'idle',
+    text: cut && !(hunting && (done || dried) && !fetch) ? (hunting ? `${some(cut, 'animal')} for the hunter to cut` : `${some(cut, 'animal')} waiting in the hunting shed`) : done || dried ? (fetch ? `${BUTCHER_NAME} comes by in ${some(Math.max(1, Math.ceil(c.next)), 'hour')}` : `${some(done + dried, 'thing is', 'things are')} ready in the hunting shed`) : up ? `${up} of ${HOOKS} hooks in use` : 'Nothing to cut',
+    ...(cut && !hunting ? { fix: 'Cut at the table there, turn a hunt on so the hunter does it, or take them down and carry them to the butcher shop' } : (done || dried) && !fetch ? { fix: 'Take them over to the market' } : {}) };
   const { smoke } = g, pieces = hanging(smoke), out = fireOut(smoke) && !smoke.works, busy = pieces.left > 0;
   const house: Stop = { id: 'smoke', name: SMOKERY.name, in: ['Smoking', pieces.left], out: ['Ready', pieces.done], tone: smoke.works ? (pieces.all ? 'going' : 'wait') : out || (pieces.done && !busy) ? 'stuck' : busy ? 'going' : 'idle',
     text: smoke.works ? (pieces.all ? `${SMOKER_NAME} is tending the fire` : `${SMOKER_NAME} is waiting for something to smoke`) : out ? 'The smokehouse fire is out' : busy ? `${pieces.all} of ${HANGERS} hooks in use` : pieces.done ? `${some(pieces.done, 'smoked thing is', 'smoked things are')} ready` : 'Nothing is smoking',

@@ -4,7 +4,12 @@ import { KINDS, NATURE } from '../src/animals/kinds';
 import { newGarden, pass } from '../src/farm/garden';
 import { CLOTHES, GAME_BAG, GARMENTS, SPARE, deliver, heft, lacking, make, shoulder, wear, worn } from '../src/farm/hunt';
 import { sellFur } from '../src/farm/market';
-import { CAMP, GROUND, HAUL_WAY, Hunter, type HunterDid } from '../src/farm/hunter';
+import { CAMP, GROUND, HAUL_WAY, Hunter, SHED_GATE, SHED_IN, SHED_OUT, TO_TABLE, underShed, type HunterDid } from '../src/farm/hunter';
+import { BUILDS, raise } from '../src/farm/base';
+import { hunterCuts, uncut } from '../src/farm/huntShed';
+import { CUT_IDS } from '../src/farm/kitchen';
+import { sum } from '../src/farm/supply';
+import { supplyLine } from '../src/farm/supplyLine';
 import { BUTCHERY } from '../src/farm/butcher';
 import { hire } from '../src/farm/supply';
 import { createRoutes } from '../src/farm/route';
@@ -84,7 +89,7 @@ describe('hunting', () => {
 });
 
 describe('the hunter', () => {
-  const set = (seed: number) => { const g = newGarden(), h = new Herds(place, 17, seed), did: HunterDid[] = [], man = new Hunter(g, h, createRoutes((x, z) => h.open(x, z), GROUND), (d) => did.push(d)); return { g, h, did, man }; };
+  const set = (seed: number) => { const g = newGarden(), h = new Herds(place, 17, seed), did: HunterDid[] = [], man = new Hunter(g, h, createRoutes((x, z) => h.open(x, z) && !underShed(x, z), GROUND), (d) => did.push(d)); return { g, h, did, man }; };
   it('can walk from his camp to every herd he hunts, and to the butcher shop', () => {
     const { h, man } = set(1), routes = createRoutes((x, z) => h.open(x, z), GROUND);
     expect(h.open(CAMP.x, CAMP.z)).toBe(true);
@@ -106,6 +111,44 @@ describe('the hunter', () => {
     expect(n('delivered')).toBeGreaterThan(2); expect(n('skinned')).toBe(n('shot')); expect(sold).toBeGreaterThan(60); expect(fastest).toBeLessThan(4);
     expect(g.hunt.furs.deer).toBeGreaterThan(2); expect(g.hunt.furs.boar).toBe(0);
     console.info(`half an hour: ${n('shot')} shot, ${n('delivered')} trips, $${sold}`);
+  });
+  const withShed = (seed: number) => { const s = set(seed); s.g.stand.cash = BUILDS.hunting.price + BUTCHERY.fee; expect(raise(s.g, 'hunting')).toBeTruthy(); return s; };
+  it('can walk into your hunting shed and out again, clear of everything', () => {
+    const { h } = set(1), routes = createRoutes((x, z) => h.open(x, z) && !underShed(x, z), GROUND), { walls, posts, thick, yaw } = BUILDS.hunting;
+    const solid = [...walls!, ...posts.map((p) => ({ ...p, yaw, solid: { box: [-thick / 2, -thick / 2, thick / 2, thick / 2] as [number, number, number, number] } }))];
+    const there = routes.route(CAMP, SHED_GATE), back = routes.route(SHED_GATE, CAMP); expect(there).not.toBeNull(); expect(back).not.toBeNull();
+    for (const n of ['Home garden', 'Home hay', 'Home rabbits', 'Home boar']) { const s = HERDS.find((q) => q.name === n)!; if (routes.inside(s.cover)) expect(routes.route(s.cover, SHED_GATE), n).not.toBeNull(); }
+    const way = [CAMP, ...there!, ...SHED_IN, ...TO_TABLE, ...SHED_OUT, ...back!];
+    for (let i = 0; i + 1 < way.length; i++) for (let t = 0; t <= 1; t += 0.02) { const a = way[i], b = way[i + 1], x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; expect(place.wallPush(x, z, 0.25), `${x}, ${z}`).toBeNull(); expect(place.trunksNear(x, z, 0.1).length, `tree ${x}, ${z}`).toBe(0); expect(solid.some((w) => pushOutOf(w, x, z, 0.25)), `shed ${x}, ${z}`).toBe(false); }
+  });
+  it('uses your hunting shed once it is up, cuts there himself, and nothing is lost or doubled', () => {
+    for (const walt of [false, true]) {
+      const { g, h, man, did } = withShed(4), all = { sold: 0 };
+      if (walt) hire(BUTCHERY, g.butcher, g.stand);
+      g.hunt.hunter.jobs.deer = g.hunt.hunter.jobs.rabbit = g.hunt.hunter.jobs.boar = true;
+      for (let i = 0; i < 30 * 60 * 20; i++) { pass(g, 1 / 1200); h.update(0.05, 17, AWAY, null); man.update(0.05); all.sold += g.stand.box; g.stand.box = 0; }
+      const skinned = did.filter((d) => d.what === 'skinned').length;
+      expect(did.filter((d) => d.what === 'delivered').length).toBeGreaterThan(2); expect(sum(g.butcher.used) + sum(g.butcher.in)).toBe(0);
+      expect(sum(g.shed.used) + uncut(g) + sum(g.hunt.hunter.game)).toBe(skinned); expect(sum(g.shed.used)).toBeGreaterThan(5);
+      for (const c of CUT_IDS) expect(g.shed.out[c] + g.kitchen.out[c] + g.kitchen.sold[c]).toBe(g.shed.made[c]);
+      const hung = [...g.shed.rack, ...g.butcher.rack].filter(Boolean).length; expect(sum(g.hunt.furs) + hung + g.shed.cured + g.butcher.cured).toBe(g.shed.made.hide);
+      if (walt) expect(all.sold).toBeGreaterThan(60); else expect(all.sold).toBe(0);
+      console.info(`with the shed${walt ? ' and Walt' : ''}: ${skinned} skinned, ${sum(g.shed.used)} cut, $${all.sold}`);
+    }
+  });
+  it('finishes what is waiting in the shed, but only when he has a hunt on, and changes over in the middle of a trip', () => {
+    const { g, h, man } = withShed(2); g.shed.in.deer = 1;
+    for (const a of h.animals) { a.state = 'dead'; a.taken = true; }
+    for (let i = 0; i < 4000; i++) man.update(0.05); expect(uncut(g)).toBe(1); expect(supplyLine(g).next.tone).toBe('stuck');
+    g.hunt.hunter.jobs.deer = true; expect(supplyLine(g).next.tone).toBe('going');
+    for (let i = 0; i < 4000; i++) man.update(0.05); expect(uncut(g)).toBe(0); expect(g.shed.used.deer).toBe(1); expect(man.doing).toBe('Waiting for the woods to settle');
+    const s = set(2); for (const a of s.h.animals) { a.state = 'dead'; a.taken = true; } // the shed goes up while he is on his way to the butcher shop
+    s.g.hunt.hunter.game.deer = 2; for (let i = 0; i < 200; i++) s.man.update(0.05); s.g.stand.cash = 5000; raise(s.g, 'hunting');
+    for (let i = 0; i < 6000; i++) s.man.update(0.05); expect(s.g.butcher.in.deer).toBe(2); expect(s.g.hunt.hunter.game.deer).toBe(0);
+    s.g.hunt.hunter.game.deer = 1; for (let i = 0; i < 6000; i++) s.man.update(0.05); expect(s.g.butcher.in.deer).toBe(2); expect(s.g.shed.used.deer).toBe(1);
+  });
+  it('hangs up only the hides you do not need for clothes', () => {
+    const { g } = withShed(1); g.hunt.furs.deer = SPARE; g.shed.in.deer = 2; hunterCuts(g, 9999); expect(g.hunt.furs.deer).toBe(SPARE); expect(g.shed.rack.filter(Boolean)).toHaveLength(2);
   });
   it('leaves an animal you skinned first, and goes home when told to stop', () => {
     const { g, h, man } = set(6);

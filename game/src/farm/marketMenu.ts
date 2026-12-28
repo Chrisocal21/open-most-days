@@ -1,6 +1,6 @@
 /** The market's menu: a tab for each section, a row for each thing in it. Made from SECTIONS, so whatever is added there shows up here. */
 import type { Gardening } from './gardening';
-import { SECTIONS, carriable, inStock, nameOf, onYou, priceOf, putOut, roomFor, selling, setSelling, takeBack, type ProductId, type Section } from './market';
+import { SECTIONS, carriable, inStock, nameOf, onYou, priceOf, putOut, roomFor, selling, soldOf, setSelling, takeBack, type ProductId, type Section } from './market';
 import { collect } from './stand';
 
 /** The most one press of Take gives you. */
@@ -32,7 +32,7 @@ export function createMarketMenu(menu: HTMLDialogElement, gardening: Gardening, 
   function fill() {
     for (const { id, about, add, take, tick } of rows) {
       const n = inStock(garden, id), mine = onYou(garden, id), on = selling(garden, id), back = Math.min(HANDFUL, n, roomFor(garden, id));
-      set(about, `${n.toLocaleString('en-US')} here${mine ? `, ${mine} on you` : ''}${on ? '' : '. Not for sale'}`);
+      set(about, `${n.toLocaleString('en-US')} here${mine ? `, ${mine} on you` : ''}${carriable(id) ? '' : `, ${soldOf(garden, id).toLocaleString('en-US')} sold. Comes straight from the kitchen`}${on ? '' : '. Not for sale'}`);
       set(add, mine ? `Put out ${mine}` : 'Put out'); add.disabled = !mine;
       set(take, back ? `Take ${back}` : 'Take'); take.disabled = !back;
       tick.checked = on;

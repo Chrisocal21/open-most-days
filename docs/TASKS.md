@@ -332,7 +332,7 @@ Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right afte
 
 Start by hand, then work up to owning machines. Added by Chris, Dec 27. The idea is in `docs/GAME_DESIGN.md`.
 
-- [ ] 17.1 A plan Chris says yes to: prices, what workers earn, and what a new farm starts with
+- [ ] 17.1 A plan Chris says yes to: prices, what workers earn, and what a new farm starts with. Suggested prices came in on Dec 27, see `DECISIONS.md`. What you earn from selling has to go up to match.
 - [ ] 17.2 A farm supply store where you buy the tractor, tools and field equipment
 - [ ] 17.3 A used car and truck lot where you buy a vehicle
 - [ ] 17.4 Get in and drive anything you own, the way the first pickup works (9.15 to 9.17)
@@ -356,5 +356,18 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [ ] 18.9 Pick which field each farmhand works
 
 **Stop and look:** does every part of the business have its place, and does it all sell?
+
+## Phase 19: Growing the business
+
+From one farm to a business with people all over the map. Asked for by Chris, Dec 27. The two farmhands (16.11), a field for each (18.9) and someone to fish for you (8.3) belong with this.
+
+- [~] 19.1 Your hunter uses your hunting shed once you have built it, and the work there runs itself. [claude] Built: he carries what he shoots there, skins and cuts it at the table and hangs the spare hides to dry. If a hunt is on he cuts what you hung there too. Walt still comes by for the cuts and dry hides if you hired him. If not, they wait there for you.
+- [~] 19.2 A crew page on the phone: pick any farmhand, hunter or fishing worker by name, and set what that one does. [claude] Built: Crew takes the place of Jobs. Eli the farmhand, Dale the hunter, Walt, Gus and Hal each have a page with what they are doing, their jobs, and hiring for those who cost money, paid once. New people join it as they are built. There is no fishing worker yet (8.3).
+- [~] 19.3 A bunkhouse at Home, built from a sign, with a bed for each person you hire. [claude] Built, $1,500: eight apartments, Eli and Dale in the first two. The six people to come wait outside it. They cannot be hired yet, so a bed does nothing yet.
+- [ ] 19.4 More hunters to hire, each with their own jobs. [claude] Two stand-ins are in the game. No work yet.
+- [ ] 19.5 The Millers' markets: one in town and one by their farm, where you can sell too. [claude] Both buildings are there as stand-ins, marked Opening soon. No selling yet.
+- [ ] 19.6 Hunters who work for themselves, seen in the woods, and bring what they shoot to the Millers' markets. [claude] Two stand-ins are at the markets. No hunting yet.
+
+**Stop and look:** does it feel like a business that you run?
 
 [codex] Vehicle art review requested by Chris. The Farmhand is approved. The other fourteen exports are ready for review in `vehicles/improved/`.

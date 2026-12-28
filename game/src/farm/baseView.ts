@@ -3,7 +3,8 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { AWNING, BENCH, BUNK, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atBunk, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { BEDS } from './cast';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
 import { BERRY, CARROT, HEAD as LETTUCE, ONION, SPUD, tomatoSkin } from './held';
@@ -371,7 +372,45 @@ function coop(k: Kit, heightAt: Height): Sign[] {
   for (let i = 0; i < 70; i++) { const a = some(i) * 6.3, px = (i % 2 ? N.x : RAMP.x) + (some(i + 50) - 0.5) * 2.2, pz = (i % 2 ? nf : RAMP.foot) + 0.1 + some(i + 90) ** 2 * 1.4, r = 0.05 + some(i + 20) * 0.05, h = ground(px, pz) + 0.012; if (Math.abs(px) < W - 0.2) k.beam([px - Math.cos(a) * r, h, pz - Math.sin(a) * r], [px + Math.cos(a) * r, h + 0.006, pz + Math.sin(a) * r], 0.008, 0.005, straw); }
   const face = atCoop((W + G) / 2, F + 0.07); return [{ text: 'HENS', ...face, y: y + ground((W + G) / 2, F) + 0.72, yaw, w: 0.85, h: 0.26, style: 'board' }];
 }
-const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing, hydro, coop };
+/** The bunkhouse: two floors of cream boards under a dull red roof, a porch along each, a door and a window to every apartment, and a stair up the end. The doors stay shut for now. */
+function bunkhouse(k: Kit, heightAt: Height): Sign[] {
+  const { half: W, back: B, front: F, porch: P, floor: L, storey: S, rise, doors, stair: s, posts } = BUNK, y = Math.max(...BUILDS.bunkhouse.corners.map((c) => heightAt(c.x, c.z))), top = L + 2 * S, end = s.x + s.wide / 2, signs: Sign[] = [];
+  const cream: Look = { layer: 'siding', tint: [1, 0.84, 0.6] }, trim: Look = { layer: 'trim' }, roof: Look = { layer: 'tin', tint: [0.62, 0.24, 0.19] }, glass: Look = { layer: 'plain', tint: [0.08, 0.11, 0.13], rough: 0.2 }, curtain: Look = { layer: 'plain', tint: [0.55, 0.5, 0.42], rough: 0.9 }, green: Look = { layer: 'plain', tint: [0.12, 0.2, 0.15], rough: 0.7 }, boot: Look = { layer: 'plain', tint: [0.12, 0.07, 0.04], rough: 0.8 };
+  k.at(BUNK.x, y, BUNK.z, BUNK.yaw);
+  // footing, body and roof
+  k.box(0, -0.8, (B + F) / 2, 2 * W + 0.1, 0.8 + L, F - B + 0.1, concrete).box(0, L, (B + F) / 2, 2 * W, 2 * S, F - B, cream);
+  for (const e of [-1, 1]) for (const z of [B, F]) k.box(e * W, L, z, 0.16, 2 * S, 0.16, trim);
+  k.gable(0, top, (B + P) / 2, 2 * W, P - B, rise, 0.4, roof, cream).box(0, top - 0.2, P - 0.1, 2 * W, 0.2, 0.14, trim);
+  for (const e of [-1, 1]) k.box(e * (W - 0.06), top - 0.2, (F + P) / 2, 0.12, 0.2, P - F, trim);
+  k.box(4.2, top + 0.9, -1.8, 0.5, 1.7, 0.5, { layer: 'brick' });
+  // the two porches
+  k.box(0, -0.6, (F + P) / 2, 2 * W, 0.6 + L, P - F, plank).box((end - W) / 2, L + S - 0.16, (F + P) / 2, W + end, 0.16, P - F, plank);
+  for (const x of posts) k.post(x, 0, P - 0.1, 0.14, top - 0.05, trim);
+  k.post(end - 0.07, -0.4, P - 0.1, 0.14, L + S + 1.4, trim).post(end - 0.07, -0.4, F + 0.07, 0.14, L + S + 1.4, trim);
+  for (const h of [0.5, 0.98]) k.beam([-W, L + S + h, P - 0.1], [end, L + S + h, P - 0.1], 0.06, 0.09, trim).beam([end - 0.07, L + S + h, F], [end - 0.07, L + S + h, P - 0.1], 0.06, 0.09, trim).beam([-W + 0.05, L + S + h, F], [-W + 0.05, L + S + h, P - 0.1], 0.06, 0.09, trim);
+  for (let x = -W + 0.4; x < end - 0.2; x += 0.4) k.post(x, L + S, P - 0.1, 0.035, 0.98, trim);
+  // the stair
+  const steps = 14, up = L + S, run = s.top - s.foot;
+  for (let i = 0; i < steps; i++) k.box(s.x, (up * (i + 1)) / steps - 0.06, s.foot + (run * (i + 0.5)) / steps, s.wide - 0.1, 0.06, run / steps + 0.04, gray);
+  for (const e of [-1, 1]) { const x = s.x + e * (s.wide / 2 - 0.05); k.beam([x, -0.1, s.foot], [x, up - 0.1, s.top], 0.07, 0.28, gray); if (e > 0) k.beam([x, 0.95, s.foot], [x, up + 0.95, s.top], 0.06, 0.09, trim).post(x, -0.3, s.foot, 0.1, 1.3, trim); }
+  // an apartment: a door with its number, a window, a lamp
+  doors.forEach((d, i) => [0, 1].forEach((n) => {
+    const f = L + n * S, bed = i + n * 4, name = BEDS[bed], x = d - 0.85, w = d + 0.75;
+    k.box(x, f, F + 0.02, 1.12, 2.16, 0.06, trim).box(x, f + 0.03, F + 0.05, 0.92, 2.02, 0.06, green).box(x + 0.34, f + 0.98, F + 0.1, 0.05, 0.05, 0.07, { layer: 'plain', tint: [0.6, 0.5, 0.25], rough: 0.4 });
+    k.box(w, f + 0.88, F + 0.02, 1.3, 1.16, 0.06, trim).box(w, f + 0.97, F + 0.05, 1.12, 0.98, 0.03, glass).box(w - 0.42, f + 0.97, F + 0.055, 0.26, 0.98, 0.03, curtain).box(w, f + 0.97, F + 0.07, 0.05, 0.98, 0.03, trim).box(w, f + 1.44, F + 0.07, 1.12, 0.05, 0.03, trim);
+    k.box(x + 0.75, f + 1.85, F + 0.08, 0.12, 0.2, 0.14, { layer: 'plain', tint: [0.1, 0.1, 0.1], rough: 0.5 });
+    k.box(d + 0.7, f + 0.97, B - 0.02, 1.1, 0.9, 0.06, trim).box(d + 0.7, f + 1.05, B - 0.05, 0.94, 0.74, 0.04, glass);
+    signs.push({ ...atBunk(x, F + 0.1), yaw: BUNK.yaw, y: y + f + 1.68, text: name ? `${bed + 1} ${name.toUpperCase()}` : `${bed + 1}`, w: 0.86, h: 0.2, style: 'board' });
+    if (name) for (const e of [0, 0.14]) k.box(x - 0.72 + e, f, F + 0.25, 0.1, 0.26, 0.12, boot).box(x - 0.72 + e, f, F + 0.35, 0.1, 0.09, 0.16, boot);
+  }));
+  // two chairs and a bench on the porch
+  for (const x of [-3.9, 4.1]) { k.box(x, L + 0.42, F + 0.5, 0.5, 0.05, 0.46, plank).box(x, L + 0.47, F + 0.28, 0.5, 0.5, 0.04, plank); for (const i of [-0.21, 0.21]) for (const j of [0.3, 0.7]) k.post(x + i, L, F + j, 0.045, 0.42, gray); }
+  k.at(BUNK.x, y, BUNK.z, BUNK.yaw);
+  signs.push({ ...atBunk(2, P), yaw: BUNK.yaw, y: y + L + S - 0.34, text: 'BUNKHOUSE', w: 2.6, h: 0.42, style: 'depot' });
+  k.box(2, L + S - 0.57, P - 0.06, 2.75, 0.46, 0.05, trim);
+  return signs;
+}
+const DRAW: Record<BuildId, (k: Kit, heightAt: Height) => Sign[]> = { cover, silos, storage, garage, hunting, fishing, hydro, coop, bunkhouse };
 
 /** What lies on top of a crate of each: how wide one is (m), and how many show. */
 const TOPS: Record<Exclude<CropId, 'corn'>, { size: number; n: number }> = { potato: { size: SPUD, n: 12 }, carrot: { size: CARROT, n: 12 }, onion: { size: ONION, n: 12 }, tomato: { size: 0.09, n: 12 }, lettuce: { size: LETTUCE, n: 4 }, strawberry: { size: BERRY * 1.4, n: 24 } };
