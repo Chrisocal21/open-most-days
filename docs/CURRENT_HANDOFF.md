@@ -1,5 +1,15 @@
 # Chris → Claude / ChatGPT: current handoff
 
+## CHRIS'S LATEST PRIORITY — CORE FIRST (Dec 28)
+
+**Read [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md) first.** Chris approved the long-term direction but explicitly says **no new major expansions or engineering workstreams until Farming, Fishing, Hunting and Cooking are complete and Chris accepts the core.** Genuine blockers/bug fixes and the already-agreed current task continue; no broad refactor. Existing core status must be confirmed from current working tree and tracker; do not mark live systems complete without tests/Chris review.
+
+Two limited exceptions:
+- **Visual-only world previews:** Chris wants future places visible now. Reuse low-cost closed shells, approved signs, reserved locations and static stand-ins only; label not playable/coming later, no fake UI, economy or activity. No paid models or new feature code. Keep it small and choose placements with Chris.
+- **Easy Wins:** choose one genuinely small, self-contained approved activity such as existing photography/photo mode or walking/hiking/scenic trail destinations; reuse current assets and systems, no big new dependencies. If it stops being easy, park it and finish the core.
+
+Claude: inspect current git status and START_HERE, finish the current agreed milestone, then give Chris a four-core-loop status and **one** next core task. The engineering roadmap is a dependency proposal for after this gate. No automatic 19-game build, tablet overhaul, companion server, shared engine, task reordering or new Meshy. Prior approved direction stays recorded; do not treat scope approval as a start signal.
+
 **Dec 27, 2026 — approved vehicle implementation scope and asset status.** Read this after [START_HERE.md](../START_HERE.md). This page is a compact entry point, not a replacement for the task tracker or detailed source records.
 
 **Update, late Dec 27, 2026 [claude]:** vehicle Stage 1 (9.15) is now the next thing to build. Built since and waiting for Chris's look: Reed and Mae (19.4), the whole home field (18.10), sun through the crop leaves (15.9). They are on Chris's laptop only, not on GitHub. The order after the El Cajon is in [START_HERE.md](../START_HERE.md).
