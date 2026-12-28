@@ -17,7 +17,7 @@ const play = (g: Garden, all: Farmhand[], minutes: number, each?: () => void) =>
 const sown = (crop: CropId, strips = STRIPS) => { const g = newGarden(); for (const z of strips) for (const s of stripBeds(z)) { dig(g, s.x, s.z); plant(g, s.x, s.z, crop); } return g; };
 
 /** Beds dug by hand, away from the field and its sprinklers. */
-const garden = (n: number) => { const g = newGarden(); for (let i = 0; i < n; i++) dig(g, -238 + (i % 12), -119 + Math.floor(i / 12)); expect(g.beds.size).toBe(n); return g; };
+const garden = (n: number) => { const g = newGarden(); for (let i = 0; i < n; i++) dig(g, -216 + (i % 12), -56 + Math.floor(i / 12)); expect(g.beds.size).toBe(n); return g; };
 
 describe('Owen and Tess', () => {
   it('need the bunkhouse, then cost once', () => {
@@ -72,7 +72,7 @@ describe('Owen and Tess', () => {
     const [eli, owen, tess] = crew(g); let most = [0, 0]; g.hand.jobs.pick = g.mates.owen.jobs.pick = true;
     play(g, [eli, owen], 3, () => { most = [Math.max(most[0], total(g.hand.load)), Math.max(most[1], total(g.mates.owen.load))]; });
     expect(most).toEqual([40, 50]);
-    const beds = (h: Farmhand, who: 'eli' | 'tess') => { const f = garden(120); f.mates.tess.hired = true; (who === 'eli' ? f.hand : f.mates.tess).jobs.plant = true; const w = new Farmhand(f, () => {}, new Yard(), who === 'eli' ? undefined : { who: (x) => x.mates.tess, ...GOOD_AT.tess }); play(f, [w], 1.5); return [...f.beds.values()].filter((b) => b.plant).length; };
+    const beds = (h: Farmhand, who: 'eli' | 'tess') => { const f = garden(120); f.mates.tess.hired = true; (who === 'eli' ? f.hand : f.mates.tess).jobs.plant = true; const w = new Farmhand(f, () => {}, new Yard(), who === 'eli' ? undefined : { who: (x) => x.mates.tess, ...GOOD_AT.tess }); play(f, [w], 3); return [...f.beds.values()].filter((b) => b.plant).length; };
     expect(beds(tess, 'tess')).toBeGreaterThan(beds(eli, 'eli'));
   });
   it('are saved with their jobs, baskets and strips, and an old save has Eli as he was', () => {

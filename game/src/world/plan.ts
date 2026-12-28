@@ -78,7 +78,8 @@ const field = (owner: string, crop: Crop, x0: number, z0: number, x1: number, z1
 
 export const FIELDS: Field[] = [
   // Home: yours
-  field('Home', 'garden', -285, -150, -215, -95),
+  field('Home', 'garden', -285, -150, -215, -95), // the field the machines work
+  field('Home', 'garden', -217.5, -59, -193.5, -30), // and the garden you work by hand
   field('Home', 'hay', -282, -366, -62, -256),
   field('Home', 'pasture', -122, -196, -34, -46, [P(-88, -196), P(-122, -70)]),
   // Back Forty and East Field: the Millers

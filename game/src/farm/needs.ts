@@ -38,8 +38,8 @@ export const everyone = (g: Garden): Worker => { const all = workers(g), w = new
 
 /** He waters a planted bed once it is this dry. */
 export const THIRSTY = 0.2;
-/** The corner the tractor cannot reach, by the barn, which he digs with his hoe: rows in pairs with a path between, clear of where the machines turn. The first pair is the one he starts with. */
-export const PATCH = [-108, -110, -113, -115, -118, -120, -105, -103, -100, -98].flatMap((z) => Array.from({ length: 10 }, (_, i) => ({ x: -227 + i, z })));
+/** His half of the garden by the lane, which he digs with his hoe: rows in pairs with a path between. The first pair is the one he starts with. The other half is yours. */
+export const PATCH = [-43, -45, -48, -50, -53, -55, -40, -38, -35, -33].flatMap((z) => Array.from({ length: 10 }, (_, i) => ({ x: -205 + i, z })));
 /** What he plants where: the field crops you turned on in the field, a strip each in turn, and the garden crops you turned on side by side in every other bed. */
 export const cropFor = (b: { x: number; z: number; box?: true }, jobs: Record<Job, boolean>): CropId => {
   const strip = b.box ? -1 : stripOf(b), on = (strip < 0 ? GARDEN : FIELD).filter((c) => jobs[sowing(c)]);
@@ -103,7 +103,7 @@ export function report(g: Garden, n = needs(g), who: Worker = g.hand): Record<Jo
   return {
     pack: { text: !has(g, 'storage') ? 'Build the farm storage first, by the red barn' : [packs && `Enough stored for ${some(packs, 'crate')}`, packed && `${packed} packed, waiting for the store`].filter(Boolean).join(', ') || `Nothing to pack. A crate takes ${CRATEFUL} of one thing`, wants: packs > 0 },
     hens: { text: !has(g, 'coop') ? 'Build the chicken coop first, by the garden' : `${g.coop.nests ? some(g.coop.nests, 'egg') : 'No eggs'} in the nests, ${feedLeft(g.coop) ? `corn for ${some(g.coop.meals, 'more egg')}` : 'and the feeder is empty'}`, wants: henWork(g) !== null || (has(g, 'coop') && !g.coop.meals) },
-    dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in the corner by the barn` : 'The corner by the barn is dug', wants: n.patch.length > 0 },
+    dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in the garden by the lane` : 'His half of the garden is dug', wants: n.patch.length > 0 },
     plow: { text: (n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : n.blocked ? 'The rest is plowed' : 'The field is plowed') + (n.blocked ? `. A planter is in the way of ${n.blocked}` : ''), wants: n.strips.length > 0 },
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),
     corn: field('corn'), carrot: field('carrot'), potato: field('potato'), onion: field('onion'),

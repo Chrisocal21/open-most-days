@@ -3,7 +3,7 @@ import { catmullRomAt } from '../land/valley/geom';
 import type { Pt } from '../land/valley/types';
 import { toWorld } from '../world/farmyard';
 import { ROADS } from '../world/plan';
-import { STRIPS, WEST, eastOf, short, stripBeds } from './field';
+import { STRIPS, WEST, eastOf, stripBeds } from './field';
 import { CROP_IDS, bedKey, total, type Goods } from './garden';
 import type { Grain } from './needs';
 import { STAND } from './spots';
@@ -46,7 +46,7 @@ export const atShed = (x: number, out: number): Pt => toWorld(SHED, x, out);
 export const HOPPER = atShed(0, 13);
 
 /** How many each holds. Between them, more than the whole field can give. */
-export const HOLDS = { truck: 8000, trailer: 14000 };
+export const HOLDS = { truck: 8000, trailer: 16000 };
 /** Move up to `n` across, as many as there is room for. Returns how many went. */
 export function pour(from: Goods, into: Goods, n: number, what: keyof typeof HOLDS): number {
   let left = Math.min(n, HOLDS[what] - total(into)), put = 0;
@@ -81,16 +81,9 @@ export function follow(m: Moving, leg: Leg, at: number, dt: number, fast = leg.t
   return at;
 }
 
-/** The order he drives strips in. The long ones reach across behind your corner, so he goes to and from them round the west end: an even number of them, after a short one. Now and then that means a trip with nothing to do. */
-function round(wanted: number[]): number[] {
-  const long = STRIPS.filter((z) => !short(z)), far = long.filter((z) => wanted.includes(z)), near = wanted.filter(short);
-  if (!far.length) return near;
-  if (far.length % 2) { const i = long.indexOf(far[far.length - 1]); far.push(i + 1 < long.length ? long[i + 1] : long.filter((z) => !far.includes(z))[0]); far.sort((p, q) => q - p); }
-  return [near[0] ?? STRIPS[0], ...far, ...near.slice(1).reverse()];
-}
 /** Up and down each strip, from `start` in the north-east corner and home by one of two ways, for the end it finished at. */
 function rounds(wanted: number[], start: Pt[], fromEast: Pt[], fromWest: Pt[]): Pt[] {
-  const strips = round(wanted), W = WEST - 5, westLane = W - 3.4, east = (z: number) => eastOf(z) + 5, first = strips[0] + 0.25, eastLane = east(strips[0]) + 3.5, at: Pt[] = [...start];
+  const strips = wanted, W = WEST - 5, westLane = W - 3.4, east = (z: number) => eastOf(z) + 5, first = strips[0] + 0.25, eastLane = east(STRIPS[0]) + 3.5, at: Pt[] = [...start];
   if (first < -100) at.push({ x: eastLane, z: -97 }, { x: eastLane, z: first + 3.5 }); else at.push({ x: eastLane, z: first + 2.6 });
   let west = true;
   strips.forEach((s, i) => {

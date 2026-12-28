@@ -91,7 +91,7 @@ describe('the farm storage', () => {
     const clear = (path: { x: number; z: number }[], r: number) => { for (const p of path) for (const w of solid) expect(pushOutOf(w, p.x, p.z, r)).toBeNull(); };
     clear(bringLegs().flatMap((l) => l.path), 1.75); clear(deliverLegs().flatMap((l) => l.path), 1.75); clear(haulLegs().flatMap((l) => l.path), 1.75);
     const walk = (at: { x: number; z: number }[]) => at.slice(1).flatMap((b, i) => Array.from({ length: 40 }, (_, k) => ({ x: at[i].x + ((b.x - at[i].x) * k) / 40, z: at[i].z + ((b.z - at[i].z) * k) / 40 })));
-    for (const from of [HOME, TO_MARKET[1], { x: -225, z: -150 }, { x: -216, z: -96 }, { x: -243, z: -87 }, TRUCK]) for (const to of [{ x: HOPPER.x + 2.2, z: -128.6 }, { x: HOPPER.x + 2.85, z: -123 }]) { clear(walk([from, ...walkTo(from, to)]), 0.3); clear(walk([to, ...walkTo(to, from)]), 0.3); }
+    for (const from of [HOME, TO_MARKET[2], { x: -225, z: -150 }, { x: -216, z: -96 }, { x: -243, z: -87 }, TRUCK]) for (const to of [{ x: HOPPER.x + 2.2, z: -128.6 }, { x: HOPPER.x + 2.85, z: -123 }]) { clear(walk([from, ...walkTo(from, to)]), 0.3); clear(walk([to, ...walkTo(to, from)]), 0.3); }
     expect(AWNING.out).toBeLessThan(11.4); // the trailer goes by in front of it
     // the truck's tail is at the grate, and the trailer is over it
     const [, back] = bringLegs(), tail = back.path.at(-1)!; expect(Math.abs(tail.x + 4 - HOPPER.x)).toBeLessThan(1); expect(Math.abs(tail.z - HOPPER.z)).toBeLessThan(0.1);

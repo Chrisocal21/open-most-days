@@ -71,11 +71,11 @@ describe('planters', () => {
     expect(g.stand.box + g.stand.cash + g.stand.shelf.tomato + g.hand.load.tomato + crops(g.cargo.pickup)).toBe(picked);
     expect(report(g).water.text).toBe('Every plant has water');
   }, 30_000);
-  it('stay off the tractor\'s way, and leave room by the barn', () => {
+  it('stay off the tractor\'s way, and leave the whole garden free', () => {
     for (const z of STRIPS) for (const b of stripBeds(z)) expect(onTrack(b.x, b.z)).toBe(true);
     expect(onTrack(Math.floor(PARK.x), Math.floor(PARK.z))).toBe(true);
     for (const b of PATCH) expect(onTrack(b.x, b.z)).toBe(false);
-    for (let x = -227; x < -217; x++) for (let z = -119; z < -98; z++) expect(onTrack(x, z)).toBe(false);
+    for (let x = -216; x < -195; x++) for (let z = -57; z < -31; z++) expect(onTrack(x, z)).toBe(false);
   });
   it('are saved, and a save from before them still loads', () => {
     const g = row(3); crate(g).crate.tomato = 12; water(g, X + 1, Z, 1);

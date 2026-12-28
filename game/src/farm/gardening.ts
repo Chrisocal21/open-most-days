@@ -130,15 +130,15 @@ export async function createGardening(valley: Valley, light: PlantLight, hours: 
       const act = (what: (g: Garden, x: number, z: number) => boolean) => () => { if (what(garden, x, z)) changed(); };
       if (isBox && bed?.box) return p ? { hint: 'Something is growing in it', ok: false } : { hint: 'Click to take the empty planter away', ok: true, act: act(takeBox) };
       if (bed && (p || !isBox)) return { hint: 'This bed is in use', ok: false };
-      if (!mine(square)) return { hint: 'Planters go on the dark soil by the barn', ok: false };
-      if (onTrack(x, z)) return { hint: 'The farm machines drive here. Try closer to the barn', ok: false };
+      if (!mine(square)) return { hint: 'Planters go in the garden between the farm lane and the market', ok: false };
+      if (onTrack(x, z)) return { hint: 'The farm machines drive here. Planters go in the garden between the farm lane and the market', ok: false };
       if (full) return { hint: `That is the most ${isBox ? 'planters' : 'barrels'} there can be`, ok: false };
       const next = beside(square).some((s) => garden.beds.get(bedKey(s.x, s.z))?.box || (isBox && garden.barrels.has(bedKey(s.x, s.z))));
       return { hint: isBox ? (next ? 'Click to hook a planter on here' : 'Click to set down a planter') : next ? 'Click to hook up a water barrel' : 'Click to set down a barrel. It waters planters that touch it', ok: true, act: act(isBox ? placeBox : placeBarrel) };
     }
     if (tool === 'hoe') {
       if (bed) return { hint: p ? '' : 'Dug. Ready for a seed', ok: false };
-      if (!mine(square)) return { hint: 'The garden is the dark soil by the barn', ok: false };
+      if (!mine(square)) return { hint: 'You can dig the field by the barn, and the garden by the farm lane', ok: false };
       return { hint: 'Click to dig', ok: true, act: () => {
         const { x, z } = square, m = middleOf(square), away = ahead.clone();
         held.swing(() => { if (dig(garden, x, z)) changed(); view.dirt(m.x, m.z, away); });

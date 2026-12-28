@@ -21,12 +21,13 @@ import { TUNE_IDS, type TuneId } from './garage';
 import { SILO_HOLDS, newSilos, type Silos } from './silos';
 import { KEPT, STORAGE_HOLDS, VISITS, newStorage, type Storage } from './storage';
 import { GOOD_AT, JOBS, MATE_IDS, newHand, newMates, type Grain, type Job, type Mate, type MateId } from './needs';
+import { movedOver } from './field';
 import { settle } from './machines';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 28, SQUARE = '0,0';
+export const VERSION = 29, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -128,6 +129,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 26) f = { ...f, version: 26, car: Array.isArray(f.built) && f.built.includes('garage') ? { ...IN_GARAGE } : newCar() }; // the El Cajon came in: in the garage if you have one
   if (f.version < 27) f = { ...f, version: 27, cargo: newCargo() }; // the pickups came in
   if (f.version < 28) f = { ...f, version: 28, fishers: newFishers() }; // Earl came in
+  if (f.version < 29) f = { ...f, version: 29, squares: Object.fromEntries(Object.entries(f.squares ?? {}).map(([k, s]) => [k, { ...s, beds: (s?.beds ?? []).map(movedOver), barrels: (s?.barrels ?? []).map(movedOver) }])) }; // the garden you work by hand moved out of the corner of the field, with all that was in it
   return f;
 };
 

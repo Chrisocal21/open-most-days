@@ -48,7 +48,7 @@ export const DRY_HOURS = 11, POUR_SECONDS = 1.1;
 export const FULL_GROWN = 7.5, FIRST_SET = 7, LAST_SET = 11.5, RIPENING = 5.5;
 /** Damp hours before a picked spot sets a new tomato. */
 export const REST = 1.5;
-/** Tomatoes on one plant, how many the basket holds, how many beds you can dig besides the field's (your corner, the ends and the gaps, dug all over), and how many there can be in all. */
+/** Tomatoes on one plant, how many the basket holds, how many beds you can dig besides the field's (your garden, the ends and the gaps, dug all over), and how many there can be in all. */
 export const SPOTS = 15, BASKET = 40, BY_HAND = 1500, MOST_BEDS = BY_HAND + FIELD_BEDS;
 /** Corn stalks in a bed, and ears on a stalk. */
 export const STALKS = 3, EARS = 2;

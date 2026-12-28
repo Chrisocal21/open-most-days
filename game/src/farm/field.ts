@@ -4,9 +4,14 @@ import type { Garden } from './garden';
 type Square = { x: number; z: number };
 /** The strips, one for each trip of the tractor: `z` of the middle row, with two rows to each side of it, one on every ridge. The two metres left between strips are for the pipes, and to walk in. Their west end. */
 export const STRIPS = [-97, -104, -111, -118, -125, -132, -139, -146], WEST = -281;
-/** Where a strip's rows end in the east. The northern ones stop short: the corner by the barn is yours. */
-export const short = (z: number) => z > -120;
-export const eastOf = (z: number) => (short(z) ? -239 : -221);
+/** Where a strip's rows end in the east: all the way over, but for the two metres the machines need to turn clear of the hens' yard. */
+export const eastOf = (z: number) => (z > -120 ? -223 : -221);
+/** The garden you work by hand is a plot of its own, between the farm lane and the market (its soil is in world/plan.ts). Until Dec 28 it was the corner of the field in this box, and a save from then is moved over by this much, with everything in it. */
+export const OLD_CORNER = { x0: -238, x1: -214, z0: -122, z1: -95 }, MOVED = { x: 22, z: 65 };
+/** Everything in the old corner, where it stands now. */
+export const movedOver = <T extends Square>(s: T): T => (s?.x >= OLD_CORNER.x0 && s.x <= OLD_CORNER.x1 && s.z >= OLD_CORNER.z0 && s.z <= OLD_CORNER.z1 ? { ...s, x: s.x + MOVED.x, z: s.z + MOVED.z } : s);
+/** The plot, with a step of grass round it. */
+export const inPlot = (p: Square) => p.x > -219 && p.x < -192 && p.z > -60 && p.z < -29;
 /** The most northern row there is. One more would be on the grass. */
 const TOP = -97;
 export const longOf = (z: number) => eastOf(z) - WEST + 1;
@@ -16,8 +21,8 @@ export const FIELD_BEDS = STRIPS.reduce((n, z) => n + rowsOf(z).length * longOf(
 const ROW = new Map(STRIPS.flatMap((z, i) => rowsOf(z).map((r) => [r, i] as const)));
 /** Which strip a square is in, or -1. */
 export const stripOf = (s: Square) => { const i = s.x < WEST ? -1 : ROW.get(s.z) ?? -1; return i < 0 || s.x > eastOf(STRIPS[i]) ? -1 : i; };
-/** This much of a strip dug makes it a strip: the sprinklers run there. This much of it empty is work for the seeder, and this much of it grown is work for the harvester. Under half, so a field from before the strips grew wider and longer (Dec 27) goes on working while the rest is plowed. */
-export const MOST = 0.4;
+/** This much of a strip dug makes it a strip: the sprinklers run there. This much of it empty is work for the seeder, and this much of it grown is work for the harvester. Well under half, so a field from before the strips grew wider and longer (Dec 27) goes on working while the rest is plowed. */
+export const MOST = 0.35;
 
 /** Each strip now: how many beds it has, how many of those have nothing in them, and whether a planter or a barrel stands where the tractor would go. */
 export type Strip = { z: number; size: number; dug: number; empty: number; blocked: boolean; /** Dug enough for sprinklers. */ watered: boolean; /** Bare enough for the seeder. */ bare: boolean };
