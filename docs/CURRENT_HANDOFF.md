@@ -6,7 +6,7 @@
 
 | Order within the vehicle work | Scope | Status |
 |---|---|---|
-| 1 | Reuse the navy/cream pickup. Working door/tailgate, enter/exit, first-person cab view, forward/reverse, braking and safe collision | **APPROVED to implement; not built/tested by this handoff** |
+| 1 | Reuse Chris's existing Salvage Road El Cajon (original procedural model, 143,706 triangles; optimize first). Working two doors/hood/tailgate, enter/exit, first-person cab view, forward/reverse, braking and safe collision | **APPROVED to implement; not built/tested by this handoff** |
 | 2 | Visible cargo: crops, crates, fish/cooler, whole game. Carry home or to the butcher, load/unload once, save/reload | Queued; review after Stage 1 |
 | 3 | Removable racks, optional cargo kits, trailers, paint customization | Queued; review after Stage 2 |
 
@@ -23,7 +23,7 @@
 | Tess/Mae female worker | Visual approved; **no official Meshy order** | One shared body, recolor; Chris selects/prices the job |
 | Eight-room bunkhouse | Meshy raw GLB created (30 credits); **not game-ready** | Existing local incoming GLB needs hollow rooms, separate doors and optimization. No duplicate generation |
 | Dairy cow, wheat, processing stations, packaging | Visual approved, parked | Inspect owned/free/procedural candidates first |
-| Player pickup | Visual and reuse plan approved | Existing original vehicle geometry; no new Meshy |
+| Player vehicle — El Cajon | Chris selected existing Salvage Road model; prior generic pickup silhouette superseded | Optimize procedural source, retain opening panels; fit/remap hitch and accessory sockets. No new Meshy |
 | Trout, bass, catfish | Visual approved, low-priority hold | No official jobs |
 | Other NPCs | Existing or placeholder models first | No paid cosmetic variants |
 | Existing crops, machinery, chickens, hunting, fishing and market models | Already recorded | Do not regenerate |
