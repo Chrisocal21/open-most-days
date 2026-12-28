@@ -44,9 +44,9 @@
 | Farm/hunting/fishing goods, restaurants and distribution | [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) |
 | Current work order, task status and testing | [TRACKER.md](../TRACKER.md), [TASKS.md](TASKS.md) |
 
-## New proposals for Chris's review
+## Full rural-life expansion roadmap
 
-[HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) ranks the five strongest optional activities and records actual code/asset candidates. Still Runs Auto is the existing named/sign-approved shop; its optional used vehicles, parts and restoration expansion is proposed. El Cajon stays the approved first vehicle. No new hobby, extra vehicle model, code import or spending approved by the proposals alone.
+Chris asked to plan all hobby ideas in GitHub. [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) is the canonical roadmap: 17 optional activities, nine dependency slices, locations/buyers, tools and reuse paths, Still Runs Auto expansion, persistence/performance and playtest gates. This is planning approval, not a new build order or blanket implementation authorization. El Cajon remains the selected player model; keep current TRACKER priorities. Pick one expansion with Chris after the preceding playable systems work. No new Meshy or model import by this planning approval.
 
 ## Continue from here
 
