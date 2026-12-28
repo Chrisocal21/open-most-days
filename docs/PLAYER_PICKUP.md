@@ -5,7 +5,7 @@
 ## The vehicle
 
 - One worn navy/cream extended-cab midsize pickup; reuse the original shared OMD pickup base.
-- Free paint customization at Still Runs Auto; no brands. Separate driver/passenger doors, wheels, steering wheel, tailgate, hitch, cargo and detachable optional accessories.
+- Free paint customization at Still Runs Auto; no brands. Separate every actual cab door, hood, wheels, steering wheel, tailgate, hitch, cargo and detachable optional accessories. Optional parts are bought with in-game money; paint remains free.
 - First-person, enter/exit when stopped, easy automatic driving. Cargo is visible in the open bed, persists, loads/unloads when parked. No mandatory repair, fuel or racing loop for the initial build.
 - Keep `vehicles/README.md` and [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md) as the asset/cargo contracts. No new paid model.
 
@@ -30,9 +30,9 @@ OMD currently uses Three.js and IndexedDB; no Rapier/Cannon in local game packag
 
 | Step | Deliverable | Test to pass |
 |---|---|---|
-| 1 | Parked pickup, functional door/tailgate, working cab view, easy enter/exit, basic forward/reverse/braking; empty usable bed | Drive to market and back, reverse and park, exit safely, no wall/water clipping. |
+| 1 | Parked pickup, all cab doors/hood/tailgate independently open, working cab view, easy enter/exit, basic forward/reverse/braking; empty usable bed | Drive to market and back, reverse and park, exit safely, no wall/water clipping. |
 | 2 | Cargo transfer and attachment sockets | Carry harvest crates, cooler/fish and whole game to truck; transport to market or butcher; see cargo and unload exactly once; save/reload preserves it. No duplication or loss. |
-| 3 | Detachable hobby kits and trailers | Optional cooler/rod rack, utility crates, front game rack where appropriate, hitch existing farm/boat trailer. Test one at a time. |
+| 3 | Purchasable detachable hobby kits and working trailer hookup | Optional cooler/rod rack, utility crates, front game rack where appropriate, hitch existing farm/boat trailer. Test one at a time. |
 
 **Acceptance:** use measured geometry, separate interactive meshes/pivots, no baked cargo; under 15k triangles truck, 1K texture set, meter scale and +Z forward. Keep driving easy. Existing tests + new OMD tests, build check, FPS comparison, Chris playtest. No gameplay approval based on a mockup.
 
@@ -54,6 +54,25 @@ Chris asked to return to the player truck and consider a Meshy upgrade only afte
 - Empty usable bed from day one. Cargo items are visible, individually attachable and removed one-for-one. Trial a simple six-standard-crate layout (two across, three along) only if measured bed dimensions/clearance fit; larger goods reserve multiple positions. Test crates, whole game, a cooler, feed sacks, milk cans, lumber, packages and trailers. Exact capacity and Stage 2 behavior remain subject to Chris's review; no over-promised simulation.
 - For relaxed driving: W/S or arrows for throttle/brake/reverse, A/D or arrows for steering, interactions for open/close and enter/exit while stopped; camera seated at driver eye level. Keep keyboard controls consistent with current game. No compulsory fuel, breakdowns or repairs. Reuse current inventory/save IDs and test atomic transfers once Stage 2 is authorized.
 - If Chris selects Meshy later, use an isolated unbranded truck exterior only (single image per view, no cargo or objects). Meshy is not expected to create usable separate doors, pivots, cab or cargo mounts automatically; those require manual/code assembly and verification. Do not spend on replacing already usable components. Keep the complete assembled in-game model under 15k triangles and one 1K texture set/appropriate simple materials. Quote the exact paid job and wait for Chris's explicit approval.
+
+## Chris-confirmed opening panels and accessory shop requirements
+
+**Dec 27 — design requirements approved by Chris; implementation remains staged.** No paid Meshy job authorized.
+
+| Component | Behavior / attachment contract |
+|---|---|
+| Every cab door | Separate mesh, real hinge pivot, individually opens/closes; same for any rear access door if present. Genuine empty cab, no painted-on openings. |
+| Hood | Independent opening hood with hinge axis, unobstructed opening arc and a simple visible engine compartment. Not a requirement for an engine-repair simulation. |
+| Tailgate | Independent hinge; lower to load/unload. Cargo bed must really be empty/usable. |
+| Tow hitch | Functional rear receiver/attachment socket, trailer separate. Reuse existing flatbed and boat-trailer models when appropriate. Trailer attach/detach and save/load tested. |
+| Front game rack | Optional low bumper-mounted rack for secured whole-game proxies or supplies. Preserve hood opening arc, lights, driver's view. Oversize game belongs in the bed or trailer. |
+| Bed side rails / utility rack | Optional removable rack for produce crates, sacks, boxes, milk cans, supplies and long goods. Measured bed and wheel-well clearance. |
+| Fishing kit | Separate rod holders, lidded cooler and removable tackle container. Fish cargo and fishing equipment stay independent. |
+| Utility toolbox / tie-downs | Optional independent cargo/storage attachments; default truck has unobstructed empty bed. |
+
+- Accessories and trailers are purchasable using **in-game money** at Still Runs Auto (not real money). Paint customization remains free. Price/balance and shop interface are later review decisions, not approved numbers.
+- Preserve named mount sockets, attachment compatibility, clear cargo volumes and opening arcs. Attach/remove while parked, persist selected parts and trailer connection. Remove/swap attachments back into ownership without deleting goods or duplicating stock. Test each accessory and allowed combinations; no meshes permanently fused to the pickup.
+- Stage 1: all existing cab doors, hood, tailgate and simple cab/engine-bay geometry; verify easy driving. Stage 2: actual visible goods transfer and storage. Stage 3: functional optional mounted kits, trailer and accessory shop. Absence of a separate hinge, open cavity or trailer attachment is a blocker; a Meshy preview alone does not satisfy these requirements.
 
 ## Hobbies (proposals, not implementation approval)
 
