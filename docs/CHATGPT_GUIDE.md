@@ -12,6 +12,7 @@ Open Most Days is a calm first-person farming game in the browser: modern-day sm
 - Good enough and finished beats perfect.
 - If an idea is not on this page, write it in one line under "Ideas for later" at the bottom. Do not build it.
 - Do not change code, tick tasks or change the build order. Claude Code puts things in the game.
+- Chris's modular asset standard applies to every new asset: separate named movable/removable/customizable parts, usable openings and interiors, correct pivots and attachment points, independent cargo/props. Inspect the actual GLB, not just the preview, before marking it game-ready. Follow [ASSET_TRACKER.md](ASSET_TRACKER.md) and [vehicles/README.md](../vehicles/README.md). No new model or paid generation is authorized by a visual approval alone.
 
 ## Meshy: the short list
 
