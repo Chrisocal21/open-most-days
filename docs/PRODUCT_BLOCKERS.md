@@ -2,6 +2,45 @@
 
 **December 27, 2026.** Chris directed that fish variants are not a priority; Tess and Mae are a priority (one shared female body), additional NPCs can use placeholder/reused GLBs, and the focus is assets that unblock products or byproducts. This is a proposed dependency/asset triage, not permission to build new features, change TASKS or spend Meshy credits. Review with Chris and Claude Code.
 
+## Five major asset deliverables — the shortlist
+
+Chris asked for the **five biggest needs**, as well as the complete backlog. Rank by number of functional systems unlocked, not how decorative or expensive the GLB is. A priority does not mean an official Meshy approval. These are deliverables or reusable asset families, not five paid generations.
+
+| Rank | Major asset deliverable | Why it matters | Recommended method |
+|---:|---|---|---|
+| 1 | **Female worker body** (Tess + Mae) | Makes both a farm worker and a hunter visibly distinct, with one shared body. Supports later NPC variants. | Approved mockup; transfer blocker before generation. Chris decides when to officially create the single GLB. Other new NPCs get reusable placeholders. |
+| 2 | **Dairy cow** | Unlocks another entire livestock production chain: feeding, milk, dairy fridge, cheese and butter, plus future breakfast and restaurant dishes. | Test the existing Supply Line code cow and movement first; make or approve a higher-detail version only if placeholder fails. |
+| 3 | **Wheat growth set** | Unlocks field grain beyond corn and the flour/bread chain: bakery, sandwiches, additional meals, buyer orders. | One modular instanced pack of young/half/ripe stalk clusters and harvested wheat. Use original low-poly geometry for fields; no costly unique mesh per plant. |
+| 4 | **Processing machine/bench kit** | Allows the existing saved bones, fat and hides to become fertilizer, tallow/soap and leather. The same design pattern works for grain milling and dairy later. | One shared original modular frame and distinct attachments/receiving bins; separate food and non-food stations/materials. Use existing bench and pot first; create simple GLB placeholders for missing geometry. |
+| 5 | **Reusable product/packaging GLB kit** | Makes finished products tangible: sacks, jars, bottles, soap, leather, bread and dairy outputs can be carried, put on shelves, sold or shipped. | One original reusable multi-object pack with separately named meshes/materials; export individual assets as needed. Recolor/label variants, use existing crates and trays. No Meshy for primitive-like assets. |
+
+The highest-priority **new complex model** is the female worker. Cow and wheat are bigger systemic needs after that but reuse or procedurally build first. Items 4 and 5 are the most immediate work to turn existing outputs into products. No visual alone unlocks a production feature; Claude Code must implement rules, transfers, UI and tests.
+
+## Complete GLB backlog — identified project scope, not a build order
+
+This is the complete **known/planned** asset queue for the currently documented production, farm, livestock, retail and NPC work, including optional future items. It is not a list of confirmed missing files: check Chris's local asset-library (not public GitHub) before making any asset. All new geometry below is a placeholder candidate unless approved otherwise. File names are suggested, not evidence that the GLBs exist. Reuse exact existing assets rather than duplicating them.
+
+| Asset group | Individual GLBs/assets to check or create when needed | Status / dependency |
+|---|---|---|
+| NPC bodies | `female-worker.glb` (Tess/Mae), existing male farmhand/hunter/fisherman recolors for Owen, Reed, Earl, Micah; placeholder town bodies for Marlene, Dean, Leah, Sam, Ray, Jordan, Jo, Nina, Denny and Vern | Female appearance approved, generation priority; file-transfer blocked. Other residents reuse spare Project Baja models/temporary originals, not Meshy. |
+| Livestock | `dairy-cow.glb` (or existing procedural cow), `milking-pail.glb`, `feed-trough.glb`, `water-trough.glb`, `hay-bale.glb`; optional horse, later pheasant | Cow planned and code candidate exists. Pail/trough/feeding props reuse or code. Horse/pheasant parked. No new chicken/deer/boar/rabbit/bear. |
+| Wheat | `wheat-young.glb`, `wheat-half.glb`, `wheat-ripe.glb`, `wheat-bundle.glb`, reusable seed/grain sack | Planned wheat crop; combine in one modular named pack if useful. Existing corn/harvester/silo already work. |
+| Bone processing | `bone-grinder.glb`, `bone-meal-sack.glb`, reusable `fertilizer-bag.glb` variant | Existing bones/stock. Missing recipe/consumption and fertilizer rules. |
+| Fat processing | `tallow-jar.glb`, `soap-bar.glb`, optional `candle.glb`, simple pouring/receiving container | Existing fat tub and cooking pot. Use pot/bench before making a dedicated renderer; candle optional. |
+| Tannery / leather | `leather-roll.glb`, `leather-strip.glb`, `tanning-vat.glb`, optional rack/workbench | Existing hide/rack/clothing visuals; use before creating. Distinct new outputs only when recipe approved. |
+| Dairy | `milk-bottle.glb`, `milk-carton.glb` (optional bottle alternative), `cheese-block.glb`, `butter-block.glb`, `cream-jar.glb`, optional churn/cheese mold | Cow/milking prerequisite. Product packaging shapes reusable. |
+| Grain / bakery | `grain-mill.glb` (machine, not exterior building), `flour-sack.glb`, `bread-loaf.glb`, `bread-slice.glb`, `bun.glb`, optional baking tray/oven | Wheat/grain and flour recipes first. Existing Old Mill exterior and simple kitchen props; don't recreate whole building. |
+| Preserves / sauces | `preserve-jar.glb`, labels/content variants for strawberry jam and tomato preserves; optional `juice-bottle.glb` | Existing strawberry and tomato crops. One generic jar geometry with content variants; no new fruit mesh solely for jar. |
+| Finished meals (future recipes) | `egg-breakfast.glb`, `sandwich.glb`, `pie.glb` (apple/pumpkin variations), `fish-chowder.glb` (reuse existing bowl), optional `toast.glb`, `fish-fry-plate.glb` | Eggs, milk, wheat and future fruit inputs required by recipe. Use existing trays/bowl/bread geometry. Existing burgers, backstrap, roast potato/corn, salad, grilled fish, stew and smoked foods do not need replacement. |
+| Future crops (parked) | Bean plant/harvest pod; herbs; pepper plant/fruit; cucumber vine/fruit; pumpkin vine/fruit; apple tree stages/fruit; grape vine/bunch; sunflower plant/head/seeds; mushroom cluster; additional berries | Game design mentions several, some are later ideas. Per-crop growth/harvest sets only when approved. Existing seven crops are done; no duplicated corn, tomato, carrot, potato, onion, lettuce or strawberry. |
+| Fishing species (parked) | `brown-trout.glb`, `largemouth-bass.glb`, `channel-catfish.glb` | Approved art, explicitly not urgent. Existing bluegill and pike, rod, fillet tray, grill and smokehouse suffice for fishing jobs. |
+| Hydroponic and supplies | Seed packet, plant-food sack/bottle, water tank, pump, grow light, channel/stand, supply crate | Current hydroponic house/coop built in code; reuse supply-case candidate and existing channels. Only new geometry if needed for supply-drop/plant-food feature. |
+| Physical distribution / stores | Reusable produce crate, closed cold-food crate, insulated cooler, sack, package/parcel, bottle/jar/box, stock shelf, receiving table, generic pallet, loading-dock markers | Later logistics. Existing crates, baskets, shelves/fridges and fifteen vehicles are already identified; reuse. No new delivery truck, trailer or forklift requirement now. |
+| Buildings and entry | Separate openable door/garage door, hinges, stairs, room shell modules, fixtures (bed, chair, simple table, shelves), reusable interior collisions | Existing farmhouse/town buildings/barns, bunkhouse reference and existing coop. Use game geometry/module templates; no new entire Meshy buildings. Vern/diner interior and distribution building parked until approved. |
+| Signs | Back Forty Farm Market, Miller's Corner Market, Field & Fence Supply, Still Runs Auto | Existing 2D reference/sign art; code a board/texture, not a new Meshy GLB. |
+
+**Reuse list (not new GLBs):** tractor/plow/seeder/harvester, all 15 existing vehicle variants, primary five work NPCs, fisherman/spare town bodies if suitable, seven crops, chickens and eggs/cartons, deer/rabbit/boar/bear, bluegill/pike/rod, knives and butchering shapes, meat and hide visuals, racks, processed meats, stew and cooking pot, existing bones and fat container, market fixtures, buildings, barn/coop, existing crates and baskets. Verify asset provenance before public import.
+
 ## Priority queue — choose a production loop before making its models
 
 | Priority | Input that already exists / proposed dependency | Minimum new visual assets (original code/placeholder GLBs unless noted) | Unlocks / actual blocker |
