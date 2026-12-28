@@ -1,6 +1,56 @@
 # Hobby, vehicle and cross-game reuse roadmap
 
+## Latest scope gate — Dec 28 (Chris)
+
+**No major new hobby gameplay until the four core activities Farming, Fishing, Hunting and Cooking are complete and Chris approves them.** See [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md) for the core proof checklist and approved exception framework. This overrides earlier references to after-current-blockers-only scheduling. Existing agreed task and core fixes proceed. Recreation venues, shops and future activity sites may have low-cost visual-only closed shells/reserved plots/signs so Chris sees the town taking shape (reuse first; no fake shops, functions or score UI). Only individually selected compact Easy Wins—especially a small photography or hiking/scenic-walk proof using existing code/assets—may become playable before the gate. If a win needs major architecture, art spend or new gameplay system, park it. No bulk imports, no large expansion until core approval.
+
 **Dec 27, 2026 — Chris approved planning the full rural-life expansion on GitHub.** The following is the canonical optional hobby roadmap. The goal is a relaxing rural-life game, not another survival or mechanic simulator. Chris requested looking through his other games for hobbies, modular cars with zero new asset cost and a shop. The El Cajon remains the approved player starter. This file plans optional expansions and their proposed sequence; approval to plan is not blanket implementation, model import or Meshy spending permission. The main task order remains unchanged.
+
+
+## Claude implementation handoff — Chris approved reuse direction (Dec 28, 2026)
+
+**READ THIS FIRST when recreation enters the build order.** Chris wants the free repository approach and shared recreation mechanics built for Open Most Days. This supersedes the research-only status of the recreation direction, not the unverified status of individual sources. Chris still controls individual visual approvals, third-party model selection, paid work, and the order with Claude. No Meshy, no bulk imports, no brand copies. Keep the rest of this roadmap and the source shortlist below.
+
+### 1. Coordinate with the current game
+
+- Start with `git status`, `START_HERE.md`, `docs/RULES.md`, `TRACKER.md`, `docs/CURRENT_HANDOFF.md` and this file. Pull/merge the markdown changes without overwriting Chris's/Claude's newer work; follow the repository rules about committing/pushing game code. Do not reset, clean, undo or redeploy the live game without authorization.
+- The latest START_HERE reviewed for this handoff reports the El Cajon and market restocking built, and the large farmers-market site (19.12) next. Finish the current agreed task, including its light checks. Do not interrupt the current market/production chain or silently reorder existing tasks; then schedule the smallest recreation slice with Chris. Claude can propose whether an existing market/diner/community room is the right first venue.
+- Local source inspected at `3445318` (the local checkout may be newer than GitHub). `game/package.json` is TypeScript/Vite, Three.js 0.186.1, idb, and Vitest, with no general-purpose rigid-body library listed. The game uses WebGPU, so avoid importing other WebGL/Babylon/Pixi/Unity renderers into it. Recheck actual files at start.
+- Inspect `game/src/main.ts` (main animation loop, input, pointer lock, createBuildings/crew/driving/gardening), `game/src/player/walker.ts`, `game/src/world/{buildings,plan,sites,signs}.ts`, `game/src/farm/{crew,stand,needs,save,time}.ts`, phone and map. Use existing world coordinate conventions, map/site registry, collision and prompts. The local save version was 27, with car/cargo fields; never hard-code that version as the current one.
+
+### 2. First task: shared recreation adapter plus one genuinely playable pool table
+
+**Do this as one small milestone, not a full entertainment district.**
+
+- Audit the current first-choice source [Sk4rKr0w/8ball-threejs-game](https://github.com/Sk4rKr0w/8ball-threejs-game) (MIT reported). Read its license and exact revision, inspect actual files and dependencies. Extract/translate only reusable generic 8-ball rules, cue/ball interactions, braking/friction, cushions, pockets and fouls as suitable. If source is unsuitable, write original equivalents or review [henshmi/Classic-Pool-Game](https://github.com/henshmi/Classic-Pool-Game) (MIT reported), not a copied commercial game. Do not automatically copy its bundled models/audio/shaders/UI, install all package dependencies, or import its whole app.
+- Suggested small structure, adapt names to OMD conventions: `game/src/recreation/session.ts` (one active session, entry/exit/cleanup); `aim.ts` (direction, power, charge/release/cancel); `ball.ts` (fixed-step or bounded physics helpers); `pool.ts` (pure rules/state and ball interactions); `poolView.ts` (Three.js meshes, local table transforms and feedback); matching tests. Keep the public adapter tiny and display-specific code separate from game rules so bowling, mini golf and darts can share the pieces later. Do not build all abstractions up front.
+- Use OMD's world scene, camera, renderer, animation loop, dialogue/nearby interaction mechanism, and existing building registration. Define a single pool table placed inside an accessible existing room or a temporary minimal, clearly labeled test space; no new venue model until art approval. Use original simple procedural wooden table, six pockets, generic balls, cue and readable scoring. Keep balls/cue/other interactive parts separately addressable. No imported models required for the proof.
+- Player approaches table, sees use prompt, enters a playable first-person table view, aims and sets power, shoots, watches balls settle, sees score/turn feedback, exits and returns to ordinary walking. Practice is free. If implementing a complete match, implement the selected 8-ball rules and scratch/reset cleanly; don't call a practice mode a complete match. Add an NPC opponent only after solo play is reliable.
+- Capture input in one place. While a session is active, movement, gardening/held-tool actions, driving, weapon use and incompatible interactions cannot run behind it. Integrate with current pointer-lock state, dialog/phone, map and pause behavior: handle Escape, focus loss, context switch, exit and reset; clear held keys and release lingering button state; restore camera/control state once and at a safe valid position. Do not seize pointer lock without user interaction. Game clock and staffed work use existing rules; no separate global pause/world update or duplicate loop.
+- Use fixed time step or bounded substeps, capped catch-up, deterministic tests, table-local bounds, collision handling, friction, sleeping/settled-state detection, and reset all local bodies. No mesh-to-mesh full world simulation. Leave no per-frame cost when the player is not playing beyond showing static props. Keep ball bodies lightweight; add [cannon-es](https://github.com/pmndrs/cannon-es) (MIT reported) only if an actual controlled prototype proves existing/lightweight physics inadequate and Chris approves the dependency. Pool-specific planar physics need not be generalized to every game.
+
+### 3. Follow-on milestones — one at a time
+
+| Milestone | Reuse and implementation | Demonstration |
+|---|---|---|
+| Darts | [raulr/darts](https://github.com/raulr/darts) / [darts-scorer-core](https://github.com/bogwro/darts-scorer-core), MIT reported. Use original 3D board and trajectory/score; reuse session and aim/release. | One board; clear hit regions (single/double/triple/bull/miss), practice session, optional 301/501 later. |
+| Arcade | **Chris's own Artcade first**; inspect its house games and permissions. Back in the Day's screen/seat pattern. Pinball alternative [js_flipper](https://github.com/pemmyz/js_flipper), MIT reported. | One original cabinet; one working game using a canvas texture or in-world UI; controls isolated, score saved, no game running when inactive. Original generic gameplay and visuals; no recognizable proprietary clones, brands or music. |
+| Mini golf | [freegamestore-online/minigolf](https://github.com/freegamestore-online/minigolf) (MIT), [Open-Golf](https://github.com/mgerdes/Open-Golf) (MIT, C reference), inspect actual code. Reuse aim, bounded physics and session. | One original course hole with tee, slope/obstacles, cup, stroke count, out-of-bounds reset; expand to 3 then 9 only after playtest. First use procedural geometry; evaluate Kenney CC0 kit after visual review. |
+| Bowling | [freegamestore-online/bowling](https://github.com/freegamestore-online/bowling) (MIT, Babylon reference), [node-bowling](https://github.com/tphummel/node-bowling) (MIT, score library). Adapt rules, not engine. | One lane and ten distinct pins, aim/power, reliable knockdown, gutter, frame/reset, strike/spare/tenth-frame scoring. Test a whole game. |
+| More physical games | Extend shared session, aim or ball/throw helpers only as applicable. Use original geometry and rules. | One cornhole, horseshoes, shuffleboard, ramp-ball, disc golf or ring-toss activity at a time. |
+| Table games and community life | chess.js, checkers/dominoes candidates; owned Artcade/Ruckus, photo, fishing, garden, NPC schedule and Gazette. | One playable local game or optional event; no new network/account, separate economy or forced calendar tasks. |
+
+Venue names and architecture remain concepts until Chris approves mockups (The Last Stop, Quarter Past, Back Nine, Almost Spare are **working names**). Pool and darts can share a tavern/diner room; the arcade can be a single cabinet there first. Do not block game logic on expensive art or on a new building model. Keep a clear path to move each venue into its own approved building later. If a food counter becomes a buyer, use the existing product/distribution/restaurant records. Staffed player businesses continue operating when Chris is off doing hobbies; closed if nobody is covering the counter. Verify actual existing clerk, crew and inventory behavior first; no parallel staffing/economy.
+
+### 4. Source, save, testing and handoff gates
+
+- **Source:** for any accepted imported portion, record source URL, exact immutable revision, filenames or package/version, license and required notices, original author, changes and any separately licensed dependencies/media in a third-party notice inventory. Reject missing-license code, GPL imports without explicit compatibility review, third-party art of unclear provenance, game-specific proprietary assets and existing commercial game recreations. No imported music or copyrighted broadcasts. No external service/API, account, paid runtime or real-money play. Mark candidates FOUND until verified, ACQUIRED only if actually downloaded, and INTEGRATED only after successful implementation. For assets, add exact source/license and status to ASSET_TRACKER; confirm scale, triangle count, texture, pivots, separable functional pieces and original looks. Do not pay for generation or remake assets already owned.
+- **Save:** one canonical versioned game save via `game/src/farm/save.ts` and existing IndexedDB infrastructure; do not use upstream localStorage keys or a second game save. Initially persist minimal completed scores/preferences if needed, not live rigid-body state; safely restart any abandoned round after reload unless a real resume system is chosen. Migrate older saves with sensible defaults and test old/new save round-trips. No recreation requirement, forced purchases, gambling or impact on inventory. Free practice first.
+- **Light checks per milestone:** pure unit tests for rule/scoring, session entry/exit/cancel, held-key reset, bounded physics behavior, collision outcomes and repeatable resets as applicable; run `npm test` and `npm run build` in `game/`. Verify one browser play loop with actual controls, then exit, walk, use a normal tool/phone and reload without losing existing save. Check near/far inactive performance and current error/report logging. If full F9/performance checks are not run, record honestly. Do not mark Chris-playtested unless Chris actually approves. Never claim an external repo has been tested/integrated just because it was researched.
+- **Stop after one working milestone.** Give Chris a short update: built, reused source/revision/license, new assets (if any), checks passed/failed, unresolved issues, and where/how to find and play the result. Keep the tracker/guides synced according to repo rules; ask before committing/pushing game code. Continue when Chris's workflow allows; next candidate is darts. No broad rewrite, no 19-game dump, no new paid assets.
+
+**Success:** Chris can drive into town, walk inside, play a fully interactive recreation activity and leave to go fishing or home, while his assigned farm/market staff continue their normal existing operations. This is a small-town life game, not a collection of disconnected webpages.
+
 
 ## Five strongest next activities
 
@@ -185,4 +235,151 @@ Before a hobby is eligible to build: select one slice with Chris, check the regi
 - [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) — current and planned products/buyers.
 - [TRACKER.md](../TRACKER.md) — unchanged build order. Chris decides which expansion is built.
  
-Source files and assets were inspected in local checkouts: Salvage Road `18193a4`, Project Baja `2b138dd`, Least Concern `f1d23b3`, Supply Line `df65272`, OMD `c298f54` locally, and local threejs-worldgen `625146f`. Tests were not run and no game behavior was changed. Confirm each reused asset's source/licensing and preserve notices before publishing. 
+Source files and assets were inspected in local checkouts: Salvage Road `18193a4`, Project Baja `2b138dd`, Least Concern `f1d23b3`, Supply Line `df65272`, OMD `c298f54` locally, and local threejs-worldgen `625146f`. Tests were not run and no game behavior was changed. Confirm each reused asset's source/licensing and preserve notices before publishing.
+
+## Outside-the-box reuse: town life and non-farming apps (Dec 28, 2026)
+
+**PROPOSED — Chris review only.** These are additional opportunities, not new build authorizations or changes to the current 17-hobby roadmap. Reuse first-party logic and design patterns, not entire applications, external service integrations, third-party media or unverified guest content. The point is to give the player a life outside work, not another daily checklist.
+
+| Candidate | What already exists in the source | What it could become in Open Most Days |
+|---|---|---|
+| Back in the Day | `src/scene/Seats.tsx`, `SeatedFocus.tsx`, `TV.tsx`, `Remote.tsx`, `GameScreen.tsx`, `RecordPlayer.tsx` and `docs/01-feature-map.md` | Sit on a porch, bench, diner stool or dock; watch a fictional local TV program; operate a radio or computer in the farmhouse/bunkhouse. Adapt seat/camera and interaction patterns to OMD's existing Three.js controller. |
+| Artcade / Ourcade | `games/registry.js`, house-game implementations under `games/solitaire`, `games/mahjong`, and `games/sketchpad` | Optional cards, puzzles and drawing on an in-world computer or community-center table. A player could design a postcard or display a sketch. Audit ownership/dependencies; no guest games by default. |
+| CookbookVerse (cbv) | `src/lib/pantry-match.ts`, `src/lib/ingredients.ts`, ingredient/fridge and grocery checklist UI | "What can I cook with what I have?" recipe suggestions from actual game inventory, recipe cards, a diner specials board. Extend the existing cooking system; use only canonical ingredients and recipes, one inventory ledger. |
+| WX / Weather98 | WX forecast and weather-detail components in `src/components` and `src/utils/weather.ts`; Weather98 weather/map views | Improve the existing in-game phone weather app; fictional county weather report on radio or a farmhouse terminal. Use the game's clock and simulated weather, not real weather, location, or APIs. |
+| Peace | `docs/FEATURE_MAP.md`, `src/catalog.js`, `src/fabrication.js`, `src/main.js`, `src/saves.js`: snapping, placement preview and rotation | Build a dock, fence, porch, raised bed, display shelf, picnic spot or greenhouse add-on from small modular pieces. Reuse placement/undo ideas, not the entire builder or its asset palette. |
+| Wandr / WanderLog | Wandr `docs/02-feature-map.md`, `app/MapView.tsx`; WanderLog `components/blocks/PhotoBlock.tsx`, `MapBlock.tsx` and product overview | A local visitor guide, scenic stops, captioned photo album, home photo frames, custom postcards and seasonal scrapbook. Extend OMD's map/photo journal; hidden discoveries stay hidden until found. No real accounts, map service or GPS. |
+| Gridlock | README documents grid placement, adjacency checks and undo | Optional town beautification: contribute a bench, garden or picnic table and actually see neighbors use it. Use lightweight placement validation, not a second city-management game. |
+| Ruckus Live | `web/README.md` and game/content handoffs describe party-game rounds and a shared screen | County fair, casual trivia, garden/photography exhibitions, community game nights. Start with original local-only activities; no multiplayer services, imported questions or mandatory prizes. Inspect round code before reuse. |
+| FieldKit | README describes operations PWA; document view in `components/documents/DocumentView.tsx` | Farm office computer for manifests, receipts, employee schedules and restaurant orders. A design/workflow reference for the same existing jobs, inventory and distribution records; no separate economy, cloud accounts or real work data. |
+| Castle Builder | `docs/feature-map.md`, `src/flycam.js`, `src/world.js`, `src/save.js` | Review camera framing and save patterns for scenic game photos; photo effects must not change actual world weather or gameplay state. This is an extension of the existing planned photography hobby, not another hobby system. |
+
+### Original small-town layer (new ideas, not existing source features)
+
+- **The Open Most Days Gazette:** a fictional weekly paper with weather, odd classified ads, farm reports, NPC gossip and event notices. Occasional subtle clues about the garage conspiracy character; no explicit location spoilers. Generate from existing in-game events and authored text, not a news feed or external AI.
+- **A real social calendar:** a seasonal county fair, community-center game night, roadside coffee, porch visits, and local gatherings. Attend, leave or ignore freely; NPCs follow their ordinary schedules and no essential unlock is gated by attendance.
+- **Mail and keepsakes:** a physical mailbox with original notes from residents, optional local delivery errands, a photo/recipe album and a shelf for discoveries. Reuse existing delivery and journal data rather than adding another currency or inventory.
+
+### Suggested first experiments (after current blockers; not authorized)
+
+1. **Sit and settle:** one usable porch chair with camera transition and look-around, then reuse the same interaction on benches, docks and diner seats. One small interior with a fictional local TV/weather screen is enough for the next test.
+2. **Kitchen helper:** surface pantry-matched recipes using existing item IDs, quantities and cooking rules; a suggestion is not a craft transaction.
+3. **Gazette and community life:** one bulletin board or newspaper, a handful of original recurring lines and one optional gathering. Existing shops and NPCs suffice.
+4. **A playable evening:** one first-party puzzle or sketchpad at an existing computer; release input correctly on exit and persist only game-local progress.
+
+### Guardrails and source status
+
+- Local inspection snapshots: Back in the Day `859d408`; Artcade `cc221c7`; CookbookVerse `e24ab43`; WX `3a63cf4`; Peace `ec149ae`; Wandr `8779b4f`; WanderLog `40ad958`; Gridlock `1a4687a`; Ruckus Live `b173d76`; FieldKit `412a507`; Castle Builder `8901948`. Weather98 was inspected locally, no Git revision verified. Some candidates are documentation/design references rather than proven drop-in code; confirm behavior, dependencies and ownership at integration.
+- Keep everything local to the fictional game world: no real APIs, accounts, locations, private data or imported copyrighted broadcasts, recordings, logos or questions. Use original or individually verified licensed content; preserve required notices.
+- One game clock, inventory, economy, map and save. No copied app running a parallel simulation. Suspend movement/gameplay controls during seated screens/mini-games and restore them reliably on exit.
+- These are reuse candidates, not new GLBs, not Meshy orders, and not live features. Track new props through ASSET_TRACKER before creating anything. No code changed or tested during this audit; current priorities and approvals remain unchanged.
+
+## Open Most Days — why the name works (Dec 28, 2026)
+
+**Chris approved the direction:** this is a relaxed first-person rural-life sandbox, not a farming simulator. The farm and businesses support a life, not the other way around. The player can spend a whole day bowling, restoring a car, exploring, fishing, or sitting on a porch while hired staff handle work. Chris also approved the outside-the-box reuse direction and asked for a bar with pool/darts, arcade, mini golf, bowling and similar recreational activities. This is design/planning approval; it does not authorize implementation, a new build order, or paid assets.
+
+### Staffing is the meaning behind the title
+
+- A player-operated shop can open when the player chooses to work it, or when an assigned employee is present and working. If nobody is covering the counter, the shop is closed; reflect actual coverage on its open/closed sign, map and phone status.
+- A farmhand completes only the farm tasks they are assigned and equipped to do. Unstaffed manual tasks wait for the player; normal passive world systems continue under existing rules. Paid sales and production must reflect actual available stock and work, never phantom inventory.
+- Other NPC-owned places follow their own staffing/schedules, independently of the player's farm. Staff roles, wages and precise shift rules need Chris review; use existing employee and inventory records instead of inventing a second economy.
+- The player is free to close for the day, choose a shorter workday, or delegate. No attendance penalty, mandatory recreation, login streak or artificial urgency. Preserve save state and existing crop/product behavior.
+- Where customer sales are simulated, use the same stock reservations and exact-once payouts as manual sales. Make staff coverage, actual work and business availability legible in the existing phone/dashboard.
+- **Design test:** can Chris take the entire day off and enjoy town while a staffed farm/market operates? With no coverage, does the player's market close cleanly and reopen when somebody returns? Neither case should secretly duplicate items or require the player to grind.
+
+### Proposed recreation district — names, layouts and exact venue scope await Chris's approval
+
+These venues are original concepts in the worn, realistic Midwest look. Start with small rooms/low-cost procedural props and existing NPCs, not full independent game engines. They can use existing buildings or share a location before investing in standalone buildings.
+
+| Venue / working name (proposed only) | First playable activity | Later optional activities |
+|---|---|---|
+| **The Last Stop** — neighborhood tavern & grill | One playable pool table (practice, then simple NPC opponent); social NPCs, seating | Darts, shuffleboard, jukebox with original or licensed audio, trivia, food orders |
+| **Quarter Past** — small-town arcade | One working cabinet with an audited first-party Artcade game; free practice | Additional original arcade/puzzle games, local high scores, pinball, skee-ball |
+| **Back Nine** — roadside mini golf | Three short original holes, shared ball/aim/putting interaction | Expand to nine when fun; NPC games, playful farm-themed obstacles |
+| **Almost Spare** — old-school bowling alley | One playable lane, simple aim/power and ordinary ten-pin scoring | A few lanes, bowling with NPCs, friendly league nights and snack bar |
+| **County fair / community hall** | Open gathering space, picnic seating and portable games | Cornhole, horseshoes, trivia night, produce displays, photo exhibits, car meets, fishing derby |
+| **County park / quiet recreation** | Benches, walking trail and lookout | Disc golf, birdwatching, camping and picnic games; connect existing hobby roadmap instead of duplicating it |
+
+Additional low-cost candidates: chess/checkers, cards, dominoes, tabletop foosball, ring toss, badminton and an optional driving range. These are proposed, not approved individual build tasks or asset orders.
+
+### Reusable systems (verify before porting)
+
+| Shared system | Reuse route / first proof |
+|---|---|
+| Interact, sit, look, enter/exit screen | Back in the Day seat/TV/remote systems; adapt into OMD first-person interactions and restore movement on exit |
+| Arcade cabinet UI and games | Artcade registry plus audited first-party games, e.g. Solitaire/Mahjong. No guest game or third-party assets without license verification. |
+| Round/session/score state | Ruckus Live design and round flow; inspect actual code before moving it. Simple local play first; optional friendly NPC opponents later. |
+| Rolling ball, collision and aim | Inspect OMD's existing collision and physics abstractions first; independent small recreation tests for pool, mini golf, bowling, skee-ball. No verified ready-made billiards, bowling, or golf implementation in the inspected Artcade registry. Don't assume vehicle physics solves ball physics. |
+| Throw/aim/power | Small original skill mechanic for darts, cornhole and horseshoes; avoid requirements for complex equipment or full-body player animation. |
+| Schedules and gatherings | Existing OMD NPC schedules, map/phone and social calendar/Gazette proposal; venue presence, conversation, and coverage independent of the player's routine. |
+| Business supply | Optional tavern/alley grill/snack counter buys real crops, dairy, eggs, meat or prepared goods through the existing distribution/buyer ledger. Recreational venues need not be player-owned. A later ownership/staffing expansion requires separate approval. |
+
+### Build order proposal (after current tracker priorities; choose one with Chris)
+
+1. Shared seating and an existing bar/diner/community room: make somewhere to relax.
+2. **Pool + darts** in one small venue, shared aim input and score session. No forced quests or wagering.
+3. **Arcade:** one first-party working cabinet. Reuse original game code, no separate account, no real-money play.
+4. **Mini golf:** three-hole prototype sharing simple ball behavior.
+5. **Bowling:** one lane, pins, resets and scoring; optimize before adding lanes.
+6. Add casual NPC opponents and gatherings; expand only based on playtest. If a future food counter becomes an actual buyer, connect it to the existing distribution system and verify item conservation.
+
+### Acceptance and asset rules
+
+- Play free or optionally use small fictional in-game fees only after balance approval. No real-money revenue, gambling, premium currencies or progression gates for recreation.
+- Player can enter, play, pause/leave and resume normal world controls. Games have clean resets, readable scores, local save where appropriate and no world-state corruption.
+- Reuse existing procedural assets and source/license-verified free items before creating new art. Keep interactive balls, cues, pins, cabinets, removable props and doors separately addressable. Do not submit anything to Meshy until Chris approves the specific visual, scope and cost.
+- NPCs can have relatable original one-liners, friendly rivalries and harmless quirks. Examples for review: "That table leans. That's my official statement." / "I used to bowl a 200. Don't ask which year." Keep comedy light, no borrowed game characters or lines.
+- Venue names, mockups, ownership rules, physical dimensions, scores/physics balance, exact fees and new store inventories are pending review. No new code, GLB or paid generation in this handoff.
+
+## Free/open-source recreation shortlist (Dec 28, 2026)
+
+**FOUND — research candidates, not imported or build-approved.** Repository landing pages, exposed license files/metadata and upstream asset pages were checked. No repo was cloned, executed, security-tested or integrated. Use owner-controlled source first where equivalent; otherwise prefer permissive code (MIT/BSD/Apache-2.0) and CC0 assets. Preserve notices. A public repo is not automatically licensed, and the repo's code license does not necessarily cover bundled art, music, brand names, fonts, third-party code or models.
+
+### Gameplay code
+
+| Activity | Upstream repository | Published license | Integration assessment |
+|---|---|---|---|
+| 3D pool | [Sk4rKr0w/8ball-threejs-game](https://github.com/Sk4rKr0w/8ball-threejs-game) | MIT | **First-choice candidate.** Three.js, cue, collisions/friction, 8-ball rules. Extract generic physics/rules; adapt OMD controls, build its own table; separate model/texture audit. |
+| Pool fallback | [henshmi/Classic-Pool-Game](https://github.com/henshmi/Classic-Pool-Game) | MIT | Canvas, pool physics and AI; reference for NPC aiming. No need to port renderer. |
+| Darts | [raulr/darts](https://github.com/raulr/darts) | MIT | Working Pixi.js HTML5 dart game per README; adapt aiming/score logic, reimplement world interaction and board visuals. |
+| Darts scoring | [bogwro/darts-scorer-core](https://github.com/bogwro/darts-scorer-core) | MIT | JS scoring module; review legacy dependency versions and tests, avoid UI/framework import. |
+| Bowling | [freegamestore-online/bowling](https://github.com/freegamestore-online/bowling) | MIT | Browser 3D bowling using Babylon.js, ten-frame score reported by [upstream demo](https://freegamestore.online/games/bowling). Extract/adapt rules and ball/pin logic, not Babylon or host services. Verify actual physics implementation. |
+| Bowling scoreboard | [tphummel/node-bowling](https://github.com/tphummel/node-bowling) | MIT | Dependency-free scorekeeping according to README, supports incomplete games; test strikes/spares and tenth frame. No ball/pin physics. |
+| Mini golf | [freegamestore-online/minigolf](https://github.com/freegamestore-online/minigolf) | MIT | Browser putting game with hazards and moving obstacles, exact render/physics architecture needs inspection. Use aim/power/stroke logic if suitable, not its courses or daily challenge scheme. |
+| Mini golf physics/reference | [mgerdes/Open-Golf](https://github.com/mgerdes/Open-Golf) | MIT | C-based 3D minigolf with collision/response and level editing, browser build available. Reference or translate small generic routines, not a second renderer/engine. |
+| Pinball | [pemmyz/js_flipper](https://github.com/pemmyz/js_flipper) | MIT | Plain Canvas ball, flipper, bumper and plunger game. Adapt onto an original cabinet/table layout; no imported music or branded art. |
+| Foosball | [pea1bee/football-game](https://github.com/pea1bee/football-game) | MIT | Vanilla JS Canvas table soccer; adapt control/scoring concepts into 3D table. Verify fork/asset provenance. |
+| Roll-and-score arcade game | [lightlessdays/Skeeball-VR](https://github.com/lightlessdays/Skeeball-VR) | MIT | Unity/C# reference only, not direct browser port. Build original ramp, rings and scoring using OMD ball physics, avoid branded names/logos. |
+| Chess | [jhlywa/chess.js](https://github.com/jhlywa/chess.js) | BSD-2-Clause | TypeScript move validation and state; does not include AI. Use own board and simple optional NPC opponent. |
+| Checkers | [kingdomStack/Simple-Checkers-Game](https://github.com/kingdomStack/Simple-Checkers-Game) | MIT (README) | Vanilla JS rules and human/AI play; verify license file, rule variant and source provenance before adopting. |
+| Dominoes | [ppyne/dominoes](https://github.com/ppyne/dominoes) | BSD-3-Clause | Double-six, computer opponent described by README; separate rules from presentation. |
+| Arcade library | [techsocialnetwork/tsn-arcade](https://github.com/techsocialnetwork/tsn-arcade) | MIT (README) | Small client-side games; consider generic snake, tile-number puzzle and original paddle/brick game logic only, with individual provenance review. Artcade house games preferred. No copying protected classics' sprites, names, soundtracks, layouts or other recognizable content. |
+| Arcade research library | [prateek121/90s-games](https://github.com/prateek121/90s-games) | MIT | 114 small Canvas games claimed by README. Source catalogue only; many entries recreate protected commercial games, so use only genuinely original/generic permitted code and replace all presentation. No bulk import. |
+| Trivia | [dmcslab/BrainZap](https://github.com/dmcslab/BrainZap) | MIT | Local offline quiz structure reference; write OMD's own questions instead of copying bundled content; prefer existing Ruckus Live round patterns. |
+| Shared turn-based library, optional | [boardgameio/boardgame.io](https://github.com/boardgameio/boardgame.io) | MIT | State/turn handling and bots. Probably overkill for local board games; don't add networking/server dependency. |
+| Shared 3D physics, optional | [pmndrs/cannon-es](https://github.com/pmndrs/cannon-es) | MIT | Lightweight JS rigid-body library; only consider if existing OMD physics is insufficient. Pool, bowling, golf, ramp-ball, shuffleboard, horseshoes and cornhole could share one bounded physics abstraction/aim control. |
+
+### Free 3D asset candidates (visual review first)
+
+| Upstream asset | Published license | Use |
+|---|---|---|
+| [Kenney Minigolf Kit](https://kenney-assets.itch.io/minigolf-kit) | CC0-1.0 | 120+ models per publisher, optimized color map. Original course arrangement; inspect scale, format, collision and fit with realistic worn Midwest look; retexture as needed. |
+| [Kenney Mini Arcade](https://kenney-assets.itch.io/mini-arcade) | CC0-1.0 | 20 models per publisher in OBJ/FBX/glTF. Use cabinet geometry as placeholder or adapt to OMD aesthetic, don't duplicate owned props. |
+| [Deplorable Mountaineer Bowling Ball and Pins](https://deplorablemountaineer.itch.io/bowling-ball-and-pins) | CC0 indicated by publisher's CC0 tag; confirm included license text before import | Blender/FBX separate pin and ball models; choose low-poly version, export GLB, map rigid-body collider and independently inspect count/pivots. |
+| [Poly by Google bowling pin on Poly Pizza](https://poly.pizza/m/92eI1h_UJpU) | Creative Commons Attribution (listing; verify exact version and attribution) | Alternate single pin OBJ/glTF, not automatically preferred over CC0 or Procedural. |
+
+### Hold / gaps and reuse plan
+
+- [Putt Quest](https://github.com/leonvanzyl/3d-golf-sonnet) and [Golf 9](https://github.com/jasanbornn/golfgame) look relevant (Three.js); **no repository-wide license was visible in checked file lists.** Do not copy code/assets without explicit permission.
+- [Tailuge Billiards](https://github.com/tailuge/billiards) and [iliagrigorevdev/bowling](https://github.com/iliagrigorevdev/bowling) are GPL-3.0 projects, not selected for direct inclusion. Free of charge is different from unrestricted redistribution; choose permissive candidates instead unless Chris explicitly reviews compatibility and requirements.
+- No suitably licensed, verified drop-in browser repos selected for cornhole, horseshoes, shuffleboard, disc golf or ring toss. These are small original implementations using the same aim/power/release, flight or rolling-ball physics and scoring system. Fair/exhibitions, fishing tournaments, gardening contests and photography can reuse the existing OMD activities, photo journal, and NPC scheduling; Ruckus Live for event rounds. No second game engine.
+- Start with pool plus darts, then a single original arcade cabinet, then one mini golf hole and one bowling lane; each needs Chris's playtest. Current build order unchanged.
+- **Before reuse:** record repo URL, exact revision and files, all licenses/credits in a third-party notice inventory; audit dependencies, all media, required attribution and modifications; isolate and test; use OMD scene, time, inputs, inventory and save. Register any approved asset in ASSET_TRACKER (source and status) rather than regenerate. Treat each as FOUND, not acquired, integrated, live or approved. No model generation or spending.
+
+## Real phone companion app
+
+Chris requested a real-phone companion while the PC game runs: one live map and NPC assignments remotely, with no direct character/world actions. See [COMPANION_APP.md](COMPANION_APP.md) for the separate architecture, Ruckus reuse, scope, security, connectivity limits and phased Claude handoff. This is not a recreation mini-game, additional simulation or change in current build order.
+
+## Dec 28 — unified tablet controls and companion interoperability
+
+Chris wants the full first-person game playable on PC, supported tablets and capable phones, by **touch, keyboard + mouse, or physical controller**. Touch uses left thumb movement/steering, right camera swipe and an original context-sensitive four-face-button cluster. Full game requires actual hardware and browser testing, not desktop emulation. See [MOBILE_GAME.md](MOBILE_GAME.md). Every pool/darts/arcade/golf/bowling and later recreation milestone should consume the same shared input/session actions for all supported modes; never require a mouse/keyboard or controller for core gameplay. The [COMPANION_APP.md](COMPANION_APP.md) remains a separate NPC-management interface with the gesture-controlled offline 3D map, no simulated stale economy and no direct player gameplay. Claude should fit these related workstreams into existing priorities, one tested milestone at a time. No blanket implementation/paid services/models or new build order from this documentation.
