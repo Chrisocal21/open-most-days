@@ -1,0 +1,50 @@
+# Chris → Claude / ChatGPT: current handoff
+
+**Dec 27, 2026 — approved vehicle implementation scope and asset status.** Read this after [START_HERE.md](../START_HERE.md). This page is a compact entry point, not a replacement for the task tracker or detailed source records.
+
+## Build scope — approved
+
+| Order within the vehicle work | Scope | Status |
+|---|---|---|
+| 1 | Reuse the navy/cream pickup. Working door/tailgate, enter/exit, first-person cab view, forward/reverse, braking and safe collision | **APPROVED to implement; not built/tested by this handoff** |
+| 2 | Visible cargo: crops, crates, fish/cooler, whole game. Carry home or to the butcher, load/unload once, save/reload | Queued; review after Stage 1 |
+| 3 | Removable racks, optional cargo kits, trailers, paint customization | Queued; review after Stage 2 |
+
+- Free paint customization at Still Runs Auto. Relaxed automatic driving, not a vehicle simulator.
+- Salvage Road: adapt small tested driving/interaction rules, with OMD types and dimensions. Project Baja: measured cargo surfaces and optional later grip/suspension. Least Concern: optional collision reference only. No wholesale app copies or new dependencies.
+- [PLAYER_PICKUP.md](PLAYER_PICKUP.md) has exact source files, revisions, milestones and acceptance checks.
+- [vehicles/README.md](../vehicles/README.md) defines modular nodes, pivots and sockets.
+- Integrate when the existing [TRACKER.md](../TRACKER.md) vehicle step comes up; Chris has approved the scope, not a change in the overall build order. Claude Code owns game integration. Stage 1 must pass tests, build and Chris's playtest.
+
+## Asset queue — reuse before generating
+
+| Asset | Status | Next |
+|---|---|---|
+| Tess/Mae female worker | Visual approved; **no official Meshy order** | One shared body, recolor; Chris selects/prices the job |
+| Eight-room bunkhouse | Meshy raw GLB created (30 credits); **not game-ready** | Existing local incoming GLB needs hollow rooms, separate doors and optimization. No duplicate generation |
+| Dairy cow, wheat, processing stations, packaging | Visual approved, parked | Inspect owned/free/procedural candidates first |
+| Player pickup | Visual and reuse plan approved | Existing original vehicle geometry; no new Meshy |
+| Trout, bass, catfish | Visual approved, low-priority hold | No official jobs |
+| Other NPCs | Existing or placeholder models first | No paid cosmetic variants |
+| Existing crops, machinery, chickens, hunting, fishing and market models | Already recorded | Do not regenerate |
+
+**Every visual approval is art approval only.** Chris must separately authorize each paid Meshy task and its budget. No automatic generation, rigging, animations, credit spend or import. A raw GLB does not count as game-ready. All usable/replaceable parts must be physically separate, named, correctly pivoted, and attachable; rooms and cab interiors must actually be open. Static detail may be baked. Keep an original or licensed source and record verification.
+
+## Read the appropriate canonical markdown
+
+| Subject | Document |
+|---|---|
+| Asset inventory, reference filenames, origin/license, approvals | [ASSET_TRACKER.md](ASSET_TRACKER.md) |
+| Five major asset blockers and complete known backlog | [PRODUCT_BLOCKERS.md](PRODUCT_BLOCKERS.md) |
+| Vehicle reuse, tests and later hobby ideas | [PLAYER_PICKUP.md](PLAYER_PICKUP.md) |
+| Hunter's cargo, quick field processing vs. home/butcher | [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md) |
+| NPC personalities, vehicles and visual prompts | [NPC_ROSTER.md](NPC_ROSTER.md), [NPC_CHARACTER_PROMPTS.md](NPC_CHARACTER_PROMPTS.md) |
+| Open buildings, cabin, Vern's unusual garage | [TOWN_INTERIORS.md](TOWN_INTERIORS.md) |
+| Farm/hunting/fishing goods, restaurants and distribution | [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) |
+| Current work order, task status and testing | [TRACKER.md](../TRACKER.md), [TASKS.md](TASKS.md) |
+
+## Continue from here
+
+- Claude: check git status, read the current tracker, use the approved Stage 1 plan when reaching the vehicle task, and do one tested milestone at a time.
+- ChatGPT: check the registry before each mockup. Make one new reference at a time, record the prompt and status, and wait for visual approval. Never remake an existing approved reference or submit it to Meshy without explicit scope and cost approval.
+- No game code changed, no new GLB produced, and no Meshy credits spent during this documentation handoff. Prior raw bunkhouse creation is already tracked separately.
