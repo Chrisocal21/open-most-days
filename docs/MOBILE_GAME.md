@@ -27,24 +27,56 @@ Local OMD checkout reviewed at `3445318`; recheck newest repo and worktree befor
 | Owned UI/UX reference | Artcade tablet workflow and 16:10 layout: `docs/TABLET_ARCADE_FEATURE_MAP.md`, `TABLET_ARCADE_CHATGPT_ART_BRIEF.md`, `TABLET_BUILD_WORKFLOW.md` in Artcade. Review actual files; don't copy its entire engine, just touch-target sizing, responsive and ergonomic patterns. |
 | Persistence | `game/src/farm/save.ts`; current normal versioned save stays canonical. Companion spec is separate; no independent game save or duplicate NPC/cash simulation. |
 
-## 1. Touch game interface — landscape first
+## 1. Full game controls — Chris approved three input options
 
-**Do not make a mini-game, top-down farming version, or browser desktop squeezed onto a tablet.** It is the same full first-person game and world, with comfortable touch controls. Keep touchscreen interactions contextual and minimal, readable on tablets. Suggested control concept (validate through playtest, not final art):
+**Dec 28 refinement from Chris: the tablet and mobile FULL game must support (1) touch, (2) physical keyboard + mouse, and (3) a physical controller.** Chris owns a tablet keyboard and mouse, but all gameplay must also be playable with two thumbs and without physical accessories. Include Bluetooth or wired USB controllers supported by the device/browser. This is a functional requirement, not optional later touchscreen-only support. Choose milestone timing with Chris; exact button layout, icons, bindings and compatibility are proposed until reviewed and playtested.
 
-| Input | Default behavior |
-|---|---|
-| Lower-left virtual thumbstick | Walk, strafe; optional run toggle |
-| Drag clear right-side view area | Look around, aim camera; adjustable sensitivity/invert option |
-| Contextual right-side action button | Use/interact, talk, plant, harvest, enter vehicle, etc. routed to existing game rules and prompts |
-| Held tool button | Use/hold/release for existing actions including tool charge; cancel reliably on focus loss |
-| Small inventory/tool strip | Tap/select tools; dedicated open menu where needed, not every item on screen |
-| Phone / map / pause buttons | Actual existing J / M / menu actions with touch-safe UI; map gestures are confined to map viewport |
-| Vehicle mode | Left-side steering and right-side accelerator/brake, exit/context action. Existing driving logic and collision, not new vehicle sim. |
-| Controller/keyboard/mouse | Existing desktop controls remain; optional Bluetooth gamepad / tablet keyboard and mouse support only after test. Respect ability to switch input without double actions. |
+Do not make a mini-game, a different top-down farming game or a desktop UI squeezed onto a tablet. Use the same full first-person world and actions. Give touch the comfort of a console-style handheld, with an **original OMD control layout**: one left thumbstick for walking/steering, a clean right-side diamond of four context-dependent action buttons (face-button positions familiar to console players), and a clear right-side look/aim region. No third-party controller branding, copyrighted UI recreation or fixed Xbox/Switch letter labeling. Prefer the game action label/icon and current device's correct button prompts; keep a large, usable center view.
 
-- Factor a modest input/action interface so keyboard, mouse, touch and later gamepad generate the same gameplay intents, not separate systems. Use independent pointer IDs/capture for thumbstick/look/action; handle movement vs UI hit areas, release/blur/cancel, orientation, focus, dialogs, entering/exiting driving. Do not depend on pointer lock on touch; only request pointer lock on actual supported desktop user gesture. Menus/maps/dialogs must suspend gameplay input and restore cleanly.
-- Use landscape 16:10 tablet (also 4:3 and 16:9), then smaller landscape phones. Design a compact HUD and contextual action area around thumb reach. Target generous 48–56+ CSS-pixel touch targets where possible, safe-area insets, left-handed option, touch sensitivity/size and UI scale. No clutter or permanent huge buttons. Keep horizon/important center view visible, avoid overlap with device notches and browser chrome. On phone portrait offer rotate suggestion for full game; companion remains portrait-friendly. Respect keyboard/mouse on large tablets.
-- Mini-game/recreation control adapters consume the same input session contract. No second camera, tool action leaking through dialog, browser scrolling while dragging in play surface, stranded touch input or accidental destructive action.
+### Three input modes
+
+| Mode | Gameplay | UI |
+|---|---|---|
+| Keyboard & mouse | Use existing PC bindings on tablets too; mouse look/aim, key movement, interact, tool use, driving, map/phone. Keyboard + mouse via supported USB/Bluetooth/tablet dock. | Desktop-style prompts adapted to tablet size. Hide virtual sticks/buttons when selected, keep optional touch access to menus. Pointer lock only if actually supported and triggered by user; fallback mouse-look mode if needed, test real device. |
+| Touch | Left thumb controls walking/steering. Right thumb looks/aims by swiping in the clear view area (or optional virtual look stick), and presses an original diamond of contextual face buttons plus dedicated hold/trigger areas as needed. | Large translucent controls within thumb reach; labels/icons vary when walking, driving, gardening, fishing, hunting, cooking or playing recreation. No on-screen keyboard needed and no giant persistent HUD. |
+| Physical controller | Supported Bluetooth/USB gamepads, two sticks, face buttons, triggers/shoulders, d-pad, menu. Drive and play all actions using the same gameplay intents as other modes. | Controller-aware prompts, focus/navigation throughout inventory, phone, map, menus and settings. Hide touch overlay when controller mode selected. No mouse required to exit or navigate. |
+
+In Settings offer **Auto / Touch / Keyboard & Mouse / Controller**, with quick switching where appropriate. Auto should use deliberate recent input rather than controller drift or mouse hover; let users override. Do not lock out touch simply because a keyboard is connected. Keep selected input mode, sensitivity, look inversion, thumbstick deadzone, UI scale, button reposition/size presets and left-handed preference locally (separate from gameplay save). Remapping, controller-family labels or generic positional prompts should reflect verified mappings; unsupported/nonstandard gamepads get calibration/remap or a clear fallback, not incorrect actions. No mandatory controller ownership.
+
+### Reference touch layout (landscape, not final art)
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ compass / minimal status                  phone  map pause │
+│                                                            │
+│             clear first-person view                         │
+│                   centre reticle      swipe to look/aim     │
+│                                               [Top]        │
+│  left thumbstick                          [Left] [Right]   │
+│  move / steer                                [Bottom]     │
+│                                 contextual hold/trigger    │
+│                  compact tool strip                        │
+└────────────────────────────────────────────────────────────┘
+```
+
+| Context | Left thumbstick | Right side (proposed, action labels rather than letters) |
+|---|---|---|
+| Walking/exploring | Move + strafe, run toggle optional | Bottom Interact/talk; left Use/hold tool; top Tools/inventory; right Back/cancel; swipe look. Crouch/run may be available in compact secondary control. |
+| Driving | Analog steering, neutral on release; context-specific reverse/brake rules | Accelerator and brake/reverse controls (hold/release), exit vehicle, look camera; no simultaneous accidental actions. Reflect actual existing driving rules. |
+| Gardening/fishing/hunting/cooking | Move or aim context; existing reach/tool rules | Contextual primary use/hold/release, tool/item selection, cancel; clear charge indicators and safe release. |
+| Mini-games | Contextual movement, aim or selection only | Shared session action controls, explicit pause/exit and no background tool use. |
+| Map/phone/menu | No active walking/steering | Buttons/d-pad/touch navigate. Map orbit/pan/zoom in its dedicated viewport, no player movement. |
+
+Exact default bindings must be reconciled with actual existing OMD actions and user playtest; no inventing gameplay functionality. Touch uses matching semantic actions rather than emulating arbitrary keyboard events.
+
+### Implementation and test contract
+
+- Refactor a modest shared typed input/action interface so keyboard, mouse, touch, and controller generate the same game intents. Separate movement/look axes, holdable actions and edge-triggered actions. Reuse game logic and one current session context. Use independently captured pointer IDs for multitouch (left movement simultaneously with right look/action), cancel/release, switch dialogs, orientation, focus, drive/exit, recreation. View swipes and face buttons should not accidentally overlap. Add adjustable stick positions/opacities and safe-area/rotation handling without blocking view.
+- Existing keyboard/mouse behavior and bindings stay intact. Test on Chris's actual Bluetooth/tablet keyboard+mouse, actual touch, and actual physical gamepad; no desktop-only assumptions. Use browser Gamepad API at capability detection/polling, connection/disconnection and standard mapping checks, edge detection for button presses, analog dead zones and sensible response curves. Check nonstandard mappings and provide fallback/remap. Hardware support varies by device/browser/controller. Do not promise all controllers. No third-party SDK/controller account required; test paired controller on each supported platform and verify no double input from synthetic mouse/touch events.
+- Controller can operate gameplay, inventory, phone, settings, map, pause, selection/confirm/cancel and enter/exit without touchscreen. Suggested physical layout: left stick move/steer, right stick look/aim, face buttons contextual actions, triggers use/accelerate/brake, shoulders next/previous tool, d-pad UI navigation, menu map/pause. Final keys/button mappings match actual rules and Chris review. Support held triggers and release, simultaneous steering + acceleration, and correct camera retention while driving. Be careful with hardware button labels and browser/system-reserved keys; use symbolic action prompts/remapped controls.
+- Mode switch, focus loss, controller disconnect, pointer cancellation, pause/menu and device sleep must release axes/buttons once, stop dangerous/stuck movement, prevent stray actions, restore controls safely. Never auto-apply an action due to focus or replug; fresh input required. Gameplay may continue under existing game clock rules, but inputs stop. Prevent browser scrolling/gestures only over the active play surface, not across all UI. Keep keyboard, controller and touch navigation accessible.
+- Landscape 16:10 tablet (also 4:3 and 16:9), then smaller landscape phones. Target 48–56+ CSS-pixel touch areas where possible and thumb-reach placement. Show minimal relevant controls, clear center reticle/horizon and legible contextual labels. On phone portrait offer rotate suggestion for full game; companion remains independently portrait-friendly. A user should never need to buy a peripheral to complete gameplay; controller and keyboard/mouse are genuine alternatives, not optional extras that lock out core actions.
+- No recreation separate input engine; all tap/hold/aim/throw/roll sessions consume the shared context and release input on exit. No imported proprietary HUD visual design or branding. Chris reviews the touch layout mockup before polish.
 
 ## 2. Mobile graphics and hardware — prove before expanding
 
@@ -80,17 +112,17 @@ Read START_HERE, RULES, TRACKER, GRAPHICS, CURRENT_HANDOFF and COMPANION_APP, ch
 | Milestone | Smallest proof | Acceptance |
 |---|---|---|
 | M0 Device feasibility | Try current desktop build/test preview on target tablet in real browser, collect capability and GPU/load/frame results. Identify WebGPU-only code and assess WebGL 2 backend if needed; no gameplay rewrite. | Know whether supported, crash points and actual performance. Phone companion available as intended route for unsupported full-game devices after it is implemented. |
-| M1 Touch movement | Shared input adapter; left stick and right camera drag, pause/menu, proper cancel. Map touch controls using existing M map. | Walk, look, stop, open map/phone, return to walking. No stuck input or desktop regressions. |
-| M2 Core touch gameplay | Contextual use/hold/release, tool selection, basic garden/gather and market interaction, drive/exit. | One complete crop-to-sale loop and a short drive on tablet; same inventory/job/save rules. No hidden keyboard requirement. |
+| M1 Unified movement | Shared input adapter: touch left stick + right look + original contextual face-button cluster, keyboard/mouse on tablet, physical gamepad support. Pause/menu, cancel and M map. | Walk, look, stop, navigate map/phone with each mode; switch inputs, disconnect/reconnect controller, no stuck/double input or desktop regressions. |
+| M2 Core gameplay in all three modes | Contextual face buttons, use/hold/release, tool selection, garden/gather and market interaction, drive/exit. Physical controller mappings and menu navigation. | One complete crop-to-sale loop and a short drive on tablet using touch and physical inputs; same inventory/job/save rules. No hidden keyboard, mouse or controller requirement. |
 | M3 Tablet performance + layout | Constrain current tier, tune LOD/effects/resolution, test full field and populated market. | Actual tablet playtest, reasonable readable HUD, benchmark 15–30 min; desktop comparison. |
 | M4 Full mobile phone adaptation | Smaller landscape UI and performance validation on representative phone; portrait companion separate; PWA install/launch only if verified. | Actual supported device matrix, input/full loop verified; unsupported devices clear message, not blank/crash. |
 | M5 Host and companion | Reuse COMPANION_APP C milestones. Pair from PC or capable tablet host with real phone; explicit host handoff/optional save transfer only when separately approved. | Test on different networks, disconnect/lock/close host, genuine offline map and no stale worker/balance values. Single host authority, no duplicate money/goods. |
 
 ### QA and scope
 
-- Run current `npm test` / `npm run build`, targeted input action unit tests (pointer IDs, modal capture/cancel, hold/release, movement/driving conflicts), browser touch and desktop tests, performance measurements and versioned-save regression tests. Record device/OS/browser/GPU, render settings and measured result. Verify menus/map, camera, walking, tool actions, NPC work/market, vehicles, old saves and actual full loop. Actual device tests necessary—do not declare working based on responsive emulation.
+- Run current `npm test` / `npm run build`, targeted input action unit tests (pointer IDs, modal capture/cancel, hold/release, movement/driving conflicts, gamepad dead zones and standard/nonstandard mapping, connect/disconnect, input-mode switch), browser touch/keyboard+mouse/controller and desktop tests, performance measurements and versioned-save regression tests. Record device/OS/browser/GPU, render settings and measured result. Verify menus/map, camera, walking, tool actions, NPC work/market, vehicles, old saves and actual full loop. Actual device tests necessary—do not declare working based on responsive emulation. Verify Chris's tablet keyboard/mouse and a physical wired/Bluetooth gamepad, confirm touch-only full loop, two-thumb simultaneous steering/aim/action, controller-only menu use, orientation, reconnect, loss of focus and switching modes without false actions.
 - Add a compact mobile capability/support checklist and keep existing task notes in sync. Chris approves visual controls and actual tablet/phone playtest; one milestone at a time. If targets cannot be met, keep full game PC/tablet where proven and companion as light universal option, discuss compromises rather than make a separate lower-quality game.
 - No paid native app build, new engine, paid services, accounts, GLBs, Meshy, mobile-exclusive economy, or premature cloud storage. Browser-first; no forced migration to app stores.
-- Official references: [Three.js WebGPURenderer](https://threejs.org/manual/pages/webgpurenderer) describes WebGL 2 fallback; [MDN Navigator.gpu](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/gpu) documents availability/secure context; [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) explains background limitations.
+- Official references: [Three.js WebGPURenderer](https://threejs.org/manual/pages/webgpurenderer) describes WebGL 2 fallback; [MDN Navigator.gpu](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/gpu) documents availability/secure context; [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) explains background limitations; [MDN Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad) and [mapping](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad/mapping) document controller detection/input and standardized mappings, not guaranteed support for every device/controller.
 
 **Status:** Proposed implementation plan only, no mobile performance, backend compatibility, app installation or across-device save sync tested or built in this handoff.
