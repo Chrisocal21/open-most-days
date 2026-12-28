@@ -175,3 +175,7 @@ Before coding read START_HERE, RULES, TRACKER, CURRENT_HANDOFF and check git sta
 - [Cloudflare Durable Objects WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) — alternate private relay and idle room management; evaluate with actual plan.
 
 No code, deployment, account configuration, spending or simulation changes were made in this planning handoff.
+
+## Full game on tablet and capable phones (separate project direction)
+
+Chris also wants the actual first-person OMD game to run on tablets and mobile phones. See [MOBILE_GAME.md](MOBILE_GAME.md). The companion remains separate and deliberately restricted to map/employee control. A supported mobile full-game device can be a host when it is actually running/awake, just like PC; never imply its game progresses while suspended/locked. One authoritative save/epoch at a time. Full-game cross-device save transfer, mobile GPU/backend compatibility and native packaging are distinct unproven features. No cloud sync or paid provider authorized.
