@@ -3,6 +3,7 @@ import { Farmhand, Yard, type Self } from '../src/farm/farmhand';
 import { STRIPS, stripBeds, stripOf } from '../src/farm/field';
 import { CROP_IDS, dig, newGarden, pass, plant, total, type CropId, type Garden } from '../src/farm/garden';
 import { GOOD_AT, JOBS, MATE_IDS, everyone, needs, type MateId } from '../src/farm/needs';
+import { raise } from '../src/farm/base';
 import { hirePerson, needsBed, roster } from '../src/farm/roster';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 
@@ -42,6 +43,23 @@ describe('Owen and Tess', () => {
     play(g, all, 12, () => { const n = all.filter((h) => h.riding).length; if (n > 1) throw new Error('two in the cabs'); drove += n; });
     expect(drove).toBeGreaterThan(0);
     expect(g.stand.shelf.corn + g.stand.sold.corn).toBe(due);
+  }, 60_000);
+  it('do every job a farmhand has, whoever is asked, and split up so the small ones are not left for last', () => {
+    const farm = () => { const g = sown('potato'); g.stand.cash = 1e6; for (const b of ['cover', 'storage', 'coop', 'bunkhouse'] as const) raise(g, b); for (const b of g.beds.values()) b.plant!.grown = 20; g.storage.loose.carrot = 4000; g.stand.shelf.corn = 60; g.stand.box = 50; g.coop.nests = 5; return g; };
+    // one alone, with only the small jobs
+    for (const id of MATE_IDS) {
+      const g = farm(), all = crew(g).filter((_, i) => i === MATE_IDS.indexOf(id) + 1), did = new Set<string>(); for (const j of ['stand', 'pack', 'hens'] as const) g.mates[id].jobs[j] = true;
+      play(g, all, 8, () => did.add(all[0].doing)); for (const t of ['Taking a truckload to the market', 'Packing crates', 'Looking after the hens', 'Fetching the cash from the stand']) expect([...did], id).toContain(t);
+    }
+    // all three on everything, with a field to bring in
+    const g = farm(), all = crew(g), did = new Set<string>(); for (const w of [g.hand, g.mates.owen, g.mates.tess]) for (const j of JOBS) w.jobs[j] = true;
+    play(g, all, 8, () => all.forEach((h) => did.add(h.doing)));
+    for (const t of ['Taking a truckload to the market', 'Packing crates', 'Looking after the hens', 'Harvesting the field']) expect([...did]).toContain(t);
+  }, 90_000);
+  it('can plow and drive the truck at the same time, but never share one machine', () => {
+    const g = newGarden(), all = crew(g); g.stand.cash = 1e6; raise(g, 'storage'); g.storage.loose.potato = 4000; g.hand.jobs.plow = true; g.mates.owen.jobs.stand = true; g.mates.tess.jobs.harvest = true; let both = 0;
+    play(g, all, 4, () => { const out = all.filter((h) => h.riding); if (out.length > 1) both++; for (const [i, a] of out.entries()) for (const b of out.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < 3) throw new Error('they ran into each other'); });
+    expect(both).toBeGreaterThan(0); expect(g.stand.shelf.potato).toBeGreaterThan(100);
   }, 60_000);
   it('keep to their own strips of the field', () => {
     const g = sown('potato'), [, owen] = crew(g), left = () => STRIPS.map((_, i) => [...g.beds.values()].filter((b) => stripOf(b) === i && b.plant).length), full = left(); for (const b of g.beds.values()) b.plant!.grown = 20;

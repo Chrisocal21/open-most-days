@@ -10,17 +10,17 @@ import { boxAhead } from './reach';
 const REACH = 3.2, eggs = (n: number) => `${n} ${n === 1 ? 'egg' : 'eggs'}`;
 export type Henkeeping = { object: Object3D; special(eye: Vector3, ahead: Vector3): Special | null; update(dt: number, camera: Camera, hour: number): void; ready(on: boolean): void };
 
-export function createHenkeeping({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, heightAt: (x: number, z: number) => number): Henkeeping {
+export function createHenkeeping({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, heightAt: (x: number, z: number) => number): Henkeeping {
   const view = createCoopView(heightAt), up = new Vector3(0, 1, 0), local = new Vector3(), look = new Vector3(), y0 = heightAt(COOP.x, COOP.z), c = garden.coop;
-  const does = (act: () => number, pitch: number) => () => { if (act()) { sounds.play('pick', 0.9, pitch); changed(); } };
+  const does = (act: () => number) => () => { if (act()) changed(); };
   const feeder = (): Special => {
     const left = feedLeft(c), mine = garden.basket.corn, put = Math.min(mine, feederRoom(c)), inside = left ? `${left} of ${FEEDER_HOLDS} corn in it` : 'It is empty';
-    if (put > 0) return { hint: `Click to pour in ${put} corn. ${inside}`, ok: true, act: does(() => feed(garden), 0.7) };
+    if (put > 0) return { hint: `Click to pour in ${put} corn. ${inside}`, ok: true, act: does(() => feed(garden)) };
     return { hint: mine ? 'The feeder is full' : `The hens' feeder. ${inside}. Bring corn in your basket to fill it`, ok: false };
   };
   const nests = (): Special => {
     const take = Math.min(c.nests, EGG_BASKET - c.bag);
-    if (take) return { hint: `Click to gather ${eggs(take)}. They sell for $${FOOD.egg.price} each at the market`, ok: true, act: does(() => gather(garden), 1.2) };
+    if (take) return { hint: `Click to gather ${eggs(take)}. They sell for $${FOOD.egg.price} each at the market`, ok: true, act: does(() => gather(garden)) };
     if (c.nests) return { hint: `${eggs(EGG_BASKET)} is all you can carry. Take them to the market`, ok: false };
     return { hint: `No eggs yet. ${c.meals ? `The hens lay one every so often, and the nests hold ${NESTS_HOLD}` : 'The hens need corn in their feeder to lay'}${c.bag ? `. You are carrying ${eggs(c.bag)}` : ''}`, ok: false };
   };

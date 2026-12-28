@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BEAR, angry } from '../src/animals/bears';
-import { bearVoice } from '../src/animals/bearVoice';
 import { HERDS, Herds, type Animal, type Place } from '../src/animals/herds';
 import { NATURE } from '../src/animals/kinds';
 import type { You } from '../src/animals/senses';
@@ -81,7 +80,6 @@ describe('the bears', () => {
   it('can be hit while they stand up tall', () => {
     const h = new Herds(place, 12, 3), b = bearOf(h); expect(h.hit(b.x, b.y + 1.9, b.z)).toBeNull(); b.state = 'warn'; expect(h.hit(b.x, b.y + 1.9, b.z)).toBe(b);
   });
-  it('have a voice that never clips and ends in silence', () => { for (const w of ['huff', 'growl', 'roar'] as const) { const v = bearVoice(w, 8000, () => 0.3); expect(Math.max(...v.map(Math.abs))).toBeLessThan(1); expect(Math.max(...v.map(Math.abs))).toBeGreaterThan(0.3); expect(Math.abs(v[v.length - 1])).toBeLessThan(0.01); expect(v.every(Number.isFinite)).toBe(true); } });
 });
 
 describe('what a bear takes and gives', () => {

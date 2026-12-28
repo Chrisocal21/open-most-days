@@ -72,6 +72,10 @@ Do not upgrade, add or swap a library without asking Chris.
 7. **Rules and looks stay in separate files.** Sizes, costs and prices in one, meshes and textures in another.
 8. **Never say something works unless you ran it.** If you could not see it on screen, say that.
 
+## Sounds
+
+No placeholder sounds anywhere in the game. Added by Chris, Dec 27. A sound goes in only when it is a real recording of the thing you see happening, with a source and a license. No sounds made in code, and no recording borrowed for something else. Until there is one, that thing is silent.
+
 ## Keep testing light
 
 Pictures and long printouts fill up the chat, and then Chris has to compact. Added Dec 27.

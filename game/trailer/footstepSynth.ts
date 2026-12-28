@@ -1,6 +1,5 @@
 /**
- * Placeholder footstep sounds, made in code until real recordings exist. A file
- * at public/assets/audio/step_<ground>.ogg replaces any of them automatically.
+ * Footstep sounds made in code, for the trailer's soundtrack only. The game does not use them.
  *
  * The recipes come from Ocean Drive's src/audio/footsteps.js (MIT, see
  * licenses/ocean-drive-LICENSE.txt): a heel strike, then a softer toe

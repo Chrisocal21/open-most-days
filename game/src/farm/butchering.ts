@@ -23,9 +23,9 @@ const capital = (t: string) => t[0].toUpperCase() + t.slice(1);
 const PART = (p: Part) => (p === 'hide' ? 'the hide' : p === 'fat' ? 'the fat' : p === 'bones' ? 'the bones' : FOOD[p].name[0]);
 export type Butchering = { objects: Object3D[]; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
 
-export async function createButchering({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, meats: Meats): Promise<Butchering> {
+export async function createButchering({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, meats: Meats): Promise<Butchering> {
   const floor = valley.heightAt(SHOP.x, SHOP.z) + FLOOR, [view, shedView] = await Promise.all([BUTCHERS, HUNT_SHED].map((p) => createButcherView(valley.heightAt, meats, p))), man = await createPersonView('butcher', v(SHOP.x + POST.x, floor, SHOP.z + POST.z), 0);
-  const p = new Vector3(), shop = createBench(BUTCHERS, garden.butcher, view), shed = createBench(HUNT_SHED, garden.shed, shedView);
+  const shop = createBench(BUTCHERS, garden.butcher, view), shed = createBench(HUNT_SHED, garden.shed, shedView);
   let tick = 0;
 
   /** One place to cut, worked by hand. */
@@ -36,8 +36,8 @@ export async function createButchering({ garden, sounds, changed }: Pick<Gardeni
 
     const rail = (): Special => {
       const mine = sum(hunt.game), here = sum(s.in);
-      if (mine) return { hint: `Click to hang up ${named(hunt.game)}`, ok: true, act: () => { drop(garden, hunt.game, s); sounds.play('plant', 1.1, 0.7); changed(); } };
-      if (home && here && canTake(garden)) return { hint: `Waiting to be cut: ${named(s.in)}. Click to carry ${here === 1 ? 'it' : 'them'} again`, ok: true, act: () => { if (takeBack(garden)) { sounds.play('plant', 1, 0.9); changed(); } } };
+      if (mine) return { hint: `Click to hang up ${named(hunt.game)}`, ok: true, act: () => { drop(garden, hunt.game, s); changed(); } };
+      if (home && here && canTake(garden)) return { hint: `Waiting to be cut: ${named(s.in)}. Click to carry ${here === 1 ? 'it' : 'them'} again`, ok: true, act: () => { if (takeBack(garden)) changed(); } };
       return { hint: here ? `Waiting to be cut: ${named(s.in)}` : 'Hang the animals you hunt here', ok: false };
     };
     const table = (dt: number): Special => {
@@ -48,10 +48,10 @@ export async function createButchering({ garden, sounds, changed }: Pick<Gardeni
       return { hint, ok: true, hold: true, act: () => {
         if (!begin(s)) return;
         busy = true;
-        if (sound <= 0) { sound = 0.33; view.chop(); sounds.play('hoe', 0.7, 2.2); }
+        if (sound <= 0) { sound = 0.33; view.chop(); }
         const { came } = cutUp(garden, (dt * pace(garden, 'knife')) / BY_HAND, s);
         for (const c of came) tell(c.part === 'hide' ? `The ${NATURE[c.kind].fur} is yours` : c.part === 'bones' || c.part === 'fat' ? `Saved ${PART(c.part)}` : `${capital(PART(c.part))}, $${FOOD[c.part].price}`);
-        if (came.length) { sounds.play('pick', 0.6, 1.1); changed(); }
+        if (came.length) changed();
       } };
     };
     const cooler = (): Special => {
@@ -61,13 +61,13 @@ export async function createButchering({ garden, sounds, changed }: Pick<Gardeni
       return { hint: `Click to take ${Math.min(n, room)} cut${Math.min(n, room) === 1 ? '' : 's'} for the market`, ok: true, act: () => {
         let left = room;
         for (const c of CUT_IDS) { const k = Math.min(left, s.out[c]); s.out[c] -= k; hunt.cuts[c] += k; left -= k; }
-        sounds.play('pick', 0.9); changed();
+        changed();
       } };
     };
     const racks = (): Special => {
       const dry = s.rack.filter(isDry).length, up = s.rack.filter(Boolean).length, have = sum(hunt.furs);
-      if (dry) return { hint: `Click to take down ${dry} dry hide${dry === 1 ? '' : 's'}. Sell ${dry === 1 ? 'it' : 'them'} at the market`, ok: true, act: () => { takeDown(garden, (k) => { hunt.dry[k]++; }, s); sounds.play('plant', 0.8, 1.3); changed(); } };
-      if (up < HOOKS && have) return { hint: `Click to hang a hide to dry${up ? `. ${up} up` : ''}. Dry ones sell for twice as much`, ok: true, act: () => { if (hang(garden, 0, s)) { sounds.play('plant', 0.8, 0.9); changed(); } } };
+      if (dry) return { hint: `Click to take down ${dry} dry hide${dry === 1 ? '' : 's'}. Sell ${dry === 1 ? 'it' : 'them'} at the market`, ok: true, act: () => { takeDown(garden, (k) => { hunt.dry[k]++; }, s); changed(); } };
+      if (up < HOOKS && have) return { hint: `Click to hang a hide to dry${up ? `. ${up} up` : ''}. Dry ones sell for twice as much`, ok: true, act: () => { if (hang(garden, 0, s)) changed(); } };
       const soonest = Math.min(...s.rack.filter((h) => h !== null).map((h) => DRYING - h.done));
       return { hint: up ? `Drying. The next is ready in about ${Math.max(1, Math.ceil(soonest))} minute${soonest > 1 ? 's' : ''}` : 'Skin an animal at the table, then hang its hide here to dry', ok: false };
     };
@@ -102,7 +102,7 @@ export async function createButchering({ garden, sounds, changed }: Pick<Gardeni
       const s = garden.butcher, busy = shop.update(dt), cutting = s.works && !!s.on;
       shed.update(dt); tick += dt;
       // while he works the knife goes, and you hear it from nearby
-      if (cutting && !busy && tick > 0.7) { tick = 0; view.chop(); const near = Math.max(0, 1 - p.copy(camera.position).setY(floor).distanceTo(man.object.position) / 14) ** 2; if (near > 0.02) sounds.play('hoe', near * 0.5, 2.2); }
+      if (cutting && !busy && tick > 0.7) { tick = 0; view.chop(); }
       view.update(dt, s, camera);
       if (has(garden, 'hunting')) shedView.update(dt, garden.shed, camera); else shedView.object.visible = false;
       man.update(dt, s.works, cutting, camera);

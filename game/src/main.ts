@@ -4,7 +4,6 @@ import { PRESETS, WORLD_QUALITY, createAmbience, createLandscape, gpuDone, pacin
 import { fpsMeter } from './fps';
 import { DEFAULT_SPEED, elevationDeg, sunDirection } from './land/world/clock';
 import { FreeFly } from './land/camera/freefly';
-import { Footsteps } from './player/footsteps';
 import { Knocked } from './player/knocked';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
@@ -130,7 +129,7 @@ async function main() {
   };
   let driving: Driving | null = null;
   const orCar = (x: number, z: number, r: number) => wallPush(x, z, r) ?? driving?.push(x, z, r) ?? null; // the car does not bump into itself
-  const player = new Walker({ ...ground, wallPush: orCar }), steps = new Footsteps(valley), ambience = createAmbience(land);
+  const player = new Walker({ ...ground, wallPush: orCar }), ambience = createAmbience(land);
   const herds = new Herds({ ...valley, wallPush: orCar }, land.clock.hour, Date.now()), animals = await createAnimals(herds.animals, valley.heightAt, tier);
   land.scene.add(animals.object);
   doing('Fetching the hoe');
@@ -302,7 +301,6 @@ async function main() {
     cover.classList.toggle('gone', playing() || help.open);
   });
   const enter = () => {
-    steps.start();
     gardening.sounds.start();
     void ambience.resume();
     void canvas.requestPointerLock()?.catch?.(() => {}); // refused for a moment after Esc: the next click works
@@ -382,7 +380,6 @@ async function main() {
       camera.position.set(player.x, player.eyeY - over * 1.25, player.z);
       camera.rotation.set(player.pitch + (0.35 - player.pitch) * over, player.yaw, over * 1.1, 'YXZ');
       drive.ease(dt, camera);
-      steps.update(dt, player);
     }
     if (fly || film || !drive.on) drive.update(dt, null, camera);
     turn.yaw = turn.pitch = 0;

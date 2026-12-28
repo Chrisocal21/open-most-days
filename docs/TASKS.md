@@ -305,7 +305,7 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.1 The logo, on a see-through background
 - [ ] 15.2 The title screen
 - [ ] 15.3 Town signs, price cards and seed packets
-- [ ] 15.4 Animal, town and ski hill sounds
+- [ ] 15.4 Animal, town and ski hill sounds. Real recordings only (`RULES.md`). Silent since Dec 27, waiting for one: footsteps, the hoe, the bear, the bow, fishing, chopping, cooking, the cash box, car doors, engines and the hens
 - [ ] 15.5 Photo mode. To be built with the photography task (9.20). Plan: `GRAPHICS.md`
 - [~] 15.6 A funny trailer that plays before the title while the game loads, and is a video file anybody can share. The hunter rides a deer, the fisherman swims after his boat, and a bear gets a neighbor while the farmer goes on selling and the store worker films it. Asked for by Chris, Dec 27. [claude]
 - [ ] 15.7 The game fits itself to the browser and computer it is opened on. Already there: it tests the graphics chip, picks Low, Medium or High, and corrects itself while you play. First: a clear message with what to do when a browser cannot run it (it needs WebGPU), and a check in Edge, Firefox and Safari. Then: see if older browsers can run a lighter version. Last: touch controls for phones and tablets, which is a job of its own
@@ -381,6 +381,7 @@ From one farm to a business with people all over the map. Asked for by Chris, De
 - [ ] 19.10 Move the butcher shop to a proper building of its own, away from the market. Asked for by Chris, Dec 27. The place is not picked yet. Walt, his table, the hide racks and everything stored there move with it, and old saves lose nothing. The hunters, the hunting shed and the map must know the new place.
 - [ ] 19.11 Move the smokehouse to a proper building of its own, away from the market. Asked for by Chris, Dec 27. The place is not picked yet. Gus, the fire, the wood and everything hanging there move with it, and old saves lose nothing.
 - [ ] 19.12 Move the farmers market to its own large site, apart from the butcher and the smokehouse, with room to add more sections over time. Asked for by Chris, Dec 27. The place is not picked yet. Hal, the stock and the cash box move with it, and the farmhands, the grain truck and the trailer need a way to drive there.
+- [~] 19.14 The crew keeps the market stocked, and everybody can do every farmhand job. Asked for by Chris, Dec 27. [claude] Built: once the farm storage is up, whoever has the stand job fills the market by the truckload (up to 400 of each crop, when one is under 100). A harvest stops at a market that is short before the silos and the storage. With two or more farmhands, one stays in the field and the others do the small jobs first: the market, cash, hens, cooking and packing. One can plow while another drives the truck. The storage and the coop have a switch for each farmhand, not only Eli.
 - [ ] 19.13 New trades to sell at the bigger market, furniture making first. Asked for by Chris, Dec 27. Needs 19.12 and a plan he says yes to. The other trades are not picked. Woodworking is already in `HOBBIES_AND_REUSE.md`.
 
 **Stop and look:** does it feel like a business that you run?

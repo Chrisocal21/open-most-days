@@ -29,7 +29,7 @@ export async function createGrowing({ garden, view: beds, held, sounds, changed 
     const n = crated(garden), s = garden.hydro, h = Math.max(1, Math.ceil(s.next)), room = BASKET - carried(garden), soon = s.send ? `. The store picks up in ${h} hour${h === 1 ? '' : 's'}` : '';
     if (!n) return { hint: `Nothing is packed yet. What gets ripe is picked for you${s.send ? `, and the store in town comes every ${COLLECTS} hours` : ''}`, ok: false };
     if (room <= 0) return { hint: `${n} of ${CRATE_HOLDS} packed, worth $${crateValue(garden)}${soon}. Your basket is full`, ok: false };
-    return { hint: `Click to take ${Math.min(n, room)}. ${n} packed, worth $${crateValue(garden)}${soon}`, ok: true, act: () => { if (takeCrate(garden)) { sounds.play('pick', 0.9, 0.8); changed(); } } };
+    return { hint: `Click to take ${Math.min(n, room)}. ${n} packed, worth $${crateValue(garden)}${soon}`, ok: true, act: () => { if (takeCrate(garden)) changed(); } };
   };
   return {
     object: view.object,

@@ -34,18 +34,18 @@ describe('the grain silos', () => {
     const g = farm(), h = new Farmhand(g, () => {});
     for (const s of stripBeds(STRIPS[2])) { dig(g, s.x, s.z); plant(g, s.x, s.z, 'corn'); g.beds.get(bedKey(s.x, s.z))!.plant!.grown = 40; }
     g.hand.grain.trailer.corn = 70; g.hand.grain.trailer.potato = 30; g.hand.jobs.harvest = true;
-    const all = needs(g).count.corn + 70, how = new Set<string>();
+    const all = needs(g).count.corn + 70, how = new Set<string>(); g.stand.shelf.corn = 2000; // the market has plenty already, so it gets none of this first
     run(g, h, 1500, () => { if (h.flow?.on) how.add(h.flow.how); return g.silos.corn === all && !h.job; });
-    expect(g.silos.corn).toBe(all); expect(ears(g)).toBe(all); expect(g.stand.shelf.potato + g.stand.sold.potato).toBe(30); expect([...how].sort()).toEqual(['chute', 'pipe', 'tip']);
+    expect(g.silos.corn).toBe(all); expect(ears(g)).toBe(all + 2000); expect(g.stand.shelf.potato + g.stand.sold.potato).toBe(30); expect([...how].sort()).toEqual(['chute', 'pipe', 'tip']);
     expect(h.truck).toMatchObject(TRUCK); expect(h.trailer).toMatchObject(TRAILER);
   }, 30_000);
   it('leave the corn to the market when switched off or full, and lose none on the way', () => {
     for (const full of [false, true]) {
-      const g = farm(), h = new Farmhand(g, () => {}); g.hand.jobs.harvest = true; g.hand.grain.truck.corn = 300;
+      const g = farm(), h = new Farmhand(g, () => {}); g.hand.jobs.harvest = true; g.hand.grain.truck.corn = 300; g.stand.shelf.corn = 2000; // the market has plenty already, so it gets none of this first
       if (full) g.silos.corn = SILO_HOLDS - 120; else g.silos.keep = false;
       const was = ears(g), kept = g.silos.corn;
       run(g, h, 400, () => { expect(ears(g)).toBe(was); return !g.hand.grain.truck.corn && !h.job; });
-      expect(g.silos.corn).toBe(full ? SILO_HOLDS : kept); expect(g.stand.shelf.corn + g.stand.sold.corn).toBe(full ? 180 : 300);
+      expect(g.silos.corn).toBe(full ? SILO_HOLDS : kept); expect(g.stand.shelf.corn + g.stand.sold.corn - 2000).toBe(full ? 180 : 300);
     }
   }, 30_000);
   it('are still there when you come back, and older farms start without them', () => {

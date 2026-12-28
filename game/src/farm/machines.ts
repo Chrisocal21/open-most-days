@@ -57,7 +57,7 @@ export function settle(g: Grain): void { pour(g.tank, g.truck, Infinity, 'truck'
 
 /** What happens at the end of a leg. */
 export type Flow = 'pipe' | 'tip' | 'chute';
-export type Leg = { path: Pt[]; /** The fastest it goes (m/s). */ top: number; back?: true; stop?: Flow | 'hitch' | 'unhitch' };
+export type Leg = { path: Pt[]; /** The fastest it goes (m/s). */ top: number; back?: true; stop?: Flow | 'hitch' | 'unhitch' | 'load' };
 
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 /** A way through these points, a hand's width apart and smooth in the turns. */
@@ -132,6 +132,11 @@ export const bringLegs = (): Leg[] => [
   { path: smooth([PASSED, P(-178.2, -134), P(-177.2, -130), TIPPED]), top: 1.4, back: true, stop: 'tip' },
   { path: smooth([TIPPED, P(-178.6, -127), P(-181.4, -122), P(-182, -112), ...GO_HOME, yard(5, 3.4), yard(11, LANE - 0.6), yard(15, LANE), TRUCK]), top: 8 },
 ];
+/** From the storage to the market: backed up to the grate for a load, down the drive to tip it, and home. */
+export const deliverLegs = (): Leg[] => {
+  const [there, back] = bringLegs(), [, home] = truckLegs();
+  return [there, { ...back, stop: 'load' }, { path: smooth([TIPPED, P(-178.6, -127), P(-181.4, -122), P(-182, -112), P(-182, -90), P(-182.4, -72), ...DOWN.slice(4), P(-178, TIPS)]), top: 8, stop: 'tip' }, home];
+};
 /** The trailer goes round in a ring, over the grate. */
 const OVER = P(HOPPER.x, HOPPER.z - BAR - EYE);
 export const haulLegs = (): Leg[] => {
@@ -149,7 +154,7 @@ export function onTrack(x: number, z: number): boolean {
     track = new Set();
     const add = (p: Pt, r: number) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) track!.add(bedKey(Math.floor(p.x) + i, Math.floor(p.z) + j)); };
     for (const way of [STRIPS, STRIPS.slice(1), ...STRIPS.map((z) => [z])]) { for (const p of drivePath(way)) add(p, 2); for (const { path } of cutLegs(way)) for (const p of path) add(p, 3); }
-    for (const { path } of [...truckLegs(), ...towLegs(), ...storeLegs(), ...bringLegs(), ...haulLegs()]) for (const p of path) add(p, 2);
+    for (const { path } of [...truckLegs(), ...towLegs(), ...storeLegs(), ...bringLegs(), ...deliverLegs(), ...haulLegs()]) for (const p of path) add(p, 2);
     for (const p of [TRUCK, TRAILER, HARVESTER]) for (let d = -4; d <= 4; d++) add(P(p.x + along.x * d, p.z + along.z * d), 2);
     for (const s of STRIPS) for (const b of stripBeds(s)) track.add(bedKey(b.x, b.z));
   }

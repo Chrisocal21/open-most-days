@@ -105,10 +105,10 @@ export async function createGardening(valley: Valley, light: PlantLight, hours: 
     const full = carried(garden) >= BASKET, barrel = square && garden.barrels.get(bedKey(square.x, square.z));
     if (barrel && !(t && t.ripe >= 1)) {
       const n = total(barrel.crate), row = [...hookups(garden).values()].filter((b) => b === barrel).length;
-      if (tool === 'barrel') return n ? { hint: 'Empty the crate first', ok: false } : { hint: 'Click to take the barrel away', ok: true, act: () => { if (takeBarrel(garden, barrel.x, barrel.z)) { sounds.play('hoe', 1.6, 0.55); changed(); } } };
+      if (tool === 'barrel') return n ? { hint: 'Empty the crate first', ok: false } : { hint: 'Click to take the barrel away', ok: true, act: () => { if (takeBarrel(garden, barrel.x, barrel.z)) changed(); } };
       if (tool !== 'hands' && tool !== 'basket') return { hint: '', ok: false };
       if (!n) return { hint: row ? `Looking after ${row} planter${row === 1 ? '' : 's'}. The crate is empty` : 'Nothing is hooked up. Put a planter beside it', ok: false };
-      return full ? { hint: `${n} in the crate. Your basket is full`, ok: false } : { hint: `Click to take the ${n} in the crate`, ok: true, act: () => { if (unload(barrel, garden.basket)) { sounds.play('pick', 0.9); changed(); } } };
+      return full ? { hint: `${n} in the crate. Your basket is full`, ok: false } : { hint: `Click to take the ${n} in the crate`, ok: true, act: () => { if (unload(barrel, garden.basket)) changed(); } };
     }
     if (tool === 'hands' || tool === 'basket') {
       const p = (t?.bed ?? bed)?.plant;
@@ -127,7 +127,7 @@ export async function createGardening(valley: Valley, light: PlantLight, hours: 
     const p = bed?.plant;
     if (tool === 'box' || tool === 'barrel') {
       const { x, z } = square, isBox = tool === 'box', full = isBox ? boxes(garden) >= MOST_BOXES || (!bed && noRoom(garden, x, z)) : garden.barrels.size >= MOST_BARRELS;
-      const act = (what: (g: Garden, x: number, z: number) => boolean) => () => { if (what(garden, x, z)) { sounds.play('hoe', 1.6, 0.55); changed(); } };
+      const act = (what: (g: Garden, x: number, z: number) => boolean) => () => { if (what(garden, x, z)) changed(); };
       if (isBox && bed?.box) return p ? { hint: 'Something is growing in it', ok: false } : { hint: 'Click to take the empty planter away', ok: true, act: act(takeBox) };
       if (bed && (p || !isBox)) return { hint: 'This bed is in use', ok: false };
       if (!mine(square)) return { hint: 'Planters go on the dark soil by the barn', ok: false };
@@ -141,7 +141,7 @@ export async function createGardening(valley: Valley, light: PlantLight, hours: 
       if (!mine(square)) return { hint: 'The garden is the dark soil by the barn', ok: false };
       return { hint: 'Click to dig', ok: true, act: () => {
         const { x, z } = square, m = middleOf(square), away = ahead.clone();
-        held.swing(() => { if (dig(garden, x, z)) changed(); view.dirt(m.x, m.z, away); sounds.play('hoe', 2.6, 0.72); });
+        held.swing(() => { if (dig(garden, x, z)) changed(); view.dirt(m.x, m.z, away); });
       } };
     }
     if (!bed) return { hint: mine(square) ? 'Dig here first, with the hoe' : '', ok: false };

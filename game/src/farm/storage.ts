@@ -61,6 +61,22 @@ const SHORT = OUT / 4;
 export const marketWants = (g: Garden, load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < OUT / 2);
 /** What is stored that the market has nearly run out of. */
 export const runningOut = (g: Garden): CropId[] => (has(g, 'storage') ? KEPT.filter((c) => g.storage.loose[c] >= CRATEFUL && g.stand.shelf[c] < SHORT && g.stand.shelf[c] < STORE) : []);
+/** By truck, the market is filled up to this many of each crop, about 40 game hours of selling, once one is down to `LOW`. It does not go for less than `WORTH` in all. */
+export const STOCKED = 400, LOW = 100, WORTH = 60;
+/** How many of a crop the market should still get, when the rest of it is kept at home. */
+export const marketRoom = (g: Garden, c: CropId) => Math.max(0, STOCKED - g.stand.shelf[c]);
+/** Is the market low on something the truck could bring from the storage? */
+export function wantsTruck(g: Garden): boolean {
+  if (!has(g, 'storage')) return false;
+  const can = (c: CropId) => Math.min(g.storage.loose[c], marketRoom(g, c));
+  return KEPT.some((c) => g.stand.shelf[c] < LOW && can(c) >= CRATEFUL && !g.stand.held.includes(c)) && KEPT.reduce((n, c) => n + (g.stand.held.includes(c) ? 0 : can(c)), 0) >= WORTH;
+}
+/** Load the truck with what fills the market up again. Returns how many. */
+export function loadTruck(g: Garden, truck: Goods, room: number): number {
+  let all = 0;
+  for (const c of KEPT) { if (g.stand.held.includes(c)) continue; const k = Math.max(0, Math.min(g.storage.loose[c], marketRoom(g, c) - truck[c], room - all)); g.storage.loose[c] -= k; truck[c] += k; all += k; }
+  return all;
+}
 /** Fill a load with those, a crate's worth of each. Returns how many. */
 export function restock(g: Garden, load: Goods): number {
   let all = 0;

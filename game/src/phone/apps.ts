@@ -14,7 +14,7 @@ import { calls } from '../farm/huntShed';
 import type { Hunter } from '../farm/hunter';
 import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
 import { inStock, nameOf, sellFur } from '../farm/market';
-import { JOBS, needs, report, workers, type Job, type MateId, type Worker } from '../farm/needs';
+import { JOBS, MATE_IDS, needs, report, workers, type Job, type MateId, type Worker } from '../farm/needs';
 import { STRIPS } from '../farm/field';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
 import { CRATE_HOLDS, ROWS, crateValue, crated } from '../farm/hydro';
@@ -47,6 +47,11 @@ const numbers = (into: Element, names: string[]) => { const box = make('div', in
 export type FarmApps = { gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
 export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, openMap }: FarmApps): Record<AppId, App> {
   const { garden } = gardening;
+  /** One switch for each farmhand you have, for a job that belongs to a building. Returns what brings them up to date. */
+  const crewToggles = (into: Element, does: string, job: Job, did: () => void) => {
+    const rows = [{ name: 'Eli', who: () => garden.hand as Worker, here: () => true }, ...MATE_IDS.map((id) => ({ name: MATES[id].name.split(' ')[0], who: () => garden.mates[id] as Worker, here: () => garden.mates[id].hired }))].map((p) => ({ ...p, ...toggle(into, `${p.name} ${does}`, (on) => { p.who().jobs[job] = on; did(); }) }));
+    return (yes: string, no: string) => { for (const { row, need, tick, who, here } of rows) { const on = who().jobs[job]; row.hidden = !here(); tick.checked = on; set(need, on ? yes : no); } };
+  };
   /** A hunter's page: what they hunt, what they are doing and where they take it. */
   const huntPage = (into: Element, work: () => HuntWork, him: () => Hunter | null | undefined, them: string) => {
     const says = make('p', into, 'small'), rows = HUNT_JOBS.map((job) => ({ job, ...toggle(into, HUNTS[job], (on) => { work().jobs[job] = on; gardening.changed(); fill(); }) }));
@@ -156,7 +161,7 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
     base: { page(root, turned) {
       let open: BuildId | null = null;
       const list = make('div', root), into = make('div', root), about0 = make('p', into), where = make('p', into, 'small'), deal = make('div', into, 'row');
-      const buy = button(deal, 'buy', '', () => { if (open && raise(garden, open)) { gardening.sounds.play('plant', 1.3, 0.6); gardening.changed(); turned(); } });
+      const buy = button(deal, 'buy', '', () => { if (open && raise(garden, open)) { gardening.changed(); turned(); } });
       make('p', list, 'small', 'Pick a building to see what it does and to buy it. It goes up right away, on the spot with its sign at Home. Paid once.');
       const mine = (make('h3', list, '', 'For sale'), make('div', list)), owned = make('h3', list, '', 'Yours'), theirs = make('div', list);
       const rows = BUILD_IDS.map((id) => { const row = button(mine, 'line person', '', () => { open = id; turned(); }), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, row, need: make('small', words), cost: make('span', row, 'state') }; });
@@ -166,7 +171,7 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
       const some = button(sells, '', '', () => { if (sellCorn(garden, LOT)) did(); }), rest = button(sells, '', '', () => { if (sellCorn(garden, SILO_HOLDS)) did(); });
       const shed = make('div', into); make('h3', shed, '', 'The farm storage');
       const crates = numbers(shed, ['Stored', 'Crates packed', 'Crates worth']), about = make('p', shed, 'small'), stores = make('p', shed, 'small');
-      const save = toggle(shed, 'Keep vegetables and berries', (on) => { garden.storage.keep = on; did(); }), packer = toggle(shed, 'Eli packs crates', (on) => { garden.hand.jobs.pack = on; did(); });
+      const save = toggle(shed, 'Keep vegetables and berries', (on) => { garden.storage.keep = on; did(); }), packers = crewToggles(shed, 'packs crates', 'pack', did);
       function storage() {
         shed.hidden = open !== 'storage' || !has(garden, 'storage');
         if (shed.hidden) return;
@@ -174,8 +179,8 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
         crates(all.toLocaleString('en-US'), waiting(garden).toLocaleString('en-US'), dollars(crateMoney(garden)));
         set(about, `The store in town picks up every crate in ${h} hour${h === 1 ? '' : 's'}, and pays you right away. Loose vegetables have to be packed first, ${CRATEFUL} to a crate.`);
         set(stores, all ? `Inside: ${KEPT.filter((c) => s.loose[c]).map((c) => `${s.loose[c].toLocaleString('en-US')} ${CROP_NAME[c][s.loose[c] === 1 ? 0 : 1]}`).join(', ')}.` : `It is empty. It holds ${STORAGE_HOLDS.toLocaleString('en-US')}.`);
-        set(save.need, s.keep ? 'What the farmhand picks and harvests goes here. He keeps the market stocked from it' : 'Turned off. It goes to the market. What is stored stays there'); save.tick.checked = s.keep;
-        set(packer.need, garden.hand.jobs.pack ? 'He packs when nothing else needs doing' : 'Turned off. You pack them at the bench'); packer.tick.checked = garden.hand.jobs.pack;
+        set(save.need, s.keep ? 'What the farmhand picks and harvests goes here. Whoever keeps the stand stocked takes it to the market by the truckload' : 'Turned off. It goes to the market. What is stored stays there'); save.tick.checked = s.keep;
+        packers('Packs whenever there is enough for a crate', 'Turned off');
       }
       const glass = make('div', into); make('h3', glass, '', 'The hydroponic house');
       const greens = numbers(glass, ['In the crates', 'Worth', 'Sold so far']), inside = make('p', glass, 'small'), send = toggle(glass, 'The store in town comes for it', (on) => { garden.hydro.send = on; did(); });
@@ -188,18 +193,18 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
         set(send.need, s.send ? `It picks up in ${h} hour${h === 1 ? '' : 's'}, and pays you right away` : 'Turned off. It waits in the crates for you'); send.tick.checked = s.send;
       }
       const pen = make('div', into); make('h3', pen, '', 'The chicken coop');
-      const eggs = numbers(pen, ['Eggs in the nests', 'Corn left', 'Laid so far']), feeding = make('p', pen, 'small'), tends = toggle(pen, 'Eli looks after the hens', (on) => { garden.hand.jobs.hens = on; did(); });
+      const eggs = numbers(pen, ['Eggs in the nests', 'Corn left', 'Laid so far']), feeding = make('p', pen, 'small'), tend = crewToggles(pen, 'looks after the hens', 'hens', did);
       function coop() {
         pen.hidden = open !== 'coop' || !has(garden, 'coop');
         if (pen.hidden) return;
-        const { coop: s } = garden, { hens } = garden.hand.jobs;
+        const { coop: s } = garden;
         eggs(`${s.nests} of ${NESTS_HOLD}`, `${feedLeft(s)} of ${FEEDER_HOLDS}`, s.laid.toLocaleString('en-US'));
         set(feeding, !s.meals ? 'The feeder is empty. The hens are fine, but they lay no eggs without corn.' : s.nests >= NESTS_HOLD ? 'The nests are full. Gather the eggs and they will lay some more.' : `The corn is enough for ${s.meals} more egg${s.meals === 1 ? '' : 's'}. An egg sells for $${FOOD.egg.price} at the market.`);
-        set(tends.need, hens ? 'He brings them corn from the market, and takes the eggs back to sell' : 'Turned off. You feed them and gather the eggs'); tends.tick.checked = hens;
+        tend('Brings them corn from the market, and takes the eggs back to sell', 'Turned off');
       }
       const bench = make('div', into); make('h3', bench, '', 'The workbench'); make('p', bench, 'small', 'Better tools, done one after the other. Each lasts for good. You can also do them by hand at the bench.');
       const jobs = TUNE_IDS.map((id) => { const row = make('div', bench, 'line'), words = make('span', row); make('b', words, '', TUNES[id].name); make('small', words, '', `${TUNES[id].about}.`); return { id, cost: make('span', row) }; });
-      const better = button(make('div', bench, 'row'), '', '', () => { if (tune(garden)) { gardening.sounds.play('plant', 1.2, 1.4); did(); } });
+      const better = button(make('div', bench, 'row'), '', '', () => { if (tune(garden)) { did(); } });
       function workbench() {
         bench.hidden = open !== 'garage' || !has(garden, 'garage');
         const next = nextTune(garden);

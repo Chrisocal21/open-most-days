@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { generateValley } from '../src/land/valley/generate';
 import type { ValleyData } from '../src/land/valley/types';
 import { createValley, type Valley } from '../src/land/valley/valley';
-import { stepGround } from '../src/player/footsteps';
 import { DEEP } from '../src/player/walker';
 import { SQUARE_0_0 } from '../src/world/square_0_0';
 
@@ -62,11 +61,5 @@ describe('the first square mile', () => {
     };
     expect(rise(-380, 0, 780, 40)).toBeLessThan(2.5);
     expect(rise(-290, -180, -80, -40)).toBeLessThan(2);
-  });
-  it('sounds right underfoot', () => {
-    expect(stepGround(land, -250, -120)).toBe('dirt');
-    expect(stepGround(land, -262, -506)).toBe('sand');
-    expect(stepGround(land, 400, 520)).toBe('grass');
-    expect(stepGround(land, 430, 235)).toBe('water');
   });
 });

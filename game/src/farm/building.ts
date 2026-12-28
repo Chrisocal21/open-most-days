@@ -20,14 +20,14 @@ const PACKING = 1.4;
 /** And to do one job at the workbench. */
 const TUNING = 3;
 
-export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): HomeBase {
+export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
-  let knock = 0, packed = 0, worked = 0;
+  let packed = 0, worked = 0;
   view.update(garden);
   /** The hatch at the foot of the silos' lift. */
   const atHatch = (eye: Vector3, ahead: Vector3): Special | null => {
     if (!has(garden, 'silos') || boxAhead(eye, ahead, REACH, HATCH.x, valley.heightAt(HATCH.x, HATCH.z) + HATCH.high, HATCH.z, 1.2, 1.1, 1.2) === null) return null;
-    const { corn } = garden.silos, mine = garden.basket.corn, inside = `${corn.toLocaleString('en-US')} of ${SILO_HOLDS.toLocaleString('en-US')} ears`, act = () => { if (hatch(garden)) { sounds.play('pick', 0.9, 0.8); changed(); } };
+    const { corn } = garden.silos, mine = garden.basket.corn, inside = `${corn.toLocaleString('en-US')} of ${SILO_HOLDS.toLocaleString('en-US')} ears`, act = () => { if (hatch(garden)) changed(); };
     if (mine) return roomInSilos(garden) ? { hint: `Click to put in your ${mine} corn. The silos hold ${inside}`, ok: true, act } : { hint: `The silos are full: ${inside}`, ok: false };
     if (!corn) return { hint: 'The silos are empty', ok: false };
     return carried(garden) < BASKET ? { hint: `Click to fill your basket with corn. The silos hold ${inside}`, ok: true, act } : { hint: `Your basket is full. The silos hold ${inside}`, ok: false };
@@ -41,15 +41,14 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
       const c = nextCrate(garden);
       if (!c) { packed = 0; return { hint: all ? `A crate takes ${CRATEFUL} of one thing. There is not enough of any` : `Nothing to pack. Put some vegetables in the bin first`, ok: false }; }
       return { hint: packed > 0 ? `Packing ${CROP_NAME[c][1]}, ${Math.round(packed * 100)}%` : `Hold to pack ${CRATEFUL} ${CROP_NAME[c][1]} in a crate. It sells for $${crateWorth(c)}`, ok: true, hold: true, act: () => {
-        if ((knock -= dt) <= 0) { knock = 0.35; sounds.play('pick', 0.7, 0.9); }
         if ((packed += dt / PACKING) < 1) return;
         packed = 0;
-        if (packCrate(garden)) { sounds.play('hoe', 1, 1.5); changed(); }
+        if (packCrate(garden)) changed();
       } };
     }
     packed = 0;
     if (seen(VEG_BIN, VEG_BIN.x, VEG_BIN.tall + 0.3)) {
-      const mine = storable(garden.basket), act = () => { if (bin(garden)) { sounds.play('pick', 0.9, 0.8); changed(); } };
+      const mine = storable(garden.basket), act = () => { if (bin(garden)) changed(); };
       if (mine) return roomInStorage(garden) ? { hint: `Click to put away your ${mine} vegetables and berries. The storage holds ${inside}`, ok: true, act } : { hint: `The storage is full: ${inside}`, ok: false };
       if (!all) return { hint: garden.basket.corn ? 'Corn goes in the silos. This is for the rest' : 'The storage is empty', ok: false };
       return carried(garden) < BASKET ? { hint: `Click to fill your basket. The storage holds ${inside}`, ok: true, act } : { hint: `Your basket is full. The storage holds ${inside}`, ok: false };
@@ -67,10 +66,9 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
       const { work, price, about } = TUNES[id];
       if (cash < price) return { hint: `Parts to ${work}: $${price}. You have $${cash.toLocaleString('en-US')} on you`, ok: false };
       return { hint: worked > 0 ? `Working, ${Math.round(worked * 100)}%` : `Hold to ${work} for $${price}. ${about}`, ok: true, hold: true, act: () => {
-        if ((knock -= dt) <= 0) { knock = 0.45; sounds.play('hoe', 0.8, 2.1); }
         if ((worked += dt / TUNING) < 1) return;
         worked = 0;
-        if (tune(garden)) { sounds.play('plant', 1.2, 1.4); changed(); }
+        if (tune(garden)) changed();
       } };
     }
     worked = 0;

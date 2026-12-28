@@ -35,7 +35,7 @@ const NAME: Record<Panel, string> = { hood: 'the hood', driver: 'the door', pass
 
 /** `ground` is what the car bumps into and stands on. It must not have the car itself in it. */
 export function createDriving(gardening: Gardening, ground: Ground): Driving {
-  const model = createCarModel(), { object } = model, car = new Car(gardening.garden.car, ground), { at } = car, { sounds } = gardening;
+  const model = createCarModel(), { object } = model, car = new Car(gardening.garden.car, ground), { at } = car;
   const open: Record<Panel, number> = { hood: 0, driver: 0, passenger: 0, tailgate: 0 }, wants = { ...open };
   const eye = new Vector3(), way = new Vector3(), up = new Vector3(0, 1, 0), face = new Quaternion(), turn = new Euler(0, 0, 0, 'YXZ'), from = { p: new Vector3(), q: new Quaternion() }, last = { p: new Vector3(), q: new Quaternion() };
   const sits = { y: 0, ahead: 0, across: 0 }, home = { yaw: 0, pitch: 0 };
@@ -51,7 +51,7 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
   const swing = () => { model.hood(open.hood); model.door(1, open.driver); model.door(-1, open.passenger); model.tailgate(open.tailgate); };
   const tell = (t: string) => { saying = t; sayFor = 2.5; };
   /** The door swings open, and shuts behind you. */
-  const door = () => { wants.driver = 1; shut = EASE * 0.8; easing = EASE; from.p.copy(last.p); from.q.copy(last.q); sounds.play('hoe', 0.6, 0.7); };
+  const door = () => { wants.driver = 1; shut = EASE * 0.8; easing = EASE; from.p.copy(last.p); from.q.copy(last.q); };
   const before = gardening.special;
   gardening.special = (e, ahead, dt): Special | null => {
     if (!warming && Math.abs(e.x - at.x) < 7 && Math.abs(e.z - at.z) < 7) {
@@ -61,7 +61,7 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
         on = true; home.yaw = home.pitch = 0; shown = SHOWN; car.speed = car.steer = 0;
         wants.hood = wants.passenger = wants.tailgate = 0; door();
       } };
-      if (part && part !== 'side') return { hint: `Click to ${wants[part] ? 'shut' : 'open'} ${NAME[part]}`, ok: true, act: () => { wants[part] = 1 - wants[part]; sounds.play('hoe', 0.6, 0.8); } };
+      if (part && part !== 'side') return { hint: `Click to ${wants[part] ? 'shut' : 'open'} ${NAME[part]}`, ok: true, act: () => { wants[part] = 1 - wants[part]; } };
     }
     return before?.(e, ahead, dt) ?? null;
   };

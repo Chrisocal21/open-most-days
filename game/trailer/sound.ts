@@ -1,6 +1,6 @@
 /** The trailer's sound: a small guitar tune, the outdoors, and everything that goes wrong. All made here, but for the game's own recordings of outdoors. */
-import { bearVoice } from '../src/animals/bearVoice';
-import { synthStep } from '../src/player/footstepSynth';
+import { bearVoice } from './bearVoice';
+import { synthStep } from './footstepSynth';
 import type { Shot, Sound } from './shots';
 
 export const RATE = 48000;

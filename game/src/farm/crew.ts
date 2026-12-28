@@ -55,16 +55,12 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const people = view.ready;
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
-  let snip = 0;
   const did = (d: Did) => {
     const loud = near(d.x, d.z);
-    if (d.what === 'dug' || d.what === 'plowed') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud) sounds.play('hoe', loud * 2, 0.72); }
-    if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud && performance.now() - snip > 260) { snip = performance.now(); sounds.play('pick', loud, 0.7); } }
+    if (d.what === 'dug' || d.what === 'plowed') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); }
+    if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); }
     if (d.what === 'planted' && loud) sounds.play('plant', loud);
     if (d.what === 'picked') { if (d.bed) gardening.view.shake(d.bed); if (loud) sounds.play('pick', loud); }
-    if (d.what === 'hens' && loud) sounds.play('pick', loud, 0.8);
-    if (d.what === 'packed' && loud) sounds.play('hoe', loud, 1.5);
-    if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
     gardening.changed();
   }, hand = new Farmhand(garden, did), mates = new Map<MateId, Farmhand>();
   /** Where each waits, near Eli, and a place of their own at the counter. */
@@ -90,27 +86,27 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const cooking = (off: (p: Vector3) => number): Special | null => {
     const k = garden.kitchen;
     if (off(potAt) < 0.4) {
-      if (stewDone(k)) return { hint: `Click to ladle out ${BOWLS} bowls of stew. They sell for $${FOOD.stew.price} each`, ok: true, act: () => { const n = ladle(k); if (n) { out(potAt, `${n} bowls of stew`); sounds.play('pick', 0.9); gardening.changed(); } } };
+      if (stewDone(k)) return { hint: `Click to ladle out ${BOWLS} bowls of stew. They sell for $${FOOD.stew.price} each`, ok: true, act: () => { const n = ladle(k); if (n) { out(potAt, `${n} bowls of stew`); gardening.changed(); } } };
       if (k.pot) return { hint: `The stew is cooking, ${Math.max(1, Math.round((k.pot.done / COOK) * 100))}% done`, ok: false };
       const need = missingStew(garden).map((c) => (c === 'meat' ? 'stew meat' : CROP_NAME[c][c === 'potato' ? 1 : 0]));
       if (need.length) return { hint: `Stew needs 2 stew meat, 2 potatoes, a carrot and an onion. Missing: ${need.join(', ')}`, ok: false };
-      return { hint: 'Click to put a stew on', ok: true, act: () => { if (startStew(garden)) { sounds.play('plant', 0.9, 1.2); gardening.changed(); } } };
+      return { hint: 'Click to put a stew on', ok: true, act: () => { if (startStew(garden)) { gardening.changed(); } } };
     }
     if (off(boardAt) < 0.42) {
       const need = missing(garden).map((c) => CROP_NAME[c][c === 'tomato' ? 1 : 0]);
       if (need.length) return { hint: `A salad needs a lettuce, a carrot, an onion and 2 tomatoes. Missing: ${need.join(', ')}`, ok: false };
       return { hint: cuts ? `Keep chopping, ${CUTS - cuts} to go` : `Click to chop a salad. It sells for $${FOOD.salad.price}`, ok: true, act: () => {
-        cuts++; kitchen.chop(); sounds.play('hoe', 1.1, 2.1);
+        cuts++; kitchen.chop();
         if (cuts < CUTS) return;
         cuts = 0;
-        if (makeSalad(garden)) { out(boardAt, 'Your salad', true); sounds.play('pick', 0.8, 1.2); gardening.changed(); }
+        if (makeSalad(garden)) { out(boardAt, 'Your salad', true); gardening.changed(); }
       } };
     }
     const spot = grillAt.reduce((m, p) => (off(p.at) < off(m.at) ? p : m));
     if (off(spot.at) > 0.38) return null;
     const { c } = spot, first = COLUMNS.indexOf(c) * DEEP, on = k.grill.slice(first, first + DEEP).filter((s) => s !== null), next = c === 'fish' ? nextToGrill(garden) : null, dish = next && FOOD[GRILLS[next]], what = c !== 'fish' ? CROP_NAME[c][1] : next ? FOOD[next].name[0] : 'fish or meat', done = on.filter(ready).length;
-    if (done) return { hint: `Click to take ${done === 1 ? 'it' : `${done}`} off and put ${done === 1 ? 'it' : 'them'} on the stand`, ok: true, act: () => { const n = takeOff(garden, c); if (n) { out(spot.at, n === 1 ? 'Your cooking' : `${n} plates`, n === 1); sounds.play('pick', 0.9); gardening.changed(); } } };
-    if (canLay(garden, c)) return { hint: `Click to lay ${what} on the grill${dish ? `. It sells for $${dish.price}` : ''}`, ok: true, act: () => { if (lay(garden, c)) { sounds.play('hoe', 0.8, 1.9); gardening.changed(); } } };
+    if (done) return { hint: `Click to take ${done === 1 ? 'it' : `${done}`} off and put ${done === 1 ? 'it' : 'them'} on the stand`, ok: true, act: () => { const n = takeOff(garden, c); if (n) { out(spot.at, n === 1 ? 'Your cooking' : `${n} plates`, n === 1); gardening.changed(); } } };
+    if (canLay(garden, c)) return { hint: `Click to lay ${what} on the grill${dish ? `. It sells for $${dish.price}` : ''}`, ok: true, act: () => { if (lay(garden, c)) { gardening.changed(); } } };
     return { hint: on.length ? `Cooking, ${Math.max(1, Math.round((Math.min(...on.map((s) => s.done)) / COOK) * 100))}% done` : c === 'fish' ? 'Fish, backstrap, ribs and ground meat go here' : `No ${what} in your basket or at the stand`, ok: false };
   };
   gardening.special = (e, ahead, dt) => {
@@ -120,20 +116,20 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     /** How far the crosshair passes from a point. */
     const off = (p: Vector3) => { from.copy(p).sub(e); const along = from.dot(ahead); return along < 0 ? Infinity : from.addScaledVector(ahead, -along).length(); };
     const s = garden.stand, b = off(boxAt);
-    if (b < 0.32) return s.box ? { hint: `Click to take $${s.box}`, ok: true, act: () => { collect(s); sounds.play('pick', 0.8, 1.5); gardening.changed(); } } : { hint: 'The cash box is empty', ok: false };
+    if (b < 0.32) return s.box ? { hint: `Click to take $${s.box}`, ok: true, act: () => { collect(s); gardening.changed(); } } : { hint: 'The cash box is empty', ok: false };
     if (e.x > KITCHEN.x - 2.4) { const c = cooking(off); if (c) return servedFor > 0 && off(servedAt) < 0.42 ? { ...c, hint: served } : c; }
     const spot = { x: e.x - STAND.x, y: e.y - floor, z: e.z - STAND.z }, spoken: Special | null = wordsFor > 0 ? { hint: words, ok: false, speech: true } : null;
     if (garden.clerk.works && lookingAtClerk(spot, ahead)) {
       const goods = carrying(garden), pay = s.box ? `take $${s.box.toLocaleString('en-US')}` : '', give = goods ? `hand ${CLERK_NAME} what you are carrying` : '';
       return { hint: spoken?.hint ?? `Click to ${[give, pay].filter(Boolean).join(' and ') || `talk to ${CLERK_NAME}`}`, ok: true, speech: spoken !== null, act: () => {
         const got = handOver(garden);
-        if (got.goods || got.cash) { say(thanks(got)); sounds.play('pick', 0.8, got.cash ? 1.5 : 1.2); gardening.changed(); } else say(hello(garden, clock(), chat++));
+        if (got.goods || got.cash) { say(thanks(got)); gardening.changed(); } else say(hello(garden, clock(), chat++));
       } };
     }
     const section = sectionAt(spot, ahead);
     if (!section) return spoken;
     const mine = section.products.reduce((n, p) => n + onYou(garden, p), 0), what = section.id === 'smoked' ? 'smoked meat and fish' : section.name.toLowerCase();
-    return { hint: `Click for ${what}${mine ? `. You have ${mine} to put out` : ''}`, ok: true, act: () => { sounds.play('pick', 0.5, 0.8); shop.show(section); } };
+    return { hint: `Click for ${what}${mine ? `. You have ${mine} to put out` : ''}`, ok: true, act: () => shop.show(section) };
   };
 
   // ---------- the phone ----------

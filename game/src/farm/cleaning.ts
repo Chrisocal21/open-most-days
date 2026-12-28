@@ -13,25 +13,25 @@ import { boxAhead } from './reach';
 const REACH = 3.4, some = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`, fish = (n: number) => some(n, 'fish', 'fish'), full = (n: number) => some(n, 'tray', 'trays');
 export type Cleaning = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
 
-export function createCleaning({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, heightAt: (x: number, z: number) => number, food: Foods3D, meats: Meats): Cleaning {
+export function createCleaning({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, heightAt: (x: number, z: number) => number, food: Foods3D, meats: Meats): Cleaning {
   const view = createFishShedView(heightAt, food, meats), s = garden.fishShed, up = new Vector3(0, 1, 0), local = new Vector3(), look = new Vector3(), floor = heightAt(FISH_SHED.x, FISH_SHED.z) + FISH_SHED.floor;
   let knock = 0;
-  const does = (act: () => number, pitch: number) => () => { if (act()) { sounds.play('pick', 0.9, pitch); changed(); } };
+  const does = (act: () => number) => () => { if (act()) changed(); };
 
   const table = (dt: number): Special => {
     const f = nextFish(garden);
     if (!f) return { hint: carriedFish(garden.kitchen) ? 'The ice chest is full. Take some trays to the market first' : 'Nothing to clean. Catch some fish, then clean them here', ok: false };
     return { hint: s.on ? `Cleaning a ${FOOD[f].name[0]}, ${Math.round(s.part * 100)}%` : `Hold to clean a ${FOOD[f].name[0]}. Its fillets sell for $${FOOD[FILLETS[f]].price}, whole it is $${FOOD[f].price}`, ok: true, hold: true, act: () => {
-      if ((knock -= dt) <= 0) { knock = 0.32; view.chop(); sounds.play('hoe', 0.7, 2.2); }
-      if (clean(garden, dt * pace(garden, 'knife'))) { sounds.play('plant', 0.8, 1.4); changed(); }
+      if ((knock -= dt) <= 0) { knock = 0.32; view.chop(); }
+      if (clean(garden, dt * pace(garden, 'knife'))) changed();
     } };
   };
   const chest = (): Special => {
     const mine = carriedFish(garden.kitchen), ready = trays(s), room = TRAYS - bagged(s), whole = onIce(s), inside = `${onIce(s) + trays(s)} of ${ICE_HOLDS}`;
-    if (mine && roomOnIce(s)) return { hint: `Click to put ${fish(Math.min(mine, roomOnIce(s)))} on ice. It holds ${inside}`, ok: true, act: does(() => layOnIce(garden), 0.8) };
-    if (ready && room > 0) return { hint: `Click to take ${full(Math.min(ready, room))} of fillets. Sell them at the market`, ok: true, act: does(() => takeTrays(s), 1) };
+    if (mine && roomOnIce(s)) return { hint: `Click to put ${fish(Math.min(mine, roomOnIce(s)))} on ice. It holds ${inside}`, ok: true, act: does(() => layOnIce(garden)) };
+    if (ready && room > 0) return { hint: `Click to take ${full(Math.min(ready, room))} of fillets. Sell them at the market`, ok: true, act: does(() => takeTrays(s)) };
     if (ready) return { hint: `${full(TRAYS)} is all you can carry. Take them to the market`, ok: false };
-    if (whole && mine < STRINGER) return { hint: `${fish(whole)} on ice. Clean them at the table, or click to take ${fish(Math.min(whole, STRINGER - mine))}`, ok: true, act: does(() => takeFish(garden), 1.1) };
+    if (whole && mine < STRINGER) return { hint: `${fish(whole)} on ice. Clean them at the table, or click to take ${fish(Math.min(whole, STRINGER - mine))}`, ok: true, act: does(() => takeFish(garden)) };
     return { hint: whole ? `The ice chest is full: ${inside}` : `The ice chest is empty. It keeps ${ICE_HOLDS} fish as long as you like`, ok: false };
   };
 

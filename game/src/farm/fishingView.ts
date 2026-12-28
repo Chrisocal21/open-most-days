@@ -14,7 +14,7 @@ type Water = { levelAt(x: number, z: number): number; depthAt(x: number, z: numb
 export type FishingView = { object: Group; rules: Fishing; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
 
 export async function createFishing(gardening: Gardening, water: Water): Promise<FishingView> {
-  const { garden, held, sounds } = gardening, rules = new Fishing(), object = new Group(), fish = await loadFish(), before = gardening.special, bar = document.getElementById('tension')!, fill = bar.querySelector('i')!;
+  const { garden, held } = gardening, rules = new Fishing(), object = new Group(), fish = await loadFish(), before = gardening.special, bar = document.getElementById('tension')!, fill = bar.querySelector('i')!;
   const bobber = new Group(), paint = (c: number) => new MeshStandardNodeMaterial({ color: c, roughness: 0.5 }), red = paint(0xc23a2c), white = paint(0xefece4);
   bobber.add(new Mesh(new SphereGeometry(0.095, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), red), new Mesh(new SphereGeometry(0.095, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), white), new Mesh(new CylinderGeometry(0.013, 0.013, 0.13, 6).translate(0, 0.14, 0), red));
   const ringSkin = new MeshBasicNodeMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), ring = new Mesh(new RingGeometry(0.88, 1, 36).rotateX(-Math.PI / 2), ringSkin);
@@ -65,20 +65,20 @@ export async function createFishing(gardening: Gardening, water: Water): Promise
       if (wantCast !== null && rules.cast(wantCast)) {
         foot.copy(camera.position); from.copy(foot); camera.getWorldDirection(way).setY(0).normalize();
         level = water.levelAt(from.x + way.x * wantCast, from.z + way.z * wantCast);
-        held.rod.swing = 0; sounds.play('hoe', 0.5, 2.4);
+        held.rod.swing = 0;
       }
-      if (strike) { const s = rules.strike(); if (s === 'early') tell('Too soon. Wait for it to go under'); if (s === 'hooked') sounds.play('plant', 1.2, 1.3); }
+      if (strike) { if (rules.strike() === 'early') tell('Too soon. Wait for it to go under'); }
       const heard = rules.step(dt, reeling && rules.phase === 'fight'), { phase } = rules;
       wantCast = null; strike = false;
       const weave = phase === 'fight' ? Math.sin(rules.t * 1.7) * 0.8 * Math.min(1, rules.t) * Math.min(1, rules.dist / 6) : 0;
       end.set(from.x + way.x * rules.dist - way.z * weave, level, from.z + way.z * rules.dist + way.x * weave);
       held.tip(tip);
-      if (heard === 'splash') { splash(0.6); sounds.play('plant', 0.6, 1.7); }
-      if (heard === 'nibble') { splash(0.25); sounds.play('plant', 0.25, 2.3); }
-      if (heard === 'bite') { splash(1.1); sounds.play('plant', 1.4, 1.2); }
+      if (heard === 'splash') splash(0.6);
+      if (heard === 'nibble') splash(0.25);
+      if (heard === 'bite') splash(1.1);
       if (heard === 'away') tell('It got away');
-      if (heard === 'snapped') { tell('The line snapped. Let go when it runs'); sounds.play('pick', 1.2, 2); }
-      if (heard === 'landed') { garden.kitchen.fish[rules.fish]++; sounds.play('plant', 1.4, 1); splash(1.2); gardening.changed(); }
+      if (heard === 'snapped') tell('The line snapped. Let go when it runs');
+      if (heard === 'landed') { garden.kitchen.fish[rules.fish]++; splash(1.2); gardening.changed(); }
       if (phase === 'fight' && ripple >= 1) splash(rules.running ? 0.9 : 0.4);
 
       const out = phase === 'flying' || phase === 'waiting' || phase === 'bite' || phase === 'fight';

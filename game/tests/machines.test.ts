@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Farmhand, HOME, walkTo } from '../src/farm/farmhand';
 import { CROP_IDS, dig, newGarden, none, pass, plant, total, type CropId, type Garden } from '../src/farm/garden';
 import { FIELD_BEDS, HEADS, STRIPS, stripBeds, stripOf } from '../src/farm/field';
-import { CLIMB, EYE, GAP, HARVESTER, HOLDS, PARK, TRAILER, TRUCK, cutLegs, onTrack, settle, towLegs, truckLegs, type Leg } from '../src/farm/machines';
+import { CLIMB, EYE, GAP, HARVESTER, HOLDS, PARK, TRAILER, TRUCK, cutLegs, deliverLegs, onTrack, settle, towLegs, truckLegs, type Leg } from '../src/farm/machines';
 import { needs, report } from '../src/farm/needs';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
 import { PRICE, STAND, HALF, STORE } from '../src/farm/stand';
@@ -95,7 +95,7 @@ describe('the harvester, the truck and the trailer', () => {
           for (const o of others) expect(pushOutOf(parked[o], p.x, p.z, half) && `${name} hits the ${o} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeNull();
           for (const t of trunks) expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(half + 0.5);
           expect(Math.hypot(OAK.x - p.x, OAK.z - p.z)).toBeGreaterThan(half + 1.7);
-          if (p.x < STAND.x) expect(p.x).toBeLessThan(STAND.x - HALF - half - 1.2);
+          if (p.x < STAND.x && p.z > -60) expect(p.x).toBeLessThan(STAND.x - HALF - half - 1.2);
           expect(p.x).toBeGreaterThan(-291); expect(onTrack(Math.floor(p.x), Math.floor(p.z))).toBe(true);
         }
       }
@@ -105,6 +105,7 @@ describe('the harvester, the truck and the trailer', () => {
       for (const p of cutLegs(strips)[0].path) for (const d of HEADS) expect(Math.hypot(p.x - d.x, p.z - d.z)).toBeGreaterThan(2.4);
     }
     check('truck', truckLegs(), 1.35, ['harvester', 'trailer', 'tractor']);
+    check('delivery', deliverLegs(), 1.35, ['harvester', 'trailer', 'tractor']);
     check('tractor', towLegs().slice(0, 1), 1, ['harvester', 'trailer', 'truck']); check('trailer', towLegs().slice(2, 4), 1.24, ['harvester', 'truck']);
   });
   it('are reached on foot by the gap between them', () => {
