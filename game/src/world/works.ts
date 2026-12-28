@@ -21,6 +21,13 @@ const paint = (r: number, g: number, b: number, rough = 0.85): Look => ({ layer:
 const steel = paint(0.42, 0.43, 0.43, 0.6), rust = paint(0.2, 0.1, 0.06, 0.9), black = paint(0.025, 0.025, 0.028, 0.85), concrete: Look = { layer: 'concrete' }, tin: Look = { layer: 'tin' }, stone: Look = { layer: 'stone' };
 const CELL = 200;
 
+/** A striped barricade `w` metres wide, across the frame the kit is in. */
+export function barricade(k: Kit, w: number): void {
+  const n = Math.round(w / 0.55);
+  for (const s of [-w / 2 + 0.15, w / 2 - 0.15]) k.post(s, -0.2, 0, 0.12, 1.65, gray).beam([s, 0.08, -0.6], [s, 0.08, 0.6], 0.12, 0.12, gray);
+  for (const h of [0.5, 0.95, 1.38]) for (let i = 0; i < n; i++) k.beam([-w / 2 + (i * w) / n, h, 0.08], [-w / 2 + ((i + 1) * w) / n, h, 0.08], 0.04, 0.24, i % 2 ? paint(0.68, 0.67, 0.64) : paint(0.62, 0.17, 0.02));
+}
+
 export function createWorks(valley: Valley): Works {
   const kits = new Map<string, Kit>(), solids: Solid[] = [], decks: Deck[] = [], signs: Sign[] = [];
   const ground = (x: number, z: number) => valley.heightAt(x, z), wet = (x: number, z: number) => valley.isWater(x, z);
@@ -133,10 +140,8 @@ export function createWorks(valley: Valley): Works {
     }
   }
 
-  const barricade = (x: number, z: number, yaw: number, w: number, text: string) => {
-    const k = at(x, z, yaw), n = Math.round(w / 0.55);
-    for (const s of [-w / 2 + 0.15, w / 2 - 0.15]) k.post(s, -0.2, 0, 0.12, 1.65, gray).beam([s, 0.08, -0.6], [s, 0.08, 0.6], 0.12, 0.12, gray);
-    for (const h of [0.5, 0.95, 1.38]) for (let i = 0; i < n; i++) k.beam([-w / 2 + (i * w) / n, h, 0.08], [-w / 2 + ((i + 1) * w) / n, h, 0.08], 0.04, 0.24, i % 2 ? paint(0.68, 0.67, 0.64) : paint(0.62, 0.17, 0.02));
+  const block = (x: number, z: number, yaw: number, w: number, text: string) => {
+    barricade(at(x, z, yaw), w);
     wall(x, z, yaw, w, 0.3);
     sign(text, x + Math.sin(yaw) * 0.14, ground(x, z) + 1.75, z + Math.cos(yaw) * 0.14, yaw, 2, 0.6, 'warn');
   };
@@ -148,7 +153,7 @@ export function createWorks(valley: Valley): Works {
     for (const s of [-4.75, 4.75]) { k.box(0, -0.7, s, L, 1.55, 0.36, concrete); wall(mx, HIGHWAY_Z, 0, L, 0.4, 0, s); }
     for (const s of [-L / 2 + 6.5, 0, L / 2 - 6.5]) k.box(s, -6.5, 0, 1.1, 5.9, 8.6, concrete);
     decks.push({ x: mx, z: HIGHWAY_Z, yaw: 0, half: [L / 2, 4.6], y });
-    barricade(x1 + 1, HIGHWAY_Z, Math.PI / 2, 9.4, 'BRIDGE CLOSED'); barricade(x0 - 1, HIGHWAY_Z, -Math.PI / 2, 9.4, 'BRIDGE CLOSED');
+    block(x1 + 1, HIGHWAY_Z, Math.PI / 2, 9.4, 'BRIDGE CLOSED'); block(x0 - 1, HIGHWAY_Z, -Math.PI / 2, 9.4, 'BRIDGE CLOSED');
     for (let i = 0; i < 7; i++) { const cx = x1 + 5 + i * 3.2, cz = HIGHWAY_Z + 3.2 - i * 1.05; at(cx, cz).drum([0, 0, 0], [0, 0.72, 0], 0.17, 9, paint(0.68, 0.16, 0.02), 0.03).box(0, 0, 0, 0.42, 0.04, 0.42, black); }
     { const x = x1 + 60, z = HIGHWAY_Z - 6.2; at(x, z, Math.PI / 2).post(-0.7, 0, 0, 0.09, 2.2, gray).post(0.7, 0, 0, 0.09, 2.2, gray); sign('BRIDGE CLOSED AHEAD', x + 0.1, ground(x, z) + 1.75, z, Math.PI / 2, 2, 0.85, 'warn'); }
   }
@@ -171,14 +176,7 @@ export function createWorks(valley: Valley): Works {
     for (const s of [-L / 2 + 3.4, L / 2 - 3.4]) k.box(s, -6, 0, 1.4, 5.5, W + 0.6, stone);
     const west = (-5.4 + L / 2) / 2, east = (L / 2 - 1.4) / 2;
     decks.push({ x: x0 + west, z, yaw: 0, half: [west, W / 2], y }, { x: x1 - east, z, yaw: 0, half: [east, W / 2], y });
-    barricade(x1 + 1.2, z, Math.PI / 2, 5.4, 'BRIDGE OUT'); barricade(x0 - 1.2, z, -Math.PI / 2, 5.4, 'BRIDGE OUT');
-  }
-
-  // ---------- where North Road's bridge washed away ----------
-  for (const [z, yaw, d] of [[-391, 0, -1], [-437, Math.PI, 1]] as const) {
-    barricade(15, z, yaw, 6, 'BRIDGE OUT');
-    const edge = shore(15, z, 0, d);
-    if (edge) for (let i = 0; i < 3; i++) for (const s of [-1.9, 1.9]) at(15 + s, edge.z + d * i * 1.7, 0, valley.waterLevelAt(edge.x, edge.z)).beam([0, -1.6, 0], [s * 0.05 * i, 0.9 - i * 0.35, d * 0.12 * i], 0.24, 0.24, dark);
+    block(x1 + 1.2, z, Math.PI / 2, 5.4, 'BRIDGE OUT'); block(x0 - 1.2, z, -Math.PI / 2, 5.4, 'BRIDGE OUT');
   }
 
   // ---------- docks ----------

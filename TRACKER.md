@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 73 | 39% |
-| Still to do | 115 | 61% |
+| Built or partly built, waiting for you to look | 75 | 40% |
+| Still to do | 113 | 60% |
 | **All** | **189** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
@@ -120,7 +120,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 11 | 9 | 55% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒▒░░` | 0 | 10 | 3 | 77% |
-| Now | 18. The home base | `▒▒▒▒▒▒░░░░` | 0 | 12 | 8 | 60% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒░░░` | 0 | 13 | 7 | 65% |
 | Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 12 | 7 | 63% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
@@ -130,7 +130,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 4 | 8 | 33% |
-| On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
+| On hold | 2. The first square mile | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |
 | On hold | 14. Animals | `▒▒░░░░░░░░` | 0 | 1 | 5 | 17% |

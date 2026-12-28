@@ -77,7 +77,7 @@ Exact spots get checked against the roads, the workers' paths and the machines' 
 | Lake Cabin | The cabin by the boat ramp, x -392, z -470. Becomes the fishing house | $6,000 |
 | Hunting Camp | The cabin at the end of Lake Road, x 334, z -492, with deer, rabbits and boar close by | $8,000 |
 
-You can still fish and hunt everywhere without buying anything. Lake Cabin and Hunting Camp are north of the creek, and the old bridge on County Road is gone, so today you only get there with "Go there" on the map. You cannot drive or walk.
+You can still fish and hunt everywhere without buying anything. Lake Cabin and Hunting Camp are north of the creek. The bridge on North Road is out until you mend it: hold the mouse on the barricade and pay $1,200 once. It builds itself in 8 game hours, and then you can walk and drive to both.
 
 **A base of operations on land you buy (18.20).** Asked for by Chris, Dec 28: "a full blown base of operations", where you hire fishermen or hunters who take trips to it and live there. Suggested, not built:
 
@@ -91,7 +91,7 @@ You can still fish and hunt everywhere without buying anything. Lake Cabin and H
 
 How a trip goes: you pick who goes and to which place. They drive there, live there, and work from there. When the ice house is full, one of them drives a full load home or to market. Nothing is lost if you forget about them.
 
-The order: (1) mend the bridge, so people and trucks can get there; (2) the living quarters, with doors that open; (3) sending a crew, first Earl to the water; (4) hunters to the camp; (5) the other buildings, each placed from a blueprint like the fishing shed.
+The order: (1) mend the bridge, so people and trucks can get there: built, Dec 28; (2) the living quarters, with doors that open; (3) sending a crew, first Earl to the water; (4) hunters to the camp; (5) the other buildings, each placed from a blueprint like the fishing shed.
 
 **Doors on the bunkhouse (18.19).** They do not open today: it is one solid block with doors drawn on it. Making them open means rooms behind them: eight small rooms with a bed, a light and the person's own things. The same doors and rooms are used for the cabins, so this is done once.
 

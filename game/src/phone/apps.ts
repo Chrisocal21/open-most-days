@@ -2,6 +2,7 @@
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has, raise, type BuildId } from '../farm/base';
 import { PLOTS, PLOT_IDS, owns } from '../farm/property';
+import { BRIDGE, begun, bridgeHours, mended } from '../farm/bridge';
 import { hoursLeft, placeable, started, upTo } from '../farm/blueprint';
 import type { Fisher } from '../farm/fisher';
 import { FISHES_WELL, FISH_JOBS, caught, stacked, type FishJob, type FisherId } from '../farm/fishers';
@@ -185,6 +186,7 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
       const mine = (make('h3', list, '', 'For sale'), make('div', list)), owned = make('h3', list, '', 'Yours'), theirs = make('div', list);
       make('h3', list, '', 'Land'); make('p', list, 'small', 'Walk up to the sign by the road to buy it. Paid once, and yours for good. You can fish and hunt anywhere, also on land that is not yours.');
       for (const l of lots) { const row = make('div', list, 'line'), words = make('span', row); make('b', words, '', PLOTS[l.id].name); l.need = make('small', words); l.cost = make('span', row, 'state'); }
+      const span = make('div', list, 'line'), told = make('span', span); make('b', told, '', 'Creek Bridge'); const spanNeed = make('small', told), spanCost = make('span', span, 'state');
       button(make('div', list, 'row'), '', 'See it on the map', () => go('map'));
       const rows = BUILD_IDS.map((id) => { const row = button(mine, 'line person', '', () => { open = id; turned(); }), words = make('span', row); make('b', words, '', BUILDS[id].name); return { id, row, need: make('small', words), cost: make('span', row, 'state') }; });
       const corn = make('div', into); make('h3', corn, '', 'The grain silos');
@@ -261,6 +263,7 @@ export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, fish
           set(need, up ? `${b.about.split(/[.,:] /)[0]}` : short > 0 ? `${dollars(short)} to go` : 'You can afford it'); set(cost, up ? 'Yours' : dollars(b.price)); row.classList.toggle('now', !up && short <= 0);
         }
         for (const { id, need, cost } of lots) { const p = PLOTS[id], up = owns(garden, id); set(need, `${p.about}. ${up ? p.later : p.where}.`); set(cost, up ? 'Yours' : dollars(p.price)); }
+        set(spanNeed, mended(garden) ? 'Open. North Road runs on to the lake and the hunting camp.' : begun(garden) ? `Going up, about ${Math.max(1, Math.round(bridgeHours(garden)))} game hours to go.` : 'Washed out. Mend it to walk or drive to Lake Cabin and Hunting Camp. Pay at the barricade, up North Road.'); set(spanCost, mended(garden) ? 'Open' : begun(garden) ? `${Math.floor(garden.bridge! * 100)}%` : dollars(BRIDGE.price));
         owned.hidden = !theirs.children.length; if (mine.previousElementSibling) (mine.previousElementSibling as HTMLElement).hidden = !mine.children.length;
       }
       return { fill, inside: () => (open ? BUILDS[open].name : null), out() { open = null; } };

@@ -8,6 +8,8 @@ import { apron, blocked, lineUp, roomAt } from './placing';
 import { createRaisingView } from './raisingView';
 import { PLOTS, PLOT_IDS, buyLand, owns } from './property';
 import { createPropertyView } from './propertyView';
+import { BARS, BAR_WIDE, BRIDGE, begun, bridgeHours, bridgePush, mendBridge, mended } from './bridge';
+import { createBridgeView } from './bridgeView';
 import type { Bare } from '../land';
 import type { Pose } from './car';
 import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
@@ -27,18 +29,20 @@ const REACH = 4;
 const PACKING = 1.4;
 /** And to do one job at the workbench. */
 const TUNING = 3;
-/** And to buy a piece of land, so that no slip of the hand does it. */
+/** And to buy a piece of land or pay for the bridge, so that no slip of the hand does it. */
 const SIGNING = 1.5;
+
+const dollars = (n: number) => `$${n.toLocaleString('en-US')}`, toGo = (h: number) => (h < 1 ? 'Less than an hour' : h < 1.5 ? 'About an hour' : `About ${Math.round(h)} hours`);
 
 export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'>, produce: Produce, wear: (place: Bare, on: boolean) => void): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
-  let packed = 0, worked = 0, signed = 0;
+  let packed = 0, worked = 0, signed = 0, crossed = mended(garden);
   view.update(garden);
 
   // ---------- the blueprint in your hands ----------
   const raising = createRaisingView(farm.mesh, valley.heightAt), ground = { ...valley, wallPush: farm.wallPush };
-  const property = createPropertyView(farm.mesh, valley);
-  view.object.add(raising.object, property.object);
+  const property = createPropertyView(farm.mesh, valley), bridge = createBridgeView(farm.mesh, valley);
+  view.object.add(raising.object, property.object, bridge.object);
   let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
   /** How far off you can put it, and how near (m). */
   const FAR = 24, CLOSE = 7;
@@ -76,7 +80,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     if (!s || has(garden, 'fishing')) return null;
     const dx = s.x - eye.x, dz = s.z - eye.z, away = Math.hypot(dx, dz), h = hoursLeft(garden, 'fishing');
     if (away > 11 || (away > 4 && (ahead.x * dx + ahead.z * dz) / away < 0.8 * Math.hypot(ahead.x, ahead.z))) return null;
-    return { hint: `The fishing shed is going up, ${Math.floor(s.up * 100)}% done. ${h < 1 ? 'Less than an hour' : h < 1.5 ? 'About an hour' : `About ${Math.round(h)} hours`} to go`, ok: false };
+    return { hint: `The fishing shed is going up, ${Math.floor(s.up * 100)}% done. ${toGo(h)} to go`, ok: false };
   };
   /** The hatch at the foot of the silos' lift. */
   const atHatch = (eye: Vector3, ahead: Vector3): Special | null => {
@@ -128,6 +132,8 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     worked = 0;
     return null;
   };
+  /** The road up to each end of the bridge, driven bare again once you can cross. */
+  const APPROACH: Bare[] = [[BRIDGE.south, -392], [-436, BRIDGE.north]].map(([z0, z1]) => ({ x0: BRIDGE.x - 2.4, x1: BRIDGE.x + 2.4, z0, z1 })); let paved = false;
   /** At the sign by the road of a piece of land. */
   const atLand = (eye: Vector3, ahead: Vector3, dt: number): Special | null => {
     for (const id of PLOT_IDS) {
@@ -142,6 +148,22 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
         if ((signed += dt / SIGNING) < 1) return;
         signed = 0;
         if (buyLand(garden, id)) changed();
+      } };
+    }
+    return atBridge(eye, ahead, dt);
+  };
+  /** At either barricade of the bridge that is out. */
+  const atBridge = (eye: Vector3, ahead: Vector3, dt: number): Special | null => {
+    if (!mended(garden)) for (const b of BARS) {
+      if (Math.abs(eye.x - b.x) > BAR_WIDE / 2 + 2 || Math.abs(eye.z - b.z) > REACH + 2) continue;
+      if (boxAhead(local.set(eye.x - b.x, eye.y - valley.heightAt(b.x, b.z), eye.z - b.z), ahead, REACH + 1, 0, 1, 0, BAR_WIDE, 2.2, 0.5) === null) break;
+      const cost = dollars(BRIDGE.price), { cash } = garden.stand;
+      if (begun(garden)) return { hint: `The bridge is going up, ${Math.floor(garden.bridge! * 100)}% done. ${toGo(bridgeHours(garden))} to go`, ok: false };
+      if (cash < BRIDGE.price) return { hint: `The bridge is out. Mending it costs ${cost}. You have ${dollars(cash)} on you`, ok: false };
+      return { hint: signed > 0 ? `Ordering the timber, ${Math.min(100, Math.round(signed * 100))}%` : `Hold to mend the bridge for ${cost}. It builds itself, and opens the road to the lake and the Big Woods`, ok: true, hold: true, act: () => {
+        if ((signed += dt / SIGNING) < 1) return;
+        signed = 0;
+        if (mendBridge(garden)) changed();
       } };
     }
     signed = 0;
@@ -163,6 +185,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       return null;
     },
     push(x, z, r) {
+      const out = bridgePush(garden, x, z, r); if (out) return out;
       for (const id of PLOT_IDS) { const s = PLOTS[id].sign; if (Math.abs(s.x - x) < 4 && Math.abs(s.z - z) < 4) { const p = pushOutOf({ ...s, solid: { box: [-1.15, -0.12, 1.15, 0.06] } }, x, z, r); if (p) return p; } }
       for (const id of BUILD_IDS) {
         const { sign: s, posts, thick, yaw, round = [], walls = [] } = standing(garden, id), up = has(garden, id) || (!!placeable(id) && upTo(garden, id) >= WALLED), t = up ? thick / 2 : 0;
@@ -175,13 +198,15 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       return null;
     },
     update() {
-      view.update(garden); property.update(garden); tread();
+      view.update(garden); property.update(garden); bridge.update(garden); tread();
+      if (mended(garden) !== crossed) { crossed = mended(garden); changed(); }
+      if (crossed && !paved) { paved = true; for (const p of APPROACH) wear(p, true); }
       raising.build(started(garden, 'fishing') ? poseOf(garden, 'fishing') : null, upTo(garden, 'fishing'));
       if (has(garden, 'fishing') !== done) { done = has(garden, 'fishing'); changed(); } // finished: save it
       if (!seen) raising.ghost(null, true); // your hands are busy with something else
       seen = false;
     },
-    ready(on) { view.ready(on); raising.ready(on); property.ready(on); if (!on) { view.update(garden); property.update(garden); } },
+    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
     place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
     turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
     cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },

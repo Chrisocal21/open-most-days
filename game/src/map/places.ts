@@ -3,6 +3,7 @@ import type { Viewpoint } from '../land';
 import { MARKETS, atMarket } from '../farm/cast';
 import { SHOP, SMOKE, STAND } from '../farm/stand';
 import type { Garden } from '../farm/garden';
+import { BARS, BRIDGE, begun, mended } from '../farm/bridge';
 import { HOME_LINE, NEIGHBORS, PLOTS, PLOT_IDS, owns } from '../farm/property';
 import type { Pt } from '../land/valley/types';
 import { SQUARE_0_0 } from '../world/square_0_0';
@@ -39,9 +40,14 @@ export const landPins = (g: Garden): Place[] => PLOT_IDS.map((id) => {
   return { name, x: mid('x'), z: mid('z'), get about() { return owns(g, id) ? `${about}. ${later}.` : `${about}. For sale: hold the mouse on the sign to buy it.`; }, get yours() { return owns(g, id); }, get sale() { return owns(g, id) ? null : price; },
     view: { name, pos: { x: s.x + Math.sin(s.yaw) * out, z: s.z + Math.cos(s.yaw) * out, h: 1.7 }, look: { x: s.x, z: s.z, h: 1.4 } } };
 });
+/** And one for the bridge over the creek. You are put down on the Home side of it. */
+export const bridgePin = (g: Garden): Place => ({ name: 'Creek Bridge', x: BRIDGE.x, z: (BRIDGE.south + BRIDGE.north) / 2, get sale() { return begun(g) ? null : BRIDGE.price; }, get yours() { return mended(g); },
+  get about() { return mended(g) ? 'Mended. North Road runs on to the lake, Lake Cabin and Hunting Camp.' : begun(g) ? `Going up, ${Math.floor(g.bridge! * 100)}% done.` : 'Washed out. Hold the mouse on the barricade to mend it, and the road to the lake opens.'; },
+  view: { name: 'Creek Bridge', pos: { x: BRIDGE.x, z: BARS[0].z + 3.8, h: 1.7 }, look: { x: BRIDGE.x, z: BARS[0].z, h: 1.3 } } });
 /** The property lines, as the map draws them now. */
 export const landLines = (g: Garden): { line: Pt[]; color: string }[] => [
   ...NEIGHBORS.map((line) => ({ line, color: '#e9e2d0' })), ...PLOT_IDS.filter((id) => !owns(g, id)).map((id) => ({ line: PLOTS[id].line, color: '#ff8a1f' })),
+  ...(mended(g) ? [{ line: [-1, 1].flatMap((e) => [e, -e].map((k) => ({ x: BRIDGE.x + k * BRIDGE.half, z: e < 0 ? BRIDGE.south : BRIDGE.north }))), color: '#c9b48e' }] : []),
   { line: HOME_LINE, color: '#4fe07a' }, ...PLOT_IDS.filter((id) => owns(g, id)).map((id) => ({ line: PLOTS[id].line, color: '#4fe07a' })),
 ];
 

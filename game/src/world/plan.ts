@@ -20,7 +20,7 @@ export const ROADS: Road[] = [
   road('Main Street', 'paved', 3.2, [-180, 72], [-180, 300]),
   road('Second Street', 'paved', 3.2, [COUNTY_X, 200], [-335, 200]),
   road('Elm Street', 'paved', 3.2, [-335, 72], [-335, 200]),
-  // the gravel grid north of the highway. County Road's old bridge over the creek is gone, so the lake side is cut off.
+  // the gravel grid north of the highway. The old bridge over the creek between its two halves is gone until you mend it (farm/bridge.ts), so the lake side is cut off.
   road('North Road', 'gravel', 2.6, [COUNTY_X, HIGHWAY_Z], [COUNTY_X, -394]),
   road('North Road, far side', 'gravel', 2.6, [COUNTY_X, -434], [COUNTY_X, -456]),
   road('Creek Road', 'gravel', 2.6, [COUNTY_X, -374], [384, -374], [830, -374]),

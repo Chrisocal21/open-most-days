@@ -60,10 +60,18 @@ How each piece of the code works, for the next tool that touches it. Part of the
 
 - `farm/property.ts` has the lines, prices and `buyLand` (pays once). `garden.land` is what you bought, in save version 31. Home is always yours and is not in the list.
 - `farm/propertyView.ts` draws the posts and signs. `building.ts` does the hold on the sign and the walls.
-- `placing.ts` lets a building stand on a bought plot with `build: true`, whole inside the line. Only River Landing has it, because Earl cannot reach the others: the creek is too deep to cross and the bridge is gone.
+- `placing.ts` lets a building stand on a bought plot with `build: true`, whole inside the line. Only River Landing has it. The others are over the creek: you can get there once the bridge is mended, but Earl's map of where he can walk does not reach that far yet.
 - `fisher.ts`: `RANGE` reaches up to River Landing, and with the shed there he uses the `LANDING` banks.
 - `map/places.ts` makes the pins and lines, and `map/model.ts` draws the lines again each time the map opens.
 - Lines never overlap and corners are dry: `tests/property.test.ts`.
+
+## The bridge over the creek (18.20 step 1, Dec 28) [claude]
+
+- `farm/bridge.ts`: the rules, its floor and its walls. `g.bridge` is null before you pay, then 0 to 1. Save version 32.
+- `farm/bridgeView.ts`: the barricades, the stumps of the old one, the pieces going up (`createAssembly` in `raisingView.ts`, shared with the fishing shed) and the finished bridge, which is one draw.
+- `main.ts` has one `deckAt` for every floor: the fixed ones in `world/works.ts` and this one. Use it, not `farm.deckAt`, for anything that walks or drives.
+- The barricades and rails are in `bridgePush`, through the home base's `push`. The worn road up to it is asked for again on each visit, like the shed's.
+- `tests/bridge.test.ts` drives the car from Home's side to Lake Cabin and Hunting Camp.
 
 ## Buildings you place yourself (18.12, Dec 28) [claude]
 

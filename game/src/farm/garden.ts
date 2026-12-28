@@ -7,6 +7,7 @@ import { newCar, type Pose } from './car';
 import type { Cargo } from './cargo';
 import type { BuildId } from './base';
 import { passSites, type Sites } from './blueprint';
+import { passBridge } from './bridge';
 import type { PlotId } from './property';
 import { newShed, passShed, shedBusy, type HuntShed } from './huntShed';
 import { newFishers, type FishWork, type FisherId } from './fishers';
@@ -82,9 +83,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** Where the ones you place yourself stand, and how much of each is up. */ sites: Sites; /** The land you have bought, besides Home. */ land: PlotId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; /** Where your El Cajon stands. */ car: Pose; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; /** The farmhands you can hire. */ mates: Record<MateId, Mate>; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** Those who fish for you. */ fishers: Record<FisherId, FishWork>; /** The hydroponic house. */ hydro: Hydro; /** The hens. */ coop: Coop; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** What stands in the beds of your car and the two pickups. */ cargo: Cargo; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** Where the ones you place yourself stand, and how much of each is up. */ sites: Sites; /** The land you have bought, besides Home. */ land: PlotId[]; /** How much of the bridge over the creek is mended: null before you pay for it, 1 when you can cross. */ bridge: number | null; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; /** Where your El Cajon stands. */ car: Pose; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; /** The farmhands you can hire. */ mates: Record<MateId, Mate>; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** Those who fish for you. */ fishers: Record<FisherId, FishWork>; /** The hydroponic house. */ hydro: Hydro; /** The hens. */ coop: Coop; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** What stands in the beds of your car and the two pickups. */ cargo: Cargo; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, car: newCar(), beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), mates: newMates(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), fishers: newFishers(), hydro: newHydro(), coop: newCoop(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), cargo: { car: [], pickup: [], hunters: [] }, sprinklers: [], built: [], sites: {}, land: [], tuned: [] });
+export const newGarden = (): Garden => ({ hours: 0, car: newCar(), beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), mates: newMates(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), fishers: newFishers(), hydro: newHydro(), coop: newCoop(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), cargo: { car: [], pickup: [], hunters: [] }, sprinklers: [], built: [], sites: {}, land: [], bridge: null, tuned: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -142,7 +143,7 @@ export function pass(g: Garden, hours: number, growing = hours): void {
   passStorage(g, hours);
   passHydro(g, hours, growing);
   passCoop(g, hours);
-  passSites(g, hours);
+  passSites(g, hours); passBridge(g, hours);
   cook(g, hours);
   sprinkle(g);
   const hooked = hookups(g), on = g.sprinklers.some(Boolean);

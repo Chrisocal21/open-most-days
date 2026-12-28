@@ -155,7 +155,7 @@ Every task in every phase. For what is next and how far along we are, see [TRACK
 - [~] 2.3 The railroad beside it, with one freight train rolling through. Run F9 while it passes. [claude] The track and its bridge are in, the train is not.
 - [ ] 2.4 Split the land into 16 forties, each with an owner
 - [~] 2.5 The Crossroads: diner, seed store, lumber yard, a few houses. [claude] Built, waiting for his look.
-- [ ] 2.6 Bridge 1, the footbridge you build
+- [~] 2.6 Bridge 1, the one you build. [claude] Built with 18.20: a timber bridge on North Road, wide enough for a car
 - [ ] 2.7 Bridges 2 and 3, closed until you repair them
 - [~] 2.8 The map: M opens a 3D model of the square mile with pins, a you-are-here arrow and Go there. [claude] Built, waiting for his look. The phone around it comes later.
 - [ ] 2.9 "Road Closed" signs where the roads leave
@@ -366,7 +366,7 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [~] 18.12 [claude] Step 1 of 4 built: you place the fishing shed yourself and it builds itself in 5 game hours. Lay Home out again so it reads as one planned farm: buildings in groups that make sense, vehicles parked in proper places, less empty grass, more than one field. Animals keep a place. Asked for by Chris, Dec 28. Changed by Chris, Dec 28: the player places the buildings from blueprints, and they build themselves over time. The plan is in HOME_BASE.md. Old saves must keep everything.
 - [~] 18.13 Property lines and buying land. [claude] Built: posts along the lines of Home and three pieces of land, For Sale signs, lines and prices on the M map, and a Land list on the phone. River Landing $2,500 (your fishing shed can stand there, and Earl fishes there then), Lake Cabin $6,000, Hunting Camp $8,000. The two cabins do not open yet (18.20). Asked for by Chris, Dec 28. Covers 5.1.
 - [ ] 18.19 Doors that open on the bunkhouse, with a room behind each. Asked for by Chris, Dec 28.
-- [ ] 18.20 A base of operations on land you buy: living quarters, work buildings, and crews of fishers or hunters who take trips to it. Starts with mending the old bridge over the creek. Asked for by Chris, Dec 28. Plan in HOME_BASE.md, waiting for his yes.
+- [~] 18.20 A base of operations on land you buy: living quarters, work buildings, and crews of fishers or hunters who take trips to it. Asked for by Chris, Dec 28. Plan in HOME_BASE.md. [claude] Step 1 of 5 built: the bridge over the creek. $1,200 at the barricade up North Road, and it builds itself in 8 game hours. Then you can walk and drive to Lake Cabin and Hunting Camp. Next: living quarters with doors that open (18.19).
 - [ ] 18.18 Dropped by Chris, Dec 28: a branch of the river at Home. He would rather buy land on the river (18.13).
 - [ ] 18.14 A second bunkhouse, and a rec house with a BBQ patio between the two: fridge, games, and a poker and blackjack table played for chips. Asked for by Chris, Dec 28, for later. Places are in HOME_BASE.md.
 - [ ] 18.15 An all-in-one livestock barn with paddocks for cows, horses, sheep and pigs. Asked for by Chris, Dec 28, for later.

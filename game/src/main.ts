@@ -9,6 +9,8 @@ import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
 import { CLEARED } from './farm/base';
+import { bridgeFloor } from './farm/bridge';
+import type { Garden } from './farm/garden';
 import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
 import { Pace } from './farm/time';
@@ -30,7 +32,7 @@ import { Recorder, summarize } from './report/recorder';
 import { fileName, write, type Report } from './report/report';
 import { createShow, download } from './report/show';
 import { createMap } from './map/map';
-import { landLines, landPins } from './map/places';
+import { bridgePin, landLines, landPins } from './map/places';
 import { createBuildings } from './world/buildings';
 import { SQUARE_0_0 } from './world/square_0_0';
 import './style.css';
@@ -123,10 +125,13 @@ async function main() {
   };
 
   let crew: Crew | null = null, planters: Gardening['push'] | null = null;
-  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
+  let garden: Garden | null = null;
+  /** The highest floor over the land or the water here, or -Infinity. */
+  const deckAt = (x: number, z: number) => Math.max(farm.deckAt(x, z), garden ? bridgeFloor(garden, x, z) : -Infinity);
+  const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => deckAt(x, z) > valley.heightAt(x, z);
   const ground = {
     ...valley, wallPush,
-    heightAt: (x: number, z: number) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
+    heightAt: (x: number, z: number) => Math.max(valley.heightAt(x, z), deckAt(x, z)),
     waterDepthAt: (x: number, z: number) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
   };
   let driving: Driving | null = null;
@@ -137,7 +142,7 @@ async function main() {
   doing('Fetching the hoe');
   if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
   const gardening = await createGardening(valley, land.plantLight, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
-  planters = gardening.push;
+  planters = gardening.push; garden = gardening.garden;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
   const time = new Pace((rate) => { land.clock.speed = DEFAULT_SPEED * rate; });
@@ -145,9 +150,9 @@ async function main() {
   land.scene.add(help.view.object);
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
-  const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)), // he walks on the market's floor, not under it
+  const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), deckAt(x, z)), // he walks on the market's floor, not under it
     trunksNear: valley.trunksNear, wallPush }, help.view.twin, help.view.another, help.hand.yard.road);
-  const fishery = createFishery(gardening, { ...valley, levelAt: valley.waterLevelAt, wallPush: farm.wallPush, heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)) }, help.view.another, help.goods.fish, help.goods.meats);
+  const fishery = createFishery(gardening, { ...valley, levelAt: valley.waterLevelAt, wallPush: farm.wallPush, heightAt: (x, z) => Math.max(valley.heightAt(x, z), deckAt(x, z)) }, help.view.another, help.goods.fish, help.goods.meats);
   help.fishers = fishery.all; land.scene.add(fishery.object);
   help.hunter = hunting.hunter; help.hunters = hunting.more;
   land.scene.add(hunting.object);
@@ -247,7 +252,7 @@ async function main() {
   const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap }, [{
     name: 'Your El Cajon', about: 'Where you left your car.', yours: true, get x() { return drive.car.at.x; }, get z() { return drive.car.at.z; },
     get view() { const { x, z } = drive.car.at; return { name: 'Your El Cajon', pos: { ...drive.beside(), h: 1.7 }, look: { x, z, h: 1 } }; },
-  }, ...landPins(gardening.garden)], () => landLines(gardening.garden));
+  }, ...landPins(gardening.garden), bridgePin(gardening.garden)], () => landLines(gardening.garden));
   const openMap = () => {
     const at = fly ? { x: fly.pos.x, z: fly.pos.z, yaw: fly.yaw } : { x: player.x, z: player.z, yaw: player.yaw };
     event('the map opened');
