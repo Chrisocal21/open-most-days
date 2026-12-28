@@ -16,6 +16,7 @@ This is the front page of the plan. **To see how far along it is and what is nex
 | File | What it holds | Used to be |
 |---|---|---|
 | [START_HERE.md](START_HERE.md) | Where the last session stopped, how to run the game, and what is next | New |
+| [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) | Latest approved vehicle scope and asset status in one place | New |
 | [docs/CHATGPT_GUIDE.md](docs/CHATGPT_GUIDE.md) | What ChatGPT makes next, with and without Meshy | New |
 | [TRACKER.md](TRACKER.md) | Percent done, now, next, later, on hold, and questions for Chris | Top of Part 2 |
 | [docs/RULES.md](docs/RULES.md) | The rules every AI tool follows | Part 1 |
@@ -40,6 +41,8 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 |---|---|
 | [vehicles/README.md](vehicles/README.md) | The placeholder vehicles, and the rules for improving them |
 | [docs/ASSET_TRACKER.md](docs/ASSET_TRACKER.md) | Every model and picture: what we have, where it came from, what is blocked. Look here before asking for anything new. |
+| [docs/PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) | Approved Stage 1 driving, exact reuse sources and modular cargo milestones |
+| [docs/PRODUCT_BLOCKERS.md](docs/PRODUCT_BLOCKERS.md) | Five major asset needs and complete known production-chain backlog |
 | [docs/NPC_ROSTER.md](docs/NPC_ROSTER.md) | The people: names, looks, personalities, sample lines, and a vehicle for each |
 | [docs/NPC_CHARACTER_PROMPTS.md](docs/NPC_CHARACTER_PROMPTS.md) | Picture prompts for ten people, for reference pictures only |
 | [docs/HUNTING_AND_CARGO.md](docs/HUNTING_AND_CARGO.md) | The hunter's truck, loading animals, and quick or full butchering |
