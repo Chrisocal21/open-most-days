@@ -6,6 +6,7 @@
 ## Rules
 
 - **Meshy only for the must-haves** on the short list in [CHATGPT_GUIDE.md](CHATGPT_GUIDE.md) (Chris, Dec 27). Notes further down that say "no Meshy" still hold for everything not on that list. Existing Meshy creations are reusable; look in Chris's existing games and local `assets-library/` first, then the approved free sources in `PARTS_LIST.md`.
+- **Approval gate (Chris, Dec 27):** approving a visual mockup means approved art only. It is not authorization to spend Meshy credits, submit a generation, rig, animate, or import a model. Chris explicitly chooses which approved assets are officially made, one at a time. All outstanding approvals remain on hold unless he later authorizes that exact asset and scope. The earlier female worker model/animation authorization is superseded by the current mockup-only direction; no work was submitted and no credits were spent.
 - One canonical record per asset or asset family. Add variations and replacement history to that record, not a duplicate entry.
 - **Mockup** is visual direction, not an implemented feature. **In repo** means a file or implementation was observed, not that Chris play-tested it. **Existing** means reusable material exists outside the current public build. **Found** means a candidate was identified but not necessarily imported. **Blocked** means provenance, license, import or review is missing.
 - Record asset filename/path, origin/author, license, status, Chris's approval, and next action. Never infer a license from a download or a paid account. Public files must meet the rules in `RULES.md`; put source and license in CREDITS and licenses when actually imported.
@@ -22,6 +23,13 @@
 | Cultivator 01 | Approx. 3 m wide, sage frame, steel tines and leveling roller | Approved original Meshy reference and completed export; see machinery below | Check existing plow attachment before adding another tool |
 | Chicken coop yard | **APPROVED by Chris.** Keep the exact in-game weathered coop; wood-post/wire fence, gate, hanging galvanized feeder, waterer, three nest boxes, five hens | Approved screenshot-based concept: **Rustic Coop with Morning Chicken Run.png**. The earlier **Rustic Midwestern Chicken Coop Yard.png** was a general reference, superseded by the screenshot-based design. The final image is in the working art library, not yet committed to this public repo. | Implement only the yard using existing/free parts; no replacement coop |
 | Bear suit | Proposed fur-clothing direction; no separate new model requested | Existing fur-clothing system and bear suit are recorded in `TASKS.md` | Keep existing; Chris reviews behavior and appearance |
+
+| Female worker 01 (Tess / Mae) | **Visual approved by Chris.** One reusable adult woman with tan canvas jacket, cream shirt, jeans, work boots, empty hands and clear A-pose | **Midwest Farm Worker Character Reference.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — no Meshy or animation authorized under current workflow.** Reference upload failed before any create; 0 credits spent. |
+| Brown trout (M2) | **Visual approved by Chris.** Whole fish, olive-gold back, dark and red spots, straight side profile | **Brown Trout Side Profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
+| Largemouth bass (M3) | **Visual approved by Chris.** Whole fish, olive-green profile, dark lateral stripe | **Largemouth Bass Side Profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
+| Channel catfish (M4) | **Visual approved by Chris.** Whole fish, gray-blue body, whiskers, forked tail | **Realistic channel catfish side profile.png**, original ChatGPT ImageGen, Dec 27; mockup only | **HOLD — awaiting explicit official model approval.** Target about 2,000 triangles, embedded texture GLB; no rig. |
+
+**Current approved mockup queue:** female worker + brown trout + largemouth bass + channel catfish. All four are **approved for appearance only, parked for Meshy**, no new GLBs, no animation requests, no license claims or imports. Chris will select what gets made and when. Images stay in Chris's art library / incoming asset workflow, not in the public repository.
 
 ## 2. Meshy assets already created and/or reused
 
@@ -148,3 +156,5 @@ For the next asset: check this registry, `PARTS_LIST.md`, credits and existing p
 **Log — Dec 27 (town expansion):** Added original documents for hunting/cargo, NPC prompts, hollow interiors/Vern's garage, and goods/distribution. Chris liked roster direction; additional features remain design handoffs pending implementation/QA. No asset downloads, Meshy calls or game-code edits.
 
 **Log, Dec 27 (tidy up, Claude Code):** Moved with the other design files into `docs/`. Bear behavior settled, fishing worker and build order matched to the plan.
+
+**Log — Dec 27 (visual approvals):** Chris approved the three fish references and instructed that approved mockups remain in the approval list without Meshy generation unless he specifically chooses them. Female worker reference is similarly parked. No generation, rigging, downloads, or game code changed; no Meshy credits used.
