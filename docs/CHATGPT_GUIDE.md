@@ -14,9 +14,13 @@ Open Most Days is a calm first-person farming game in the browser: modern-day sm
 - Do not change code, tick tasks or change the build order. Claude Code puts things in the game.
 - Chris's modular asset standard applies to every new asset: separate named movable/removable/customizable parts, usable openings and interiors, correct pivots and attachment points, independent cargo/props. Inspect the actual GLB, not just the preview, before marking it game-ready. Follow [ASSET_TRACKER.md](ASSET_TRACKER.md) and [vehicles/README.md](../vehicles/README.md). No new model or paid generation is authorized by a visual approval alone.
 
-## Meshy: the short list
+## Latest approved handoff
 
-Meshy costs credits, so it is only for things the game must have that we do not own, cannot find free, and cannot build well from simple shapes. Chris presses the button. That leaves three models, all for fishing. The hen (M1) is crossed off: Claude made the hens in code.
+Read [CURRENT_HANDOFF.md](CURRENT_HANDOFF.md) and [PRODUCT_BLOCKERS.md](PRODUCT_BLOCKERS.md) before choosing a new reference. Chris approved the pickup reuse plan, not a new paid pickup model. Tess/Mae (one shared female body) is the highest-priority complex model candidate; its visual is already approved but official generation remains on hold. Cow, wheat, processing stations and packaging are also visually approved and held. The eight-unit bunkhouse has one raw Meshy export; do not generate it again. Fish are explicitly parked. The registry controls asset status; Chris chooses each official paid job and budget. Continue mockups one at a time without duplicating approved images.
+
+## Meshy: parked fish reference list
+
+Meshy costs credits, so it is only for things the game must have that we do not own, cannot find free, and cannot build well from simple shapes. Chris presses the button. The three fish references below have been approved visually but are parked until Chris explicitly selects them. No spending is authorized by this list. The hen (M1) is crossed off: Claude made the hens in code.
 
 | | Model | Needed for | When |
 |---|---|---|---|
