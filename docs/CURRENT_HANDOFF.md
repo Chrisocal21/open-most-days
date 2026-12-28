@@ -37,11 +37,16 @@
 | Asset inventory, reference filenames, origin/license, approvals | [ASSET_TRACKER.md](ASSET_TRACKER.md) |
 | Five major asset blockers and complete known backlog | [PRODUCT_BLOCKERS.md](PRODUCT_BLOCKERS.md) |
 | Vehicle reuse, tests and later hobby ideas | [PLAYER_PICKUP.md](PLAYER_PICKUP.md) |
+| Cross-game reuse, optional hobbies and used-car/parts shop candidates | [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) |
 | Hunter's cargo, quick field processing vs. home/butcher | [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md) |
 | NPC personalities, vehicles and visual prompts | [NPC_ROSTER.md](NPC_ROSTER.md), [NPC_CHARACTER_PROMPTS.md](NPC_CHARACTER_PROMPTS.md) |
 | Open buildings, cabin, Vern's unusual garage | [TOWN_INTERIORS.md](TOWN_INTERIORS.md) |
 | Farm/hunting/fishing goods, restaurants and distribution | [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) |
 | Current work order, task status and testing | [TRACKER.md](../TRACKER.md), [TASKS.md](TASKS.md) |
+
+## New proposals for Chris's review
+
+[HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) ranks the five strongest optional activities and records actual code/asset candidates. Still Runs Auto is the existing named/sign-approved shop; its optional used vehicles, parts and restoration expansion is proposed. El Cajon stays the approved first vehicle. No new hobby, extra vehicle model, code import or spending approved by the proposals alone.
 
 ## Continue from here
 
