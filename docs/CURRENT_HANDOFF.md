@@ -69,3 +69,15 @@ Chris approved the wider reuse direction and requested pool/darts at a neighborh
 ## Dec 28 — full tablet/mobile game alongside companion
 
 Chris asked to explore playing the full first-person game on tablets/phones **and** retaining the separate NPC-only companion app. [MOBILE_GAME.md](MOBILE_GAME.md) covers actual source reuse, tablet-first touch input, WebGPU/WebGL feasibility, measured performance tiers, and one-save/one-host rules. Start with Chris's Galaxy Tab S10 FE and the existing device/browser adaptation task; choose the implementation timing with Chris and preserve current priorities. Companion remains lightweight and cached-map-capable offline; mobile full game can host it only while actually running. No platform guarantee, app-store publishing, automatic cloud save, new services, code or spending authorized by this planning handoff.
+
+## Dec 28 — consolidated latest direction for Claude (read these three plans)
+
+Chris clarified the desired full tablet/mobile game input choices: **physical keyboard + mouse, a supported wired/Bluetooth physical controller, or comfortable touch-only gameplay**. Touch: left thumb moves/steers, right look/aim zone and original console-style four-button contextual diamond; controller and keyboard/mouse must also navigate gameplay, menus, map and recreation. Chris owns a tablet keyboard and mouse; actual device/controller compatibility untested. No peripheral purchase required.
+
+| Read | Current direction |
+|---|---|
+| [MOBILE_GAME.md](MOBILE_GAME.md) | Full game, three input modes, tablet-first, real GPU/performance/input tests, one active save host. |
+| [COMPANION_APP.md](COMPANION_APP.md) | Separate remote NPC-only app, cached 3D map manipulated by gestures/touchpad, truthful offline data, opt-in secure relay. Can pair to an actively running supported full-game host; no direct player actions. |
+| [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) | Rural-life recreation, free candidate repos, shared physics/input/session adapters, staffing and venue plan. |
+
+**Chris will ask Claude to fit these into the current plan.** Read START_HERE, RULES and TRACKER for newest order and working-tree state. Align mobile with existing device/browser adaptation task; do not disrupt current work, duplicate systems/assets, assume mobile support without hardware tests, or order new Meshy/paid services. Individual visual designs and implementation sequencing remain for Chris/Claude to review. This is the documentation handoff, not game code/deployment.
