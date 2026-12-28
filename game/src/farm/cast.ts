@@ -42,6 +42,8 @@ export const EXTRAS: Extra[] = [
 
 /** The names on the eight apartments of the bunkhouse. The first four are downstairs. Null: no name yet. */
 export const BEDS: (string | null)[] = ['Eli', 'Dale', null, null, null, null, null, null];
+/** Who gets each room downstairs once you hire them. Null: they live there from the start (`BEDS`). */
+export const SAVED_FOR: (HireId | null)[] = [null, null, 'owen', 'tess'];
 /** Everybody you can hire who is ready to work, and whether they have been. */
 export type HireId = MateId | HunterId | FisherId;
 export const HIRE_IDS: HireId[] = [...MATE_IDS, ...HUNTER_IDS, ...FISHER_IDS];

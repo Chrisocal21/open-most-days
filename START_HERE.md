@@ -1,6 +1,6 @@
 # Start here
 
-**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). All of that is on GitHub. So is people waving, nodding and talking to each other (16.13). So is Earl Finch, who fishes for you (8.3). So is the whole home field filled in, and a second plot for the garden you work by hand (18.10). So is placing the fishing shed from a blueprint (18.12, step 1). So are property lines and buying land (18.13). So is the bridge over the creek (18.20, step 1). **Not on GitHub yet:** Eli's room in the bunkhouse, the first one with a door that opens (18.19).
+**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). All of that is on GitHub. So is people waving, nodding and talking to each other (16.13). So is Earl Finch, who fishes for you (8.3). So is the whole home field filled in, and a second plot for the garden you work by hand (18.10). So is placing the fishing shed from a blueprint (18.12, step 1). So are property lines and buying land (18.13). So is the bridge over the creek (18.20, step 1). So is Eli's room in the bunkhouse, with a door that opens (18.19). **Not on GitHub yet:** the other three rooms downstairs, for Dale, Owen and Tess.
 
 **Next:** Chris's gate, Dec 28: farming, fishing, hunting and cooking come first, and nothing big until he says all four are finished ([docs/ENGINEERING_ROADMAP.md](docs/ENGINEERING_ROADMAP.md)). Where they stand:
 
@@ -11,7 +11,7 @@
 | Hunting | By hand and by the hunters, with trucks | One-click unloading of your own car at the butcher shop (9.17): today you carry each animal in. Chris's look |
 | Cooking | By hand and by Hal | Chris's look |
 
-Chris asked on Dec 28, one step at a time, with a "next" from him between: (1) fill in the field: built and pushed. (2) A plan for laying Home out again (18.12): written in [docs/HOME_BASE.md](docs/HOME_BASE.md), and he said yes. (3) Build that, one step at a time, starting with placing the fishing shed from a blueprint: that step is built and waits for a look. (4) Property lines and buying land (18.13): Chris moved this up, so it was built next, is pushed, and waits for a look. No river branch. (5) A base of operations on bought land, with crews who live there (18.20), the plan is in HOME_BASE.md. He said yes to the first step, the bridge: built, and it waits for a look. It is pushed. Then living quarters with doors that open: the first room, Eli's in the bunkhouse, is built and waits for a look. Once he likes it, the same room goes behind the other seven doors and into the cabins.
+Chris asked on Dec 28, one step at a time, with a "next" from him between: (1) fill in the field: built and pushed. (2) A plan for laying Home out again (18.12): written in [docs/HOME_BASE.md](docs/HOME_BASE.md), and he said yes. (3) Build that, one step at a time, starting with placing the fishing shed from a blueprint: that step is built and waits for a look. (4) Property lines and buying land (18.13): Chris moved this up, so it was built next, is pushed, and waits for a look. No river branch. (5) A base of operations on bought land, with crews who live there (18.20), the plan is in HOME_BASE.md. He said yes to the first step, the bridge: built, and it waits for a look. It is pushed. Then living quarters with doors that open: all four rooms downstairs in the bunkhouse are built and wait for a look. Next are a stair you can climb and the four rooms upstairs, then the cabins.
 
 Also waiting: Chris plays all four and says which are finished. Then one-click unloading at the butcher shop (9.17). The five questions in [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md) and 19.19 come after that.
 
@@ -88,7 +88,7 @@ Also asked for, spot in the order not picked yet: **the game fits itself to the 
 ### Known loose ends
 
 - **Loading still takes 40 to 55 seconds** on the laptop, on low.
-- Owen and Tess look like Eli, in clothes of a slightly different colour, until they have bodies of their own. Their names are not on the bunkhouse doors yet.
+- Owen and Tess look like Eli, in clothes of a slightly different colour, until they have bodies of their own. Their names go on their bunkhouse doors when you hire them.
 - ChatGPT's people, lines, hiring prices and market names are in the game as stand-ins (`game/src/farm/cast.ts`). Tess, Mae, Leah and Marlene still have the man's body. The new woman worker is on hold until Chris picks her for Meshy. The two market signs are lettering for now, not painted pictures.
 - The Meshy bunkhouse is on this laptop only, in `assets-library/incoming`. It is 186 MB and 5.9 million triangles in one piece, so it cannot go in the game or on GitHub as it is. The doors are not separate.
 - Loading the El Cajon's bed (9.16) and its add-ons wait for Chris's look at the driving: `docs/PLAYER_PICKUP.md`.

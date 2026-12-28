@@ -12,10 +12,11 @@ import { BARS, BAR_WIDE, BRIDGE, begun, bridgeHours, bridgePush, mendBridge, men
 import { createBridgeView } from './bridgeView';
 import type { Bare } from '../land';
 import type { Pose } from './car';
-import { doorSolid, inDoorway, inFrame, openLeaf, pushOutOfAll, shutDoor, swing } from './room';
+import { doorSolid, inDoorway, inFrame, inRoom, openLeaf, pushOutOfAll, shutDoor, swing } from './room';
+import { HOMES } from './roomHomes';
 import { createRoomView } from './roomView';
-import { BEDS } from './cast';
-import { BENCH, BUILDS, BUNK, ELIS, bunkLevel, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
+import { BEDS, MATES, SAVED_FOR, hireOf } from './cast';
+import { BENCH, BUILDS, BUNK, ROOMS, bunkLevel, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
 import { createBaseView, type Produce } from './baseView';
 import { TUNES, TUNE_IDS, nextTune, tune } from './garage';
 import { BASKET, CROP_NAME, carried } from './garden';
@@ -45,9 +46,10 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
   // ---------- the blueprint in your hands ----------
   const raising = createRaisingView(farm.mesh, valley.heightAt), ground = { ...valley, wallPush: farm.wallPush };
   const property = createPropertyView(farm.mesh, valley), bridge = createBridgeView(farm.mesh, valley);
-  // Eli's room: his door and his light are as you left them until you close the game
-  const level = bunkLevel(valley.heightAt) + BUNK.floor, room = createRoomView(ELIS, level, `1 ${BEDS[0]!.toUpperCase()}`, farm.room), door = shutDoor(), you = { x: 0, z: 0 }; let lit = true;
-  view.object.add(raising.object, property.object, bridge.object, room.object);
+  // the rooms downstairs in the bunkhouse: each door and light is as you left it until you close the game
+  const level = bunkLevel(valley.heightAt) + BUNK.floor, you = { x: 0, z: 0 };
+  const rooms = ROOMS.map((m, i) => { const id = SAVED_FOR[i], name = BEDS[i] ?? MATES[id!].name.split(' ')[0]; return { m, id, name, door: shutDoor(), lit: false, lived: false, view: createRoomView(m, level, i + 1, name, HOMES[i], farm.room) }; });
+  view.object.add(raising.object, property.object, bridge.object, ...rooms.map((q) => q.view.object));
   let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
   /** How far off you can put it, and how near (m). */
   const FAR = 24, CLOSE = 7;
@@ -137,17 +139,22 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     worked = 0;
     return null;
   };
-  /** At the door of the room in the bunkhouse, or its light switch. */
+  /** At the door of a room in the bunkhouse, or its light switch. From inside, only that room's. */
   const atRoom = (eye: Vector3, ahead: Vector3): Special | null => {
     you.x = eye.x; you.z = eye.z;
     if (!has(garden, 'bunkhouse') || Math.abs(eye.x - BUNK.x) > 12 || Math.abs(eye.z - BUNK.z) > 12) return null;
-    const p = inFrame(ELIS, eye.x, eye.z), d = ELIS.door, near = 2.6, f = ELIS.front - ELIS.wall, leaf = openLeaf(ELIS);
-    local.set(p.x, eye.y - level, p.z); look.copy(ahead).applyAxisAngle(up, -ELIS.frame.yaw);
-    if (p.z < f && p.x < ELIS.right && boxAhead(local, look, near, ELIS.light.x, ELIS.light.y, f - 0.02, 0.18, 0.24, 0.06) !== null) return { hint: `Click to turn the light ${lit ? 'off' : 'on'}`, ok: true, act: () => { lit = !lit; } };
-    const seen = door.open ? boxAhead(local, look, near, d.x - d.wide / 2, d.tall / 2, leaf.z, 0.16, d.tall, leaf.deep) : boxAhead(local, look, near, d.x, d.tall / 2, ELIS.front - 0.04, d.wide, d.tall, 0.08);
-    if (seen === null) return null;
-    if (door.open && inDoorway(ELIS, eye.x, eye.z)) return { hint: 'Step out of the doorway to shut the door', ok: false };
-    return { hint: `Click to ${door.open ? 'shut' : 'open'} ${BEDS[0]}'s door`, ok: true, act: () => { door.open = !door.open; } };
+    const p = inFrame(ROOMS[0], eye.x, eye.z), near = 2.6, own = rooms.find((q) => inRoom(q.m, eye.x, eye.z));
+    local.set(p.x, eye.y - level, p.z); look.copy(ahead).applyAxisAngle(up, -BUNK.yaw);
+    if (own) { const { m } = own, f = m.front - m.wall; if (p.z < f && boxAhead(local, look, near, m.light.x, m.light.y, f - 0.02, 0.18, 0.24, 0.06) !== null) return { hint: `Click to turn the light ${own.lit ? 'off' : 'on'}`, ok: true, act: () => { own.lit = !own.lit; } }; }
+    let at: (typeof rooms)[number] | null = null, best = Infinity;
+    for (const q of own ? [own] : rooms) {
+      const { m, door } = q, d = m.door, leaf = openLeaf(m), seen = door.open ? boxAhead(local, look, near, d.x - d.wide / 2, d.tall / 2, leaf.z, 0.16, d.tall, leaf.deep) : boxAhead(local, look, near, d.x, d.tall / 2, m.front - 0.04, d.wide, d.tall, 0.08);
+      if (seen !== null && seen < best) { at = q; best = seen; }
+    }
+    if (!at) return null;
+    const { m, door, name, lived } = at;
+    if (door.open && inDoorway(m, eye.x, eye.z)) return { hint: 'Step out of the doorway to shut the door', ok: false };
+    return { hint: `Click to ${door.open ? 'shut' : 'open'} ${lived ? `${name}'s door` : 'the door. Nobody lives here yet'}`, ok: true, act: () => { door.open = !door.open; } };
   };
   /** The road up to each end of the bridge, driven bare again once you can cross. */
   const APPROACH: Bare[] = [[BRIDGE.south, -392], [-436, BRIDGE.north]].map(([z0, z1]) => ({ x0: BRIDGE.x - 2.4, x1: BRIDGE.x + 2.4, z0, z1 })); let paved = false;
@@ -203,7 +210,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     },
     push(x, z, r) {
       const out = bridgePush(garden, x, z, r); if (out) return out;
-      if (has(garden, 'bunkhouse') && Math.abs(x - BUNK.x) < 14 && Math.abs(z - BUNK.z) < 14) { const p = pushOutOfAll([...BUILDS.bunkhouse.walls!, doorSolid(ELIS, door)], x, z, r); if (p) return p; }
+      if (has(garden, 'bunkhouse') && Math.abs(x - BUNK.x) < 14 && Math.abs(z - BUNK.z) < 14) { const p = pushOutOfAll([...BUILDS.bunkhouse.walls!, ...rooms.map((q) => doorSolid(q.m, q.door))], x, z, r); if (p) return p; }
       for (const id of PLOT_IDS) { const s = PLOTS[id].sign; if (Math.abs(s.x - x) < 4 && Math.abs(s.z - z) < 4) { const p = pushOutOf({ ...s, solid: { box: [-1.15, -0.12, 1.15, 0.06] } }, x, z, r); if (p) return p; } }
       for (const id of BUILD_IDS) {
         const { sign: s, posts, thick, yaw, round = [], walls = [] } = standing(garden, id), up = has(garden, id) || (!!placeable(id) && upTo(garden, id) >= WALLED), t = up ? thick / 2 : 0;
@@ -216,8 +223,13 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       return null;
     },
     update(dt) {
-      if (!door.open && door.k > 0 && inDoorway(ELIS, you.x, you.z)) door.open = true; // you stepped into it as it was closing
-      swing(door, dt); room.update(has(garden, 'bunkhouse'), door, lit);
+      const up = has(garden, 'bunkhouse'), near = Math.hypot(you.x - BUNK.x, you.z - BUNK.z) < 45;
+      for (const q of rooms) {
+        const { door, id } = q, lived = !id || hireOf(garden, id).hired;
+        if (lived !== q.lived) q.lived = q.lit = lived; // moved in: the light goes on
+        if (!door.open && door.k > 0 && inDoorway(q.m, you.x, you.z)) door.open = true; // you stepped into it as it was closing
+        swing(door, dt); q.view.update(up, door, q.lit, lived, near);
+      }
       view.update(garden); property.update(garden); bridge.update(garden); tread();
       if (mended(garden) !== crossed) { crossed = mended(garden); changed(); }
       if (crossed && !paved) { paved = true; for (const p of APPROACH) wear(p, true); }
@@ -226,7 +238,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       if (!seen) raising.ghost(null, true); // your hands are busy with something else
       seen = false;
     },
-    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); room.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
+    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); for (const q of rooms) q.view.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
     place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
     turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
     cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },

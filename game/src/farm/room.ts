@@ -17,10 +17,10 @@ export function layRoom(at: Pick<Room, 'frame' | 'left' | 'right' | 'back' | 'fr
     table: { x: table, z: f - 0.36, wide: 1.05, deep: 0.6, tall: 0.74 }, chair: { x: table, z: f - 0.92, wide: 0.42, deep: 0.42, tall: 0.45 }, lamp: { x: (l + r) / 2, y: at.tall - 0.42, z: (b + f) / 2 - 0.2 }, light: { x: door.x + door.wide / 2 + 0.26, y: 1.22 } };
 }
 const box = (m: Room, ...b: [number, number, number, number]): Solid => ({ ...m.frame, solid: { box: b } }), around = (m: Room, q: Rect) => box(m, q.x - q.wide / 2, q.z - q.deep / 2, q.x + q.wide / 2, q.z + q.deep / 2);
-/** Its walls, with a gap where the door is, and its furniture. Not its right wall, which is the rest of the building. */
+/** Its walls, with a gap where the door is, and its furniture. */
 export const roomWalls = (m: Room): Solid[] => {
   const { left, right, back, front, wall: t, door: d } = m;
-  return [box(m, left, back, left + t, front), box(m, left, back, right, back + t), box(m, left, front - t, d.x - d.wide / 2, front), box(m, d.x + d.wide / 2, front - t, right, front), ...[m.bed, m.stand, m.dresser, m.table, m.chair].map((q) => around(m, q))];
+  return [box(m, left, back, left + t, front), box(m, right - t, back, right, front), box(m, left, back, right, back + t), box(m, left, front - t, d.x - d.wide / 2, front), box(m, d.x + d.wide / 2, front - t, right, front), ...[m.bed, m.stand, m.dresser, m.table, m.chair].map((q) => around(m, q))];
 };
 
 /** Seconds the door takes to swing. */

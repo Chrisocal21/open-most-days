@@ -51,16 +51,16 @@ const inPen = (x: number, z: number, wide: number, deep: number) => ({ x: COOP.x
 export const BUNK = { x: -143, z: -65, yaw: -Math.PI / 2, half: 8, back: -3.6, front: 1.9, porch: 3.6, floor: 0.2, storey: 2.75, rise: 1.7, doors: [-6, -2, 2, 6], stair: { x: 8.75, wide: 1.1, foot: -2.4, top: 1.9 }, posts: [-7.9, -4, 0, 4, 7.9] };
 export const atBunk = (x: number, out: number) => toWorld(BUNK, x, out);
 const inBunk = (...box: [number, number, number, number]) => ({ x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw, solid: { box } }), BUNK_END = BUNK.stair.x + BUNK.stair.wide / 2;
-/** Eli's apartment, the first one downstairs: the only one with a room behind its door so far. */
-export const ELIS = layRoom({ frame: { x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw }, left: -BUNK.half, right: -4, back: BUNK.back, front: BUNK.front, wall: 0.1, tall: BUNK.storey - 0.1, door: { x: BUNK.doors[0] - 0.85, wide: 0.96, tall: 2.06 },
-  windows: [{ side: 'front', x: BUNK.doors[0] + 0.75, low: 0.97, wide: 1.12, tall: 0.98 }, { side: 'back', x: BUNK.doors[0] + 0.7, low: 1.05, wide: 0.94, tall: 0.74 }] });
+/** The four apartments downstairs, from the left. The ones upstairs have no room behind the door yet. */
+export const ROOMS = BUNK.doors.map((d) => layRoom({ frame: { x: BUNK.x, z: BUNK.z, yaw: BUNK.yaw }, left: d - 2, right: d + 2, back: BUNK.back, front: BUNK.front, wall: 0.1, tall: BUNK.storey - 0.1, door: { x: d - 0.85, wide: 0.96, tall: 2.06 },
+  windows: [{ side: 'front', x: d + 0.75, low: 0.97, wide: 1.12, tall: 0.98 }, { side: 'back', x: d + 0.7, low: 1.05, wide: 0.94, tall: 0.74 }] }));
 /** How high the bunkhouse is set, so that no corner is under the ground. Its floor is `BUNK.floor` over this. */
 export const bunkLevel = (heightAt: (x: number, z: number) => number) => Math.max(...[-BUNK.half, BUNK_END].flatMap((x) => [BUNK.back, BUNK.porch].map((z) => { const p = atBunk(x, z); return heightAt(p.x, p.z); })));
-/** The floor of the porch and of the room that is open, with the bunkhouse set at `y`, or -Infinity. */
+/** The floor of the porch and of the rooms downstairs, with the bunkhouse set at `y`, or -Infinity. */
 export function bunkFloor(g: Garden, y: number, x: number, z: number): number {
   if (Math.abs(x - BUNK.x) > 12 || Math.abs(z - BUNK.z) > 12 || !g.built.includes('bunkhouse')) return -Infinity;
-  const p = inFrame(ELIS, x, z);
-  return Math.abs(p.x) <= BUNK.half && p.z >= BUNK.back && p.z <= BUNK.porch && (p.z >= BUNK.front - ELIS.wall || p.x <= ELIS.right) ? y + BUNK.floor + 0.01 : -Infinity;
+  const p = inFrame(ROOMS[0], x, z);
+  return Math.abs(p.x) <= BUNK.half && p.z >= BUNK.back && p.z <= BUNK.porch ? y + BUNK.floor + 0.01 : -Infinity;
 }
 export const BUILDS: Record<BuildId, Build> = {
   cover: {
@@ -115,7 +115,7 @@ export const BUILDS: Record<BuildId, Build> = {
     name: 'Bunkhouse', price: 1500, about: 'Eight small apartments for the people who work for you. Eli and Dale have the first two. The rest are for the farmhands, hunters and fishing worker still to come', where: 'On the grass by the drive, south of the hydroponic house',
     sign: { ...atBunk(0, 5.6), yaw: BUNK.yaw }, corners: [atBunk(-BUNK.half, BUNK.back), atBunk(BUNK_END, BUNK.back), atBunk(-BUNK.half, BUNK.porch), atBunk(BUNK_END, BUNK.porch)],
     posts: [...BUNK.posts, BUNK_END].map((x) => atBunk(x, BUNK.porch - 0.1)), thick: 0.16, yaw: BUNK.yaw,
-    walls: [inBunk(ELIS.right - ELIS.wall, BUNK.back, BUNK.half, BUNK.front), ...roomWalls(ELIS), inBunk(BUNK.half, BUNK.stair.foot, BUNK_END, BUNK.stair.top)],
+    walls: [...ROOMS.flatMap(roomWalls), inBunk(BUNK.half, BUNK.stair.foot, BUNK_END, BUNK.stair.top)],
   },
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];

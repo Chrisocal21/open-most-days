@@ -69,11 +69,12 @@ How each piece of the code works, for the next tool that touches it. Part of the
 
 - `farm/room.ts`: the rules for any small room. `layRoom` takes the walls, the door and the windows and places the furniture. `roomWalls`, `doorSolid` and `pushOutOfAll` are what you bump into. Use `pushOutOfAll` indoors: `pushOutOf` one wall at a time lets you slip through a corner.
 - `farm/roomView.ts`: draws it. `wallWithHoles` also cuts the outside wall in `baseView.ts`, so the siding lines up.
-- `ELIS` in `base.ts` is the only room so far. `bunkFloor` is the floor of the room and of the porch downstairs, and is part of `deckAt` in `main.ts`.
+- `farm/roomHomes.ts`: whose room it is, one entry each in `HOMES`: the colours, and `things()` for what they keep there. A new room is a new entry.
+- `ROOMS` in `base.ts` is the four downstairs, from the left. `SAVED_FOR` in `cast.ts` says who gets each one when hired; until then their things and name are hidden and the light is off. `bunkFloor` is the floor of the rooms and of the porch downstairs, and is part of `deckAt` in `main.ts`.
 - The lamp is not a real light. `Buildings.room` in `world/buildings.ts` makes a material that glows by how near the lamp is, only behind the front wall. It costs nothing elsewhere. People and things made in other materials are not lit by it.
-- The door and the switch are in `building.ts` (`atRoom`). They are not saved: each visit starts with the door shut and the light on. No sound, because there is no real recording of a door yet.
-- Nobody but the player uses the room yet.
-- `tests/room.test.ts` walks in and out and runs at every wall and corner.
+- The door and the switch are in `building.ts` (`atRoom`). They are not saved: each visit starts with the doors shut and the light on where somebody lives. No sound, because there is no real recording of a door yet.
+- Nobody but the player uses the rooms yet.
+- `tests/room.test.ts` walks in and out of each room and runs at every wall and corner.
 
 ## The bridge over the creek (18.20 step 1, Dec 28) [claude]
 
