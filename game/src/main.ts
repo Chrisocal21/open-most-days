@@ -8,7 +8,7 @@ import { Knocked } from './player/knocked';
 import { BODY, DEEP, Walker } from './player/walker';
 import { createAnimals } from './animals/animalView';
 import { Herds } from './animals/herds';
-import { CLEARED } from './farm/base';
+import { CLEARED, bunkFloor, bunkLevel } from './farm/base';
 import { bridgeFloor } from './farm/bridge';
 import type { Garden } from './farm/garden';
 import { list } from './farm/needs';
@@ -126,8 +126,9 @@ async function main() {
 
   let crew: Crew | null = null, planters: Gardening['push'] | null = null;
   let garden: Garden | null = null;
+  const bunkY = bunkLevel(valley.heightAt);
   /** The highest floor over the land or the water here, or -Infinity. */
-  const deckAt = (x: number, z: number) => Math.max(farm.deckAt(x, z), garden ? bridgeFloor(garden, x, z) : -Infinity);
+  const deckAt = (x: number, z: number) => garden ? Math.max(farm.deckAt(x, z), bridgeFloor(garden, x, z), bunkFloor(garden, bunkY, x, z)) : farm.deckAt(x, z);
   const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => deckAt(x, z) > valley.heightAt(x, z);
   const ground = {
     ...valley, wallPush,

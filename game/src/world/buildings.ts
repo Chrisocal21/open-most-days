@@ -3,7 +3,7 @@
  * The models are threejs-worldgen's (AskAlice, Apache 2.0), slimmed and weathered by `tools/buildings`.
  */
 import { DataArrayTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType, type Node, type PerspectiveCamera } from 'three/webgpu';
-import { abs, step, attribute, float, int, mix, mx_noise_float, positionLocal, positionWorld, smoothstep, texture, uniform, uv, varying, vec3 } from 'three/tsl';
+import { abs, step, attribute, dot, float, int, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, smoothstep, texture, uniform, uv, varying, vec3 } from 'three/tsl';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Tier } from '../land';
 import { GroundMaterial } from '../land/world/ground';
@@ -52,6 +52,8 @@ export type Buildings = {
   object: Group;
   /** Make a mesh of something cut from the kit, in the same material as the rest. */
   mesh(kit: Kit, name: string): Mesh;
+  /** The same, for the inside of a room with a lamp in it: only what is behind its `front` wall is lit by it. Cheaper than a real light, which every other material would have to count in. */
+  room(lamp: { x: number; y: number; z: number }, front: { x: number; z: number; yaw: number }): { mesh(kit: Kit, name: string): Mesh; /** 0 off, 1 on. */ on(amount: number): void };
   /** Another of one of the building models, standing here. */
   model(name: Building['model'], x: number, z: number, yaw: number): Mesh;
   /** Lamplight in the windows, 0 to 1. */
@@ -64,6 +66,8 @@ export type Buildings = {
   /** The floor of a dock, bridge or platform here, or -Infinity. */
   deckAt(x: number, z: number): number;
 };
+/** How bright a lamp in a room is. */
+const ROOM_LAMP = 1.35;
 /** Buildings nobody lights at night. */
 const UNLIT = new Set(['barn', 'silo', 'chicken-coop', 'machine-shed']);
 
@@ -73,7 +77,7 @@ export async function createBuildings(valley: Valley, tier: Tier, light: PlantLi
   const paint = attribute('color', 'vec4') as Node<'vec4'>, layer = varying(attribute('_layer', 'float') as Node<'float'>);
   /** Dirt splashed up the walls: heaviest at the ground, gone 3 m up. */
   const splash = smoothstep(3, 0, positionLocal.y.add(mx_noise_float(positionWorld.mul(0.9)).mul(0.9)));
-  const make = (lamps: boolean, dirty = true) => {
+  const make = (lamps: boolean, dirty = true, glow?: (color: Node<'vec3'>) => Node<'vec3'>) => {
     const m = new GroundMaterial({ metalness: 0 });
     m.name = lamps ? 'lit building' : dirty ? 'building' : 'works';
     // the cabins' logs are stained brown
@@ -83,6 +87,7 @@ export async function createBuildings(valley: Valley, tier: Tier, light: PlantLi
     m.roughnessNode = mix(paint.a, float(0.95), splash.mul(dirty ? 0.5 : 0));
     // only window glass is this smooth
     if (lamps) m.emissiveNode = vec3(1, 0.56, 0.22).mul(smoothstep(0.2, 0.14, paint.a)).mul(night).mul(0.9);
+    if (glow) { m.name = 'room'; m.emissiveNode = glow(c); }
     return m;
   };
   const plain = make(false), lit = make(true), object = new Group();
@@ -103,8 +108,8 @@ export async function createBuildings(valley: Valley, tier: Tier, light: PlantLi
     object.add(mesh);
   }
   const works = createWorks(valley), kitted = make(false, false), crops = createCrops(valley, light);
-  const build = (kit: Kit, name: string) => {
-    const mesh = new Mesh(kit.geometry(), kitted);
+  const build = (kit: Kit, name: string, material = kitted) => {
+    const mesh = new Mesh(kit.geometry(), material);
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
@@ -113,7 +118,13 @@ export async function createBuildings(valley: Valley, tier: Tier, light: PlantLi
   object.add(createSigns(works.signs), crops.object);
   const walls = [...SITES, ...works.solids];
   return {
-    object, mesh: build, model,
+    object, mesh: (kit, name) => build(kit, name), model,
+    room(lamp, front) {
+      const on = uniform(1), way = vec3(lamp.x, lamp.y, lamp.z).sub(positionWorld), out = vec3(Math.sin(front.yaw), 0, Math.cos(front.yaw));
+      const behind = step(dot(positionWorld.sub(vec3(front.x, 0, front.z)), out), -0.03), facing = max(dot(normalWorld, normalize(way)), 0).mul(0.75).add(0.25);
+      const material = make(false, false, (c) => c.mul(vec3(1, 0.7, 0.4)).mul(facing).div(dot(way, way).mul(0.3).add(1)).mul(behind).mul(on).mul(ROOM_LAMP));
+      return { mesh: (kit, name) => build(kit, name, material), on: (a) => { on.value = a; } };
+    },
     setNight: (a) => { night.value = a; },
     update: crops.update,
     ready: crops.ready,

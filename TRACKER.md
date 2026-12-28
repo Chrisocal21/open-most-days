@@ -9,8 +9,8 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 75 | 40% |
-| Still to do | 113 | 60% |
+| Built or partly built, waiting for you to look | 76 | 40% |
+| Still to do | 112 | 59% |
 | **All** | **189** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
@@ -120,7 +120,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 11 | 9 | 55% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒▒░░` | 0 | 10 | 3 | 77% |
-| Now | 18. The home base | `▒▒▒▒▒▒▒░░░` | 0 | 13 | 7 | 65% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒░░░` | 0 | 14 | 6 | 70% |
 | Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 12 | 7 | 63% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |

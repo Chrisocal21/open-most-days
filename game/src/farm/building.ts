@@ -12,7 +12,10 @@ import { BARS, BAR_WIDE, BRIDGE, begun, bridgeHours, bridgePush, mendBridge, men
 import { createBridgeView } from './bridgeView';
 import type { Bare } from '../land';
 import type { Pose } from './car';
-import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
+import { doorSolid, inDoorway, inFrame, openLeaf, pushOutOfAll, shutDoor, swing } from './room';
+import { createRoomView } from './roomView';
+import { BEDS } from './cast';
+import { BENCH, BUILDS, BUNK, ELIS, bunkLevel, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
 import { createBaseView, type Produce } from './baseView';
 import { TUNES, TUNE_IDS, nextTune, tune } from './garage';
 import { BASKET, CROP_NAME, carried } from './garden';
@@ -22,7 +25,7 @@ import { boxAhead } from './reach';
 import { SILO_HOLDS, hatch, roomInSilos } from './silos';
 import { CRATEFUL, STORAGE_HOLDS, bin, crateMoney, crateWorth, held, nextCrate, packCrate, roomInStorage, storable, waiting } from './storage';
 
-export type HomeBase = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(): void; ready(on: boolean): void;
+export type HomeBase = { object: Object3D; special(eye: Vector3, ahead: Vector3, dt: number): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number): void; ready(on: boolean): void;
   /** Take up the blueprint of a building you place yourself. */ place(id: BuildId): void; /** Turn it a quarter. False if you hold none. */ turn(): boolean; /** Put it away again. */ cancel(): boolean };
 const REACH = 4;
 /** Seconds you hold to pack one crate. */
@@ -34,7 +37,7 @@ const SIGNING = 1.5;
 
 const dollars = (n: number) => `$${n.toLocaleString('en-US')}`, toGo = (h: number) => (h < 1 ? 'Less than an hour' : h < 1.5 ? 'About an hour' : `About ${Math.round(h)} hours`);
 
-export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'>, produce: Produce, wear: (place: Bare, on: boolean) => void): HomeBase {
+export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush' | 'room'>, produce: Produce, wear: (place: Bare, on: boolean) => void): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
   let packed = 0, worked = 0, signed = 0, crossed = mended(garden);
   view.update(garden);
@@ -42,7 +45,9 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
   // ---------- the blueprint in your hands ----------
   const raising = createRaisingView(farm.mesh, valley.heightAt), ground = { ...valley, wallPush: farm.wallPush };
   const property = createPropertyView(farm.mesh, valley), bridge = createBridgeView(farm.mesh, valley);
-  view.object.add(raising.object, property.object, bridge.object);
+  // Eli's room: his door and his light are as you left them until you close the game
+  const level = bunkLevel(valley.heightAt) + BUNK.floor, room = createRoomView(ELIS, level, `1 ${BEDS[0]!.toUpperCase()}`, farm.room), door = shutDoor(), you = { x: 0, z: 0 }; let lit = true;
+  view.object.add(raising.object, property.object, bridge.object, room.object);
   let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
   /** How far off you can put it, and how near (m). */
   const FAR = 24, CLOSE = 7;
@@ -132,6 +137,18 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     worked = 0;
     return null;
   };
+  /** At the door of the room in the bunkhouse, or its light switch. */
+  const atRoom = (eye: Vector3, ahead: Vector3): Special | null => {
+    you.x = eye.x; you.z = eye.z;
+    if (!has(garden, 'bunkhouse') || Math.abs(eye.x - BUNK.x) > 12 || Math.abs(eye.z - BUNK.z) > 12) return null;
+    const p = inFrame(ELIS, eye.x, eye.z), d = ELIS.door, near = 2.6, f = ELIS.front - ELIS.wall, leaf = openLeaf(ELIS);
+    local.set(p.x, eye.y - level, p.z); look.copy(ahead).applyAxisAngle(up, -ELIS.frame.yaw);
+    if (p.z < f && p.x < ELIS.right && boxAhead(local, look, near, ELIS.light.x, ELIS.light.y, f - 0.02, 0.18, 0.24, 0.06) !== null) return { hint: `Click to turn the light ${lit ? 'off' : 'on'}`, ok: true, act: () => { lit = !lit; } };
+    const seen = door.open ? boxAhead(local, look, near, d.x - d.wide / 2, d.tall / 2, leaf.z, 0.16, d.tall, leaf.deep) : boxAhead(local, look, near, d.x, d.tall / 2, ELIS.front - 0.04, d.wide, d.tall, 0.08);
+    if (seen === null) return null;
+    if (door.open && inDoorway(ELIS, eye.x, eye.z)) return { hint: 'Step out of the doorway to shut the door', ok: false };
+    return { hint: `Click to ${door.open ? 'shut' : 'open'} ${BEDS[0]}'s door`, ok: true, act: () => { door.open = !door.open; } };
+  };
   /** The road up to each end of the bridge, driven bare again once you can cross. */
   const APPROACH: Bare[] = [[BRIDGE.south, -392], [-436, BRIDGE.north]].map(([z0, z1]) => ({ x0: BRIDGE.x - 2.4, x1: BRIDGE.x + 2.4, z0, z1 })); let paved = false;
   /** At the sign by the road of a piece of land. */
@@ -173,7 +190,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     object: view.object,
     special(eye, ahead, dt) {
       if (holding) return placing(holding, eye, ahead);
-      const open = goingUp(eye, ahead) ?? atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt) ?? atLand(eye, ahead, dt);
+      const open = goingUp(eye, ahead) ?? atRoom(eye, ahead) ?? atHatch(eye, ahead) ?? atStorage(eye, ahead, dt) ?? atGarage(eye, ahead, dt) ?? atLand(eye, ahead, dt);
       if (open) return open;
       for (const id of BUILD_IDS) {
         const { sign: s, name, price } = BUILDS[id];
@@ -186,6 +203,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
     },
     push(x, z, r) {
       const out = bridgePush(garden, x, z, r); if (out) return out;
+      if (has(garden, 'bunkhouse') && Math.abs(x - BUNK.x) < 14 && Math.abs(z - BUNK.z) < 14) { const p = pushOutOfAll([...BUILDS.bunkhouse.walls!, doorSolid(ELIS, door)], x, z, r); if (p) return p; }
       for (const id of PLOT_IDS) { const s = PLOTS[id].sign; if (Math.abs(s.x - x) < 4 && Math.abs(s.z - z) < 4) { const p = pushOutOf({ ...s, solid: { box: [-1.15, -0.12, 1.15, 0.06] } }, x, z, r); if (p) return p; } }
       for (const id of BUILD_IDS) {
         const { sign: s, posts, thick, yaw, round = [], walls = [] } = standing(garden, id), up = has(garden, id) || (!!placeable(id) && upTo(garden, id) >= WALLED), t = up ? thick / 2 : 0;
@@ -197,7 +215,9 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       }
       return null;
     },
-    update() {
+    update(dt) {
+      if (!door.open && door.k > 0 && inDoorway(ELIS, you.x, you.z)) door.open = true; // you stepped into it as it was closing
+      swing(door, dt); room.update(has(garden, 'bunkhouse'), door, lit);
       view.update(garden); property.update(garden); bridge.update(garden); tread();
       if (mended(garden) !== crossed) { crossed = mended(garden); changed(); }
       if (crossed && !paved) { paved = true; for (const p of APPROACH) wear(p, true); }
@@ -206,7 +226,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       if (!seen) raising.ghost(null, true); // your hands are busy with something else
       seen = false;
     },
-    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
+    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); room.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
     place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
     turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
     cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },

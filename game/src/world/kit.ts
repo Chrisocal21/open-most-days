@@ -22,12 +22,12 @@ export class Kit {
   at(x: number, y: number, z: number, yaw = 0): this { this.ox = x; this.oy = y; this.oz = z; this.c = Math.cos(yaw); this.s = Math.sin(yaw); return this; }
   get triangles() { return this.idx.length / 3; }
 
-  /** A flat face; corners anticlockwise from outside. `u` runs from the first corner to the second. */
-  face(points: V[], look: Look): this {
+  /** A flat face; corners anticlockwise from outside. `u` runs from the first corner to the second. The texture starts at `from`, so pieces of one wall that share it line up. */
+  face(points: V[], look: Look, from: V = points[0]): this {
     const k = SPAN[look.layer] ?? 4, [a, b] = points, ux = unit(sub(b, a)), n = unit(cross(sub(b, a), sub(points[points.length - 1], a))), vx = cross(n, ux);
-    const t = look.tint ?? [1, 1, 1], base = this.pos.length / 3, shift = (a[0] * 0.37 + a[2] * 0.61 + a[1] * 0.13) % 1;
+    const t = look.tint ?? [1, 1, 1], base = this.pos.length / 3, shift = (from[0] * 0.37 + from[2] * 0.61 + from[1] * 0.13) % 1;
     for (const p of points) {
-      const d = sub(p, a);
+      const d = sub(p, from);
       this.pos.push(this.ox + p[0] * this.c + p[2] * this.s, this.oy + p[1], this.oz - p[0] * this.s + p[2] * this.c);
       this.nor.push(n[0] * this.c + n[2] * this.s, n[1], -n[0] * this.s + n[2] * this.c);
       this.uv.push((d[0] * ux[0] + d[1] * ux[1] + d[2] * ux[2]) / k + shift, (d[0] * vx[0] + d[1] * vx[1] + d[2] * vx[2]) / k + shift);

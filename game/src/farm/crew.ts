@@ -56,7 +56,7 @@ export type Crew = {
 const LOT = 24;
 /** People this near you greet each other (m). Farther off nobody would see it. */
 const SIGHT = 90;
-export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; wear: (place: Bare, on: boolean) => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush'> }): Promise<Crew> {
+export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; wear: (place: Bare, on: boolean) => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model' | 'wallPush' | 'room'> }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z)), hal = new Keeper(garden, () => gardening.changed()), [butchery, smokehouse, machines, cargo] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), createCargoView(valley.heightAt, gardening.view.fruit, gardening.view.loose, meats)]);
@@ -204,7 +204,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       hal.update(dt, talks > 0);
       { const x = STAND.x + hal.x, z = STAND.z + hal.z; clerk.update(dt, garden.clerk.works, talks > 0, camera, { ...hal, x, z, y: Math.abs(hal.x) < HALF + 0.2 && hal.z < 0.35 ? floor : valley.heightAt(x, z) }, greetings.of('hal')); }
       kitchen.update(dt, garden.kitchen, cuts, camera);
-      base.update();
+      base.update(dt);
       cleaning.update(dt, camera);
       growing.update(dt, camera);
       hens.update(dt, camera, clock());

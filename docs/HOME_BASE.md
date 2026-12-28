@@ -93,7 +93,7 @@ How a trip goes: you pick who goes and to which place. They drive there, live th
 
 The order: (1) mend the bridge, so people and trucks can get there: built, Dec 28; (2) the living quarters, with doors that open; (3) sending a crew, first Earl to the water; (4) hunters to the camp; (5) the other buildings, each placed from a blueprint like the fishing shed.
 
-**Doors on the bunkhouse (18.19).** They do not open today: it is one solid block with doors drawn on it. Making them open means rooms behind them: eight small rooms with a bed, a light and the person's own things. The same doors and rooms are used for the cabins, so this is done once.
+**Doors on the bunkhouse (18.19).** Eli's opens, since Dec 28, onto a room with a bed, a light and Eli's own things. The other seven are still drawn on a solid block, and nobody can climb the stair yet. Each gets a room once Chris likes the first one. The same doors and rooms are used for the cabins, so this is done once.
 
 **Old saves:** everything bought, stored or growing is kept, and is never paid for twice. A building that stands where the big field grows moves to the building yard, and you can move it from there for free.
 
