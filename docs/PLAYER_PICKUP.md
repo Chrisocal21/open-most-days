@@ -1,10 +1,10 @@
 # Player pickup — reuse plan
 
-**Dec 27, 2026 · REUSE PLAN AND STAGE 1 APPROVED BY CHRIS.** The pickup appearance and modular asset rule are approved. Stage 1 is cleared for Claude Code to implement; no gameplay code has changed yet. This is not authorization for paid Meshy work, wholesale source imports, new dependencies, or later milestones.
+**Dec 27, 2026 · EL CAJON MODEL CHOSEN BY CHRIS; REUSE PLAN AND STAGE 1 APPROVED.** The Salvage Road El Cajon supersedes the generic starter pickup body; the modular asset rule and accessory requirements remain approved. Stage 1 is cleared for Claude Code to implement; no gameplay code has changed yet. This is not authorization for paid Meshy work, wholesale source imports, new dependencies, or later milestones.
 
 ## The vehicle
 
-- One worn navy/cream extended-cab midsize pickup; reuse the original shared OMD pickup base.
+- One original Salvage Road El Cajon coupe-utility as the player vehicle. Reuse the existing procedural model and opening panels, optimizing geometry for OMD first. Previously mocked generic pickup bodies are retired for this player vehicle.
 - Free paint customization at Still Runs Auto; no brands. Separate every actual cab door, hood, wheels, steering wheel, tailgate, hitch, cargo and detachable optional accessories. Optional parts are bought with in-game money; paint remains free.
 - First-person, enter/exit when stopped, easy automatic driving. Cargo is visible in the open bed, persists, loads/unloads when parked. No mandatory repair, fuel or racing loop for the initial build.
 - Keep `vehicles/README.md` and [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md) as the asset/cargo contracts. No new paid model.
@@ -16,9 +16,9 @@ Reviewed local checked-out sources; the listed tests exist, but were not run. Co
 | Game / local revision | Files | Approved reuse plan |
 |---|---|---|
 | Salvage Road `18193a4` | `src/rules/driving.ts`, `tests/driving.test.ts` | Throttle, reverse only after slowing/stopping, brake, steering limits, resistance. Plain TypeScript; tune for relaxed speed and forgiving handling. |
-| Salvage Road | `src/rules/vehicleZones.ts`, `tests/vehicleZones.test.ts` | Front/door/bed interaction zones and side-aware entry/exit; use OMD measurements instead of Salvage Road's truck dimensions. |
+| Salvage Road | `src/rules/vehicleZones.ts`, `tests/vehicleZones.test.ts` | Front/door/bed interaction zones and side-aware entry/exit; use the El Cajon source measurements and OMD world transforms. |
 | Salvage Road | `src/rules/vehicleStorage.ts`, `tests/vehicleStorage.test.ts` | Atomic cargo transfers; OMD inventory IDs and slot rules, not Salvage Road's item catalog. |
-| Project Baja `2b138dd` | `viewer/bug_viewer/src/placement/vehicleSurfaces.js`, `src/placement/vehicle.test.js` (same viewer root) | Measured local cargo surfaces, wheel-well clearance, detachable rack availability. Use current OMD pickup dimensions. |
+| Project Baja `2b138dd` | `viewer/bug_viewer/src/placement/vehicleSurfaces.js`, `src/placement/vehicle.test.js` (same viewer root) | Measured local cargo surfaces, wheel-well clearance, detachable rack availability. Use measured dimensions of the adapted El Cajon. |
 | Project Baja | `viewer/bug_viewer/src/game/cargoStack.js` | Compact visual cargo layout if needed; enforce OMD capacity so no visible overlaps. |
 | Project Baja | `viewer/bug_viewer/src/vehicle/{sim,config,tire,surfaces}.js` | Later candidate for surface grip, slip and simple suspension feel if the initial driving model needs it. Do not run the whole Baja simulation in parallel. |
 | Least Concern `f1d23b3` | `game/src/core/physics.ts` | Existing Rapier bootstrap/reference only if measured OMD collision needs justify it. Not required for prototype. |
@@ -36,24 +36,40 @@ OMD currently uses Three.js and IndexedDB; no Rapier/Cannon in local game packag
 
 **Acceptance:** use measured geometry, separate interactive meshes/pivots, no baked cargo; under 15k triangles truck, 1K texture set, meter scale and +Z forward. Keep driving easy. Existing tests + new OMD tests, build check, FPS comparison, Chris playtest. No gameplay approval based on a mockup.
 
-## Dec 27: player vehicle visual/geometry review
+## Current model decision: Salvage Road's El Cajon
 
-Chris asked to return to the player truck and consider a Meshy upgrade only after visual review. Keep one V01-P canon and preserve the previously approved navy/cream 1980s–90s extended-cab appearance. No official Meshy job has been authorized. The existing local GLBs were inspected, not modified:
+**Chris explicitly chose his existing El Cajon as the player vehicle.** This supersedes the generic navy/cream extended-cab pickup body and the earlier pickup mockup shapes. Keep those images as historical references for the accessory ideas only. Keep the original El Cajon name and its own 1960s-style coupe-utility silhouette; do not recreate a real branded vehicle, add a manufacturer logo, or make a different base for each job.
+
+| Existing source (local Salvage Road, revision `18193a4`) | Verified finding |
+|---|---|
+| `src/render/elCajon.ts` (model history at `84e3add`) | Code-generated Three.js model, exported function `createElCajon(condition)`. Returns body, four independent wheels, 14 named removable body-part groups, and `setHoodOpen`, `setDoorOpen`, `setTailgateOpen`. Actual cabin, bed, engine and steering wheel geometry in source. Original local model, not a newly downloaded GLB. |
+| `src/render/rust.ts` | Existing procedural wear shader; adapt to OMD's materials/paint rather than copying survival condition logic. |
+| `src/lab/types.ts` | Meter-scaled forward +Z vehicle, bed extension 0.4 m, wheel anchor coordinates. Existing model geometry is centered on the sim chassis, not ground; normalize the vehicle placement for OMD without changing pivots. |
+| `src/rules/carParts.ts` | Four wheels + 14 other pieces (18 total); use the existing separability, not compulsory junkyard restoration. |
+| `src/rules/driving.ts`, `vehicleZones.ts`, `vehicleStorage.ts` | Approved reusable controls, side/hood/bed interactions and atomic cargo. Keep OMD inventory and save state. |
+
+**Inspection:** instantiated the restored model in a read-only Node geometry audit with canvas drawing stubbed (not a rendered visual or playtest). 104,650 body triangles + 4 × 9,764 wheel triangles = **143,706 triangles** and 88 mesh objects; body extents about 2.26 × 1.41 × 5.54 m, mirrors included, wheels not included. Hood and each door rotate independently by ±1.15 rad; tailgate lowers by −π/2. Original source has no complete OMD trailer hookup or rack modules. Keep the source model, optimize construction tessellation, rim/tread detail and draw calls (target ≤15,000 triangles for the ordinary OMD vehicle, retain all separate interactive groups). Measure the resulting model, not the mockups. If optimization cannot preserve quality, bring performance measurements and LOD alternatives to Chris instead of silently relaxing the budget.
+ 
+**What remains unchanged:** relaxed driving, free paint, purchasable removable parts, hood rack, separate front game rack, rails, fishing kit, camper platform, trailer hitch and mobile butcher/tannery options. Remeasure mounts/clearance against El Cajon, not the generic truck. No mandatory fuel, repair, salvage quest or vehicle disassembly loop. Ship the already assembled car. No paid Meshy creation, no whole-project imports or new dependency. Credit Chris's original code/model and preserve appropriate third-party notices; verify publication permissions as part of the import. Claude implements the approved Stage 1, checks performance and source attribution; cargo and accessory work remains staged.
+
+## Historical reference: generic pickup visual/geometry review (superseded for player body)
+
+Chris asked to return to the player truck and consider a Meshy upgrade only after visual review. The generic navy/cream 1980s–90s extended-cab appearance was considered here; Chris later superseded it with El Cajon. No official Meshy job has been authorized. The existing local GLBs were inspected, not modified:
 
 | Candidate | Actual triangles | Useful named parts | Decision |
 |---|---:|---|---|
-| OMD `vehicles/improved/farmhand-pickup.glb` | 3,646 | 4 wheels, tailgate, toolbox, driver, bed and hitch sockets; 1 embedded image | Preferred existing base and source of truth for code. No independent named doors/cab controls; actual hollow cab not verified. Remove toolbox from default player variant. |
+| OMD `vehicles/improved/farmhand-pickup.glb` | 3,646 | 4 wheels, tailgate, toolbox, driver, bed and hitch sockets; 1 embedded image | Existing NPC pickup base and low-detail reference, not player model. No independent named doors/cab controls; actual hollow cab not verified. Remove toolbox from default player variant. |
 | OMD hunter pickup | 3,742 | Four wheels, tailgate, front rack, cooler, front and bed cargo sockets | Reuse modular accessory and hunter variant pattern, not another player base. |
 | Baja `VEH_OldPickup_Drive.glb` | 13,692 | 4 named wheels and wheel liners, no named doors/tailgate | Candidate/reference only; provenance, hatch/cab geometry and three embedded images must be checked before public import. |
 | Baja `VEH_M_BlueRustPickup_Drive.glb` | 44,464 | Wheels and liners; no named doors/tailgate | Too heavy for the 15k budget; provenance unresolved. Do not import as-is. |
 | Salvage Road `unfinished_pickup.glb` | 3,236 | Many separate wreck body/bed pieces | Wreck reference, not a drivable replacement. Reuse the driving and storage rules instead. |
 
-### Recommended V01-P functional target (for Chris review)
+### Historical functional target (opening/cargo requirements carry over; body shape is superseded)
 
-- One affordable, unbranded midsize workhorse 4x4. Low step-in height, clear sightlines through actual cab windows; basic interior shell, floor, seat, dashboard and steering wheel. Door hinges, tailgate, steering/wheel axles and optional parts must remain independent. Dark navy body and cream lower paint panel; all paint can be changed for free.
+- Preserve affordable, unbranded workhorse functionality on El Cajon. Low step-in height, clear sightlines through actual cab windows; basic interior shell, floor, seat, dashboard and steering wheel. Door hinges, tailgate, steering/wheel axles and optional parts must remain independent. Use the original El Cajon paint appearance; all paint can be changed for free.
 - Empty usable bed from day one. Cargo items are visible, individually attachable and removed one-for-one. Trial a simple six-standard-crate layout (two across, three along) only if measured bed dimensions/clearance fit; larger goods reserve multiple positions. Test crates, whole game, a cooler, feed sacks, milk cans, lumber, packages and trailers. Exact capacity and Stage 2 behavior remain subject to Chris's review; no over-promised simulation.
 - For relaxed driving: W/S or arrows for throttle/brake/reverse, A/D or arrows for steering, interactions for open/close and enter/exit while stopped; camera seated at driver eye level. Keep keyboard controls consistent with current game. No compulsory fuel, breakdowns or repairs. Reuse current inventory/save IDs and test atomic transfers once Stage 2 is authorized.
-- If Chris selects Meshy later, use an isolated unbranded truck exterior only (single image per view, no cargo or objects). Meshy is not expected to create usable separate doors, pivots, cab or cargo mounts automatically; those require manual/code assembly and verification. Do not spend on replacing already usable components. Keep the complete assembled in-game model under 15k triangles and one 1K texture set/appropriate simple materials. Quote the exact paid job and wait for Chris's explicit approval.
+- Superseded Meshy consideration: Chris selected his existing code-generated El Cajon, so do not generate a new vehicle exterior. Keep the complete assembled in-game model under 15k triangles and one 1K texture set/appropriate simple materials. Quote the exact paid job and wait for Chris's explicit approval.
 
 ## Chris-confirmed opening panels and accessory shop requirements
 
@@ -76,7 +92,7 @@ Chris asked to return to the player truck and consider a Meshy upgrade only afte
 
 ## Modular configurations — Chris's expanded direction, Dec 27
 
-Chris approved the six accessory visual reference and requested a separate hood rack, removable flat camper platform over the rear bed for long trips, and mobile butcher and tannery accessories. These are design requirements, not additional paid model orders or authorization to skip milestone review. One shared truck chassis with interchangeable kits; no six duplicate vehicles.
+Chris approved the six accessory visual reference and requested a separate hood rack, removable flat camper platform over the rear bed for long trips, and mobile butcher and tannery accessories. These are design requirements, not additional paid model orders or authorization to skip milestone review. One shared El Cajon chassis with interchangeable kits; no six duplicate vehicles. Generic pickup configuration images are conceptual accessory references only; adapt their fit.
 
 | Configuration | Removable equipment | Game use |
 |---|---|---|
