@@ -47,6 +47,7 @@ OMD currently uses Three.js and IndexedDB; no Rapier/Cannon in local game packag
 | `src/lab/types.ts` | Meter-scaled forward +Z vehicle, bed extension 0.4 m, wheel anchor coordinates. Existing model geometry is centered on the sim chassis, not ground; normalize the vehicle placement for OMD without changing pivots. |
 | `src/rules/carParts.ts` | Four wheels + 14 other pieces (18 total); use the existing separability, not compulsory junkyard restoration. |
 | `src/rules/driving.ts`, `vehicleZones.ts`, `vehicleStorage.ts` | Approved reusable controls, side/hood/bed interactions and atomic cargo. Keep OMD inventory and save state. |
+| Project Baja `2b138dd`, `viewer/bug_viewer/src/cajon/model.js` + `instance.js` | Existing pure Three.js port of the same El Cajon (geometry unchanged), with shared geometry, per-vehicle material copies, named part slots, independent wheel positions and hinge functions. Reuse its instance pattern; it does not lower the source triangle count. No React/R3F dependency required for the adapter. |
 
 **Inspection:** instantiated the restored model in a read-only Node geometry audit with canvas drawing stubbed (not a rendered visual or playtest). 104,650 body triangles + 4 × 9,764 wheel triangles = **143,706 triangles** and 88 mesh objects; body extents about 2.26 × 1.41 × 5.54 m, mirrors included, wheels not included. Hood and each door rotate independently by ±1.15 rad; tailgate lowers by −π/2. Original source has no complete OMD trailer hookup or rack modules. Keep the source model, optimize construction tessellation, rim/tread detail and draw calls (target ≤15,000 triangles for the ordinary OMD vehicle, retain all separate interactive groups). Measure the resulting model, not the mockups. If optimization cannot preserve quality, bring performance measurements and LOD alternatives to Chris instead of silently relaxing the budget.
  
@@ -109,6 +110,8 @@ Chris approved the six accessory visual reference and requested a separate hood 
 - Accessory mounting in game uses existing inventory/vehicle attachment rules; buy with in-game currency, swap/remove and persist ownership. No need for full mechanical repair or drivetrain disassembly. Exploded concept is an art reference: some components are shown shifted for visibility; actual models must have four separate rollable wheels and intact bed sides, rear hinged tailgate only, measured dimensions/pivots/clearance. Do not send a collage/exploded sheet as one Meshy-generation input.
 
 ## Hobbies (proposals, not implementation approval)
+
+See [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) for ranked activities and the inspected no-new-credit vehicle candidates, paint/repair shop proposal and exact reuse sources. This supersedes the brainstorm ranking below, not the approved El Cajon stages.
 
 | Priority suggestion | Hobby | Reusable system |
 |---|---|---|
