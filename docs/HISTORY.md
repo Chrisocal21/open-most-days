@@ -34,6 +34,7 @@
 | Dec 27, 2026 | Chris had ChatGPT write design notes about the people, their vehicles, hunting cargo, walk-in buildings and goods. They were gathered into `docs/`, checked against the game and matched to this file. The one-time setup steps at the top of this file were done long ago, so a list of every file took their place. Chris chose to keep the bear's knockdown. |
 | Dec 27, 2026 | Chris asked for the one big file to be split up, with a tracker of its own. MASTER.md became the front page. |
 | Dec 27, 2026 | The home base: the machinery cover, grain silos, farm storage, garage, hunting shed, fishing shed, hydroponic house and chicken coop. The save is now version 23; old saves still load. Then `START_HERE.md` and a guide for ChatGPT, before Chris restarted the computer. Chris: get the game working first, and use Meshy only for the must-haves. |
+| Dec 27, 2026 | Chris asked for a skim over everything, to be sure the game is playable as it is. A new farm was played with a real mouse and keys, by script: every crop, the market, the phone, all eight buildings and what is in them, hunting, both butcher tables, cooking, smoking, fishing, saving, and a new farm. All of it worked. The one thing missing was any word on how to start, so the first steps were added. |
 
 ## Inbox
 

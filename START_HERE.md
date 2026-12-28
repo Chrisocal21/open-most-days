@@ -34,8 +34,9 @@ Everything up to Dec 27, 2026, with the chicken coop (18.8). If `git status` sho
 ### Where the work stands
 
 - The chicken coop (18.8) is built, committed and pushed.
+- The first steps for a new player (15.8) are built. Check `git log` to see if they have been pushed yet.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then find the small wooden signs around Home.
-- Checks on the last build: types clean, 592 tests pass, the site builds. The save is version 23 and old saves load.
+- Checks on the last build: types clean, 595 tests pass, the site builds. The save is version 23 and old saves load.
 - Speed film, Dec 27, on low, with the hydroponic house and chicken coop built: 63.0 fps on average, slowest 1% 26.2 (64.8 and 26.5 before the coop). Under 60: Big Woods 57 and Home after dark 58. Home 61, the garden 68, East Field 60, the Lake 63, the Crossroads 61. The picture stayed at 86 to 100% sharpness. It has not been run with every home base building up.
 
 ### What is next
@@ -57,8 +58,8 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 - Buildings at Home are not on the M map. Machines have no engine sound.
 - The trailer video stutters while the game loads. "Save the video" has not been tried.
 - The hens make no sound yet.
-- The market sells slowly.
-- Nobody has tried these by hand yet, only with scripts and tests: a full harvest from start to finish, walking into the sheds, taking fillets from the fishing shed to the market, how the faster hoe, can and knife feel, and the butcher's visits to the hunting shed.
+- At normal speed the first money takes about 30 minutes, even with the farmhand on every job. The guide tells new players to speed time up.
+- On Dec 27 everything you can do by hand was tried by a script with a real mouse and keys, and it all worked. No person has played it through yet. Not tried: walking the whole way between places, how the faster tools feel, the butcher's visits to the hunting shed, a bear, and planters.
 
 ### Checking your work
 

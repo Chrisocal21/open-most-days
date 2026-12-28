@@ -57,7 +57,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2b2720; col
 #tools.show { opacity: 1; }
 #tools span { padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; color: #e5ddd0b3; }
 #tools span.on { background: #7a2e2a; color: #fff; }
-body:has(#cover:not(.gone)) :is(#dot, #hint, #tools, #purse) { visibility: hidden; }
+body:has(#cover:not(.gone)) :is(#dot, #hint, #tools, #purse, #steps) { visibility: hidden; }
 #place { position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 1.8rem; text-shadow: 0 1px 8px #000; opacity: 0; pointer-events: none; }
 #place.show { animation: place 3s; }
 @keyframes place { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
@@ -89,7 +89,7 @@ body:has(#cover:not(.gone)) :is(#dot, #hint, #tools, #purse) { visibility: hidde
 .filming { cursor: none; }
 .filming :is(#cover, #still, .fps) { display: none; }
 body:has(#still:not(.gone)) .fps { visibility: hidden; }
-.filming :is(#dot, #hint, #tools, #purse, #place) { visibility: hidden; }
+.filming :is(#dot, #hint, #tools, #purse, #steps, #place) { visibility: hidden; }
 /* The M map. The model is drawn on the game's own canvas; this is what lies on top of it. */
 #map { position: fixed; inset: 0; font: 15px/1.4 system-ui, sans-serif; color: #f3e9d2; }
 #map[hidden], #map .card[hidden] { display: none; }
@@ -118,10 +118,11 @@ body:has(#still:not(.gone)) .fps { visibility: hidden; }
 #map .card p { margin: 6px 0 14px; }
 #map .wait { display: none; inset: 0; background: #101d2e; align-items: center; justify-content: center; font: 1.4rem Georgia, serif; }
 #map.making .wait { display: flex; }
-body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .fps) { visibility: hidden; }
+body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #steps, #place, .fps) { visibility: hidden; }
 /* Cash, in the corner. */
 #purse { position: fixed; right: 18px; top: 14px; display: flex; align-items: center; gap: 12px; padding: 0.35rem 0.8rem; border-radius: 4px; background: #1b1813a6; font: 14px/1.4 system-ui, sans-serif; pointer-events: none; }
 #purse b { font-size: 17px; color: #fff; }
+#steps { position: fixed; left: 50%; top: 62px; box-sizing: border-box; width: max-content; max-width: min(620px, 92vw); padding: 0.5rem 1rem; border-radius: 4px; background: #1b1813d9; color: #fff; font: 17px/1.4 system-ui, sans-serif; text-align: center; transform: translateX(-50%); pointer-events: none; }
 #time { display: inline-block; min-width: 158px; text-align: center; font-variant-numeric: tabular-nums; }
 #time:not([data-rate='1']) { color: #f0bd68; }
 #purse kbd { padding: 0 6px; border: 1px solid #e5ddd080; border-radius: 3px; font: inherit; }
@@ -178,6 +179,7 @@ body:has(#map:not([hidden])) :is(#cover, #dot, #hint, #tools, #purse, #place, .f
 #tension i { display: block; height: 100%; width: 0; background: #d9c27a; }
 #tension.tight i { background: #d5482f; }
 #tools span[hidden] { display: none; }
+body:has(dialog[open]) #steps { visibility: hidden; }
 body:has(#phone[open]) #purse { visibility: hidden; }
 /* Your phone, held to the right so you still see the farm. A home screen of apps, or one app at a time. */
 #phone { box-sizing: border-box; width: min(404px, 94vw); height: min(790px, 100vh - 64px); max-height: none; margin: auto clamp(12px, 7vw, 150px) auto auto; padding: 10px; overflow: visible; border: 0; border-radius: 46px; background: #0c0b0a; box-shadow: 0 0 0 2px #57503f, 0 24px 70px #000c; color: #e5ddd0; color-scheme: dark; font: 15px/1.35 system-ui, sans-serif; outline: 0; }

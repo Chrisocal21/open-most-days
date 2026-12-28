@@ -307,6 +307,7 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.5 Photo mode
 - [~] 15.6 A funny trailer that plays before the title while the game loads, and is a video file anybody can share. The hunter rides a deer, the fisherman swims after his boat, and a bear gets a neighbor while the farmer goes on selling and the store worker films it. Asked for by Chris, Dec 27. [claude]
 - [ ] 15.7 The game fits itself to the browser and computer it is opened on. Already there: it tests the graphics chip, picks Low, Medium or High, and corrects itself while you play. First: a clear message with what to do when a browser cannot run it (it needs WebGPU), and a check in Edge, Firefox and Safari. Then: see if older browsers can run a lighter version. Last: touch controls for phones and tablets, which is a job of its own
+- [~] 15.8 First steps for a new player. [claude] Built: one line at the top of the screen says what to do next, from digging the first bed to the first cash, then it goes away.
 
 ## Phase 16: The farmhand and the fields
 
