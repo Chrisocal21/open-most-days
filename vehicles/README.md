@@ -26,6 +26,15 @@ Each has a `.glb` model in `placeholders/` and four views in `placeholders/pictu
 
 The four pickups share one shape, so improving one can improve them all. The game already has its own tractor and plow.
 
+## Player pickup V01-P (approved visual, not implemented)
+
+Reuse the shared pickup shape. Chris approved the worn navy/cream original extended-cab truck, low entry, open bed and tailgate; see the reference recorded in [Asset Tracker](../docs/ASSET_TRACKER.md). It is the general-purpose vehicle for hunting, fishing, farming and local collection/delivery. Do not build a new base for each hobby.
+
+- Separate driver and passenger doors with hinge pivots; usable cab, seat, steering wheel, dashboard; front wheels steer and all four roll. Tailgate independently opens. Paint and glass remain separately editable. Use first-person entry/exit and accessible cargo attachment zones (future gameplay, Claude Code).
+- Never fuse tools, cooler, crates, toolbox, rod rack, bed accessories, roof/hood racks, animal cargo, hay, boxes, supplies or trailers to the truck. Make them reusable independent meshes/GLBs with appropriate attachment sockets. Keep the default bed empty. Use a shared hitch socket for the existing flat trailer and boat trailer. Proposed modular parts are not a requirement to simulate full mechanical repair.
+- Use existing node/part names where present and add stable new names only when actually needed; e.g. `door_driver`, `door_passenger`, `tailgate`, `steering_wheel`, `spot_driver`, `spot_hitch` and consistent cargo anchors. Hinge/axle origins must be tested. Removable parts should be independently selectable, hidden, swapped and persisted, without changing base geometry.
+- GLB export must be checked for named relevant nodes, distinct moving pieces, correct pivots, unobstructed cabin/bed, materials, and budget. Never accept a fused visual-only mesh as a fully interactive vehicle. Not authorized for Meshy; reuse first.
+
 ## Rules for whoever improves them
 
 Better shapes, wear, rust, mud, seams and textures are all welcome. Please keep these the same, or the vehicle will not work in the game:
