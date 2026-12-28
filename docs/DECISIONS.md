@@ -48,6 +48,10 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 
 - Dec 27, 2026: Chris asked to plan the full rural-life hobby expansion in GitHub: optional old-car collecting/customization, exploration/photography, foraging, woodworking/camping, production hobbies, collecting and deliveries. Canonical roadmap [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md); expand the already-named Still Runs Auto rather than duplicate shops, use owned/free assets first. Player can relax while the farm works. Planning scope approved, each new implementation/price/asset still requires review; current TRACKER order unchanged.
 
+- Dec 27, 2026: Buildings and other things for the property are bought in an app on your phone, not by walking up to them.
+- Dec 27, 2026: You give people jobs by opening Contacts on your phone and tapping their name, the way you call somebody in GTA.
+- Dec 27, 2026: The people need more moves. Where to get them is in [PARTS_LIST.md](PARTS_LIST.md), MO1 to MO6. It does not change the build order.
+
 ## Decided by the Forge
 
 Chris can change any of these.

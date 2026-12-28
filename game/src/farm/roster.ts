@@ -22,6 +22,18 @@ export const PEOPLE: { id: PersonId; name: string; work: string; /** Paid once (
   { id: 'clerk', name: CLERK_NAME, work: 'Market', fee: 0 },
 ];
 
+/** What each one says when you ring: in the morning, by day and in the evening. From docs/TALK_LINES.md. */
+const HELLO: Record<PersonId, [string, string, string]> = {
+  farmhand: ['Morning. Ready when you are.', 'Hey. Nice day for it.', 'Evening. We did all right today.'],
+  owen: ["Morning. Let's get moving.", 'Hey! Looking good today.', 'Evening. Still some daylight left.'],
+  tess: ['Morning. One thing at a time.', 'Hey. Nice weather for work.', "Evening. We've had a good rhythm."],
+  hunter: ['Quiet morning.', 'Hey there.', 'Evening. Woods are settling down.'],
+  butcher: ["Morning. What've you got?", 'Hey. Take your time.', 'Evening. Wrapping things up.'],
+  smoker: ['Well, hello there.', 'Hey, friend.', 'Evening. Nice quiet time.'],
+  clerk: ['Good morning, neighbor.', "Well, look who's here!", 'Evening! Take your time.'],
+};
+export const hello = (id: PersonId, hours: number): string => { const h = ((hours % 24) + 24) % 24; return HELLO[id][h >= 4 && h < 12 ? 0 : h >= 12 && h < 18 ? 1 : 2]; };
+
 export type Person = (typeof PEOPLE)[number] & { hired: boolean; /** At work, or with at least one job turned on. */ on: boolean; now: string; /** Jobs that want doing and are turned off. */ wants: number };
 /** How everybody is getting on. What the two who walk about are doing comes from outside, as only they know. */
 export function roster(g: Garden, doing: { farmhand: string; hunter?: string } & Partial<Record<MateId, string>>): Person[] {

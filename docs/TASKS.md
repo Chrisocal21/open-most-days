@@ -325,6 +325,7 @@ Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right afte
 - [~] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy. [claude] Built: one job, Harvest the field. He cuts every ripe strip, pours it into the truck and then the trailer, and drives both to the market.
 - [~] 16.11 Two more farmhands to hire, who split the jobs between them. [claude] Owen ($300) and Tess ($400), on the crew page once the bunkhouse is up
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
+- [ ] 16.13 More moves for the people: carrying, sitting, kneeling, chopping, casting a rod, waving, leaning and more. Asked for by Chris, Dec 27. Where to get them: MO1 to MO6 in `PARTS_LIST.md`. First try one free move on Eli's body and look at it up close.
 
 **Stop and look:** does the farm earn on its own while you garden?
 
@@ -367,6 +368,8 @@ From one farm to a business with people all over the map. Asked for by Chris, De
 - [ ] 19.4 More hunters to hire, each with their own jobs. [claude] Two stand-ins are in the game. No work yet.
 - [ ] 19.5 The Millers' markets: one in town and one by their farm, where you can sell too. [claude] Both buildings are there as stand-ins, marked Opening soon. No selling yet.
 - [ ] 19.6 Hunters who work for themselves, seen in the woods, and bring what they shoot to the Millers' markets. [claude] Two stand-ins are at the markets. No hunting yet.
+- [~] 19.7 Contacts on the phone: tap a name, they pick up, and their job menu opens. Asked for by Chris, Dec 27. [claude] Built: Contacts takes the place of Crew. Those who work for you come first, then who is for hire, then who is coming. The Hunter and Smokehouse apps are still there too.
+- [~] 19.8 Buy buildings on the phone, not by walking up. Asked for by Chris, Dec 27. [claude] Built: the Property app takes the place of Home base. Each building has a page with what it does, its price and a button to buy it. Once it is yours, its settings are on that page, and the garage's tool upgrades can be bought there too. The signs at Home only mark the spots now.
 
 **Stop and look:** does it feel like a business that you run?
 

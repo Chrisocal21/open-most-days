@@ -106,6 +106,19 @@ No new Meshy tokens. Each one needs its Meshy plan written down first. See the l
 | H3 | **Bear** | Sketchfab, "Realistic Animated Bear 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1 | CC BY 4.0. Realistic, 7,508 faces, 81 movements. Its maker says the bones have some problems. In the game, cut to 8 movements and one skin by `tools/animals/bear.mjs`. If its source is not good enough: "American Black Bear" by UC Davis TERC on Sketchfab, CC BY, a clear maker, but only 1 movement. | 9 | IN USE |
 | H4 | **Elk** | Sketchfab, "Realistic Animated Elk 3D Model" by WildMesh_3D: https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7 | CC BY 4.0. 7,886 faces, 53 movements. Same maker, same warning. | 9 | FOUND |
 
+### Moves for people
+
+Looked up Dec 27, 2026, for task 16.13. Eli has 28 bones with Mixamo names. None of these has been tried on him yet.
+
+| ID | Part | Where | License and cost | For | Phase | Status |
+|---|---|---|---|---|---|---|
+| MO1 | Moves we already own | `assets-library/farmhand8.glb`, `10`, `11` (get up, step down, sit). `fisherman.glb` set (talk with hands, listen). Project Baja people (sit, work, talk) | Chris's own | Sitting, talking up close, bench work. Only the farmhand files share Eli's bones | 16 | OWNED |
+| MO2 | Universal Animation Library 2: 130+ moves in the full set, with farming and fishing | quaternius.itch.io/universal-animation-library-2, "Standard", GLB inside | CC0. The Standard download is free and holds part of the set. The Source version is $14.99 or more | Farm and fishing work. The bones have other names, so the moves have to be fitted to Eli | 16 | FOUND |
+| MO3 | Universal Animation Library (the first one) | quaternius.itch.io/universal-animation-library | Listed as CC0, check on the page | Walking, sitting and everyday moves | 16 | LISTED |
+| MO4 | Meshy's own list of 500 to 600 ready moves | Meshy web app, Animate, on Eli's model | Their price page says 0 credits a clip in the web app, and that moves past a free set need a paid plan. Look at the cost shown before pressing. Only Chris presses it | The best fit: Eli's moves were made this way, so the bones should match | 16 | FOUND |
+| MO5 | Free Character Animations by RancidMilk, made from Carnegie Mellon's motion capture | rancidmilk.itch.io/free-character-animations | The page says free to use, change and share, but not to sell as animations. Read it before use | Real human movement | 16 | LISTED |
+| MO6 | Mixamo | mixamo.com | Free in a game, but the raw files may not be handed out. **This repo is public, so they stay out** | Nothing, unless Adobe says otherwise | none | NOT ALLOWED |
+
 ### Animals, snow and sound
 
 Found by web search on Dec 26, 2026. Open the page and read its license before using any of them.

@@ -6,7 +6,7 @@ import { FARMYARD, toWorld, type Building } from '../world/farmyard';
 
 type Spot = { x: number; z: number };
 export type BuildId = 'cover' | 'silos' | 'storage' | 'garage' | 'hunting' | 'fishing' | 'hydro' | 'coop' | 'bunkhouse';
-export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign you build it from. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
+export type Build = { name: string; /** Paid once ($). */ price: number; /** What it does for you, and where it goes, for the phone. */ about: string; where: string; /** The sign that marks its spot. Its front looks along `yaw`. */ sign: Spot & { yaw: number }; /** The corners it will stand on, staked out until then. */ corners: Spot[]; /** What you bump into once it is up: square posts, this thick. */ posts: Spot[]; thick: number; /** Which way its south side looks. */ yaw: number; /** Round walls, and how thick through they are (m). */ round?: (Spot & { r: number })[]; /** Anything else you bump into. */ walls?: Pick<Building, 'x' | 'z' | 'yaw' | 'solid'>[] };
 
 /** The machinery cover: a roof on posts over the harvester, the grain truck and the trailer. It stands along the south side of the farm lane, in the yard's own metres (machines.ts). The wide gap in its side is where the truck drives out and the trailer comes in. */
 export const COVER = { west0: 14, west1: 43, south0: 5, south1: 17.2, eaves: 4.5, rise: 2.1, bays: [14, 22, 34, 43] };
@@ -114,8 +114,6 @@ CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x
   const at = [atCoop(-YW, YB - 1), atCoop(YW, YB - 1), atCoop(-YW, YF), atCoop(YW, YF)], xs = at.map((p) => p.x), zs = at.map((p) => p.z), c = Math.cos(COOP.yaw), s = Math.sin(COOP.yaw);
   CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });
 }
-/** Seconds you hold to put one up. */
-export const RAISING = 2.4;
 /** How much faster the machines run once they are kept under the cover. */
 export const DRY = 1.15;
 

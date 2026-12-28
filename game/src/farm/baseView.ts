@@ -462,7 +462,7 @@ function plot(id: BuildId, k: Kit, heightAt: Height): Sign[] {
   k.box(0, 0.86, 0, 1.9, 0.7, 0.04, plank);
   for (const p of corners) k.at(p.x, heightAt(p.x, p.z), p.z, 0.4).post(0, -0.3, 0, 0.055, 1.25, gray).box(0, 0.78, 0, 0.075, 0.1, 0.075, ribbon).box(0.12, 0.8, 0, 0.2, 0.05, 0.01, ribbon);
   const face = { ...out(0.02), yaw: s.yaw };
-  return [{ ...face, text: name.toUpperCase(), y: y + 1.38, w: 1.8, h: 0.32, style: 'board' }, { ...face, text: `BUILD IT  $${price.toLocaleString('en-US')}`, y: y + 1.04, w: 1.8, h: 0.32, style: 'paint' }];
+  return [{ ...face, text: name.toUpperCase(), y: y + 1.38, w: 1.8, h: 0.32, style: 'board' }, { ...face, text: `BUY BY PHONE  $${price.toLocaleString('en-US')}`, y: y + 1.04, w: 1.8, h: 0.32, style: 'paint' }];
 }
 
 export type BaseView = { object: Object3D; update(g: Garden): void; ready(on: boolean): void };

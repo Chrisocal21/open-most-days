@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 56 | 35% |
-| Still to do | 101 | 64% |
-| **All** | **158** | `▒▒▒▒░░░░░░` |
+| Built or partly built, waiting for you to look | 58 | 36% |
+| Still to do | 102 | 63% |
+| **All** | **161** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
 
@@ -60,7 +60,7 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 | | What | Where it stands |
 |---|---|---|
 | 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6), the hydroponic house (18.7) and the chicken coop (18.8) are all built, waiting for a look |
-| 2 | **Growing the business** (19.1 to 19.6): the hunter uses your shed, a crew page, a bunkhouse, two more farmhands (16.11, 18.9), more hunters, and the Millers' markets | **Next up.** Asked for by Chris, Dec 27. 19.1 to 19.3, the two farmhands (16.11) and picking strips for each (18.9) are built, waiting for a look. The rest are stand-ins that do nothing yet. More hunters (19.4) are next |
+| 2 | **Growing the business** (19.1 to 19.6): the hunter uses your shed, a crew page, a bunkhouse, two more farmhands (16.11, 18.9), more hunters, and the Millers' markets | **Next up.** Asked for by Chris, Dec 27. 19.1 to 19.3, the two farmhands (16.11) picking strips for each (18.9), Contacts (19.7) and buying buildings on the phone (19.8) are built, waiting for a look. The rest are stand-ins that do nothing yet. More hunters (19.4) are next |
 | 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Stage 1 driving approved; Chris selected Salvage Road's existing El Cajon. Optimize source geometry before integration; not yet built/tested in OMD. [Reuse plan](docs/PLAYER_PICKUP.md). Cargo and attachments wait for review. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
 | 5 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
@@ -103,9 +103,9 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
 | Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
-| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒▒░░` | 0 | 9 | 3 | 75% |
+| Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 9 | 4 | 69% |
 | Now | 18. The home base | `▒▒▒▒▒▒▒▒▒▒` | 0 | 9 | 0 | 100% |
-| Now | 19. Growing the business | `▒▒▒▒▒░░░░░` | 0 | 3 | 3 | 50% |
+| Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 5 | 3 | 63% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |

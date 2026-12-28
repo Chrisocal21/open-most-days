@@ -20,7 +20,7 @@ import { elevationDeg, moonPhase, sunDirection } from '../land/world/clock';
 export type AppId = 'jobs' | 'base' | 'supply' | 'smoke' | 'hunter' | 'clothes' | 'money' | 'map' | 'weather';
 /** In the order they are on the home screen. A new business is one more here, and its page in apps.ts. */
 export const APPS: { id: AppId; name: string }[] = [
-  { id: 'jobs', name: 'Crew' }, { id: 'base', name: 'Home base' }, { id: 'supply', name: 'Supply line' }, { id: 'smoke', name: 'Smokehouse' }, { id: 'hunter', name: 'Hunter' },
+  { id: 'jobs', name: 'Contacts' }, { id: 'base', name: 'Property' }, { id: 'supply', name: 'Supply line' }, { id: 'smoke', name: 'Smokehouse' }, { id: 'hunter', name: 'Hunter' },
   { id: 'clothes', name: 'Clothes' }, { id: 'money', name: 'Money' }, { id: 'map', name: 'Map' }, { id: 'weather', name: 'Weather' },
 ];
 export const dollars = (n: number) => `$${n.toLocaleString('en-US')}`;

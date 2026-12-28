@@ -78,7 +78,7 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
     special(eye, ahead) {
       for (const { who, at } of people) {
         if (!here(who) || Math.hypot(eye.x - who.x, eye.z - who.z) > REACH || boxAhead(eye, ahead, REACH, who.x, at.position.y + 0.95, who.z, 0.7, 1.9, 0.7) === null) continue;
-        return { hint: `${who.name}, ${who.work.toLowerCase()}: "${line(who)}"${!who.yours ? '' : who.id in MATES ? ` ${dollars(who.yours.fee)} to hire: press J, then Crew` : ' Not for hire yet'}`, ok: false };
+        return { hint: `${who.name}, ${who.work.toLowerCase()}: "${line(who)}"${!who.yours ? '' : who.id in MATES ? ` ${dollars(who.yours.fee)} to hire: press J, then Contacts` : ' Not for hire yet'}`, ok: false };
       }
       const m = MARKETS.find((s) => Math.hypot(eye.x - s.x, eye.z - s.z) < 7);
       return m && boxAhead(eye, ahead, REACH, m.x, heightAt(m.x, m.z) + 0.8, m.z, 2 * SHOP.half, 1.6, 2 * SHOP.front) !== null ? { hint: m.about, ok: false } : null;

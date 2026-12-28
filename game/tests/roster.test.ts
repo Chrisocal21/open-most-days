@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUTCHERY } from '../src/farm/butcher';
 import { newGarden } from '../src/farm/garden';
-import { PEOPLE, hirePerson, putToWork, roster, type PersonId } from '../src/farm/roster';
+import { PEOPLE, hello, hirePerson, putToWork, roster, type PersonId } from '../src/farm/roster';
 import { pack, unpack } from '../src/farm/save';
 import { SMOKERY } from '../src/farm/smokehouse';
 
@@ -35,5 +35,13 @@ describe('the crew', () => {
     const g = newGarden(); g.beds.set('1,2', { x: 1, z: 2, wet: 0, plant: { crop: 'corn', planted: 0, grown: 0.2, set: Array(15).fill(500) } });
     const before = find(g, 'farmhand').wants; expect(before).toBeGreaterThan(0); g.hand.jobs.water = true; expect(find(g, 'farmhand')).toMatchObject({ wants: before - 1, on: true, now: 'All caught up' });
     g.hunt.hunter.jobs.deer = true; expect(find(g, 'hunter')).toMatchObject({ on: true, now: 'Following a deer' }); expect(roster(g, { farmhand: '' }).find((p) => p.id === 'hunter')!.now).toBe('Not here yet');
+  });
+});
+
+describe('ringing somebody', () => {
+  it('everybody says something, and it fits the time of day, however long the farm has run', () => {
+    for (const { id } of PEOPLE) for (let h = 0; h < 24; h++) expect(hello(id, h).length).toBeGreaterThan(3);
+    expect(hello('farmhand', 8)).toMatch(/Morning/); expect(hello('farmhand', 20)).toMatch(/Evening/); expect(hello('farmhand', 2)).toMatch(/Evening/);
+    expect(hello('farmhand', 24 * 9 + 14)).toBe(hello('farmhand', 14));
   });
 });

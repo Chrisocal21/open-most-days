@@ -10,10 +10,10 @@ Asked for by Chris, Dec 27, 2026. Part of the plan. The front page is [MASTER.md
 
 The same way every time, so the next one is quick to add:
 
-1. A small wooden sign stands on an empty, marked spot at Home, with the name and the price.
-2. Walk up and hold to build it. The money comes out of your cash and the building appears, finished.
+1. A small wooden sign stands on an empty, marked spot at Home, with the name and the price. It only marks the spot.
+2. Buy it in the Property app on your phone (changed by Chris, Dec 27: no walk-up buying). The money comes out of your cash and the building appears, finished.
 3. It has a bench or a door to use by hand, and a spot to park or load beside it.
-4. It has a page on the phone. A worker can run it later.
+4. It has its own page in the Property app. A worker can run it later.
 
 Nothing you can do today gets locked behind a building. Each one adds something. Buildings never break, and old saves load with the spots empty.
 

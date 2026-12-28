@@ -1,9 +1,9 @@
-/** The home base by hand: walk up to a sign, hold to build, and the walls you bump into afterwards. */
+/** The home base by hand: what a plot's sign says, the benches and bins inside, and the walls you bump into. Buying is on the phone (src/phone/apps.ts). */
 import { Vector3, type Object3D } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { pushOutOf } from '../world/farmyard';
 import type { Buildings } from '../world/buildings';
-import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, PICKUP, VEG_BIN, WORKBENCH, RAISING, has, raise, type BuildId } from './base';
+import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, PICKUP, VEG_BIN, WORKBENCH, has } from './base';
 import { createBaseView, type Produce } from './baseView';
 import { TUNES, TUNE_IDS, nextTune, tune } from './garage';
 import { BASKET, CROP_NAME, carried } from './garden';
@@ -22,15 +22,8 @@ const TUNING = 3;
 
 export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce, pickup: Object3D): HomeBase {
   const view = createBaseView(valley.heightAt, farm, produce, pickup), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
-  let part = 0, on: BuildId | null = null, knock = 0, packed = 0, worked = 0;
+  let knock = 0, packed = 0, worked = 0;
   view.update(garden);
-  const hold = (id: BuildId, dt: number) => {
-    if (on !== id) { on = id; part = 0; knock = 0; }
-    if ((knock -= dt) <= 0) { knock = 0.4; sounds.play('hoe', 1, 1.5); }
-    if ((part += dt / RAISING) < 1) return;
-    part = 0;
-    if (raise(garden, id)) { sounds.play('plant', 1.3, 0.6); changed(); }
-  };
   /** The hatch at the foot of the silos' lift. */
   const atHatch = (eye: Vector3, ahead: Vector3): Special | null => {
     if (!has(garden, 'silos') || boxAhead(eye, ahead, REACH, HATCH.x, valley.heightAt(HATCH.x, HATCH.z) + HATCH.high, HATCH.z, 1.2, 1.1, 1.2) === null) return null;
@@ -93,11 +86,8 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
         if (has(garden, id) || Math.abs(eye.x - s.x) > REACH + 1 || Math.abs(eye.z - s.z) > REACH + 1) continue;
         local.set(eye.x - s.x, eye.y - valley.heightAt(s.x, s.z), eye.z - s.z).applyAxisAngle(up, -s.yaw); look.copy(ahead).applyAxisAngle(up, -s.yaw);
         if (boxAhead(local, look, REACH, 0, 1.1, 0, 1.9, 1.3, 0.2) === null) continue;
-        const { cash } = garden.stand, cost = `$${price.toLocaleString('en-US')}`;
-        if (cash < price) return { hint: `${name}, ${cost}. You have $${cash.toLocaleString('en-US')} on you`, ok: false };
-        return { hint: on === id && part > 0 ? `Building, ${Math.round(part * 100)}%` : `Hold to build the ${name.toLowerCase()} for ${cost}`, ok: true, hold: true, act: () => hold(id, dt) };
+        return { hint: `${name}, $${price.toLocaleString('en-US')}. To buy it, press J and open Property`, ok: false };
       }
-      part = 0;
       return null;
     },
     push(x, z, r) {
