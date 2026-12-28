@@ -55,3 +55,9 @@ Chris asked to plan all hobby ideas in GitHub. [HOBBIES_AND_REUSE.md](HOBBIES_AN
 - Claude: check git status, read the current tracker, use the approved Stage 1 plan when reaching the vehicle task, and do one tested milestone at a time.
 - ChatGPT: check the registry before each mockup. Make one new reference at a time, record the prompt and status, and wait for visual approval. Never remake an existing approved reference or submit it to Meshy without explicit scope and cost approval.
 - No game code changed, no new GLB produced, and no Meshy credits spent during this documentation handoff. Prior raw bunkhouse creation is already tracked separately.
+
+## Dec 28 — title philosophy and recreation (Chris approved design direction)
+
+**Open Most Days means the player can choose to take a day off.** A player-operated market is open when the player or an assigned working employee covers it; without coverage it closes. Farmhands can handle assigned farm work; unstaffed manual tasks wait. The player should be free to spend the day living, not be chained to the farm. Exact schedules, role rules and economy balance are pending review.
+
+Chris approved the wider reuse direction and requested pool/darts at a neighborhood bar, an arcade, mini golf, bowling and similar recreation. [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) records the approved direction, proposed venue concepts, reuse paths and smallest playable phases. No new implementation tasks or build-order changes, no unapproved Meshy, no new GLBs. Select a recreation slice after current blockers with Chris.
