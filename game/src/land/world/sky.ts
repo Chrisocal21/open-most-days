@@ -29,6 +29,8 @@ const ENV_DEG = 1.5, ENV_STALE = 0.25;
  * what keeps a moonless valley readable on a TV instead of black.
  */
 const ENV_DAY = 0.25, ENV_NIGHT = 1.5;
+/** The brightness at which the sky starts to ease off, the most it goes over that, and how much brighter the sun's disc is (linear, before exposure). */
+const SKY_SOFT = 0.9, SKY_MORE = 2, SUN_DISC = 60;
 /** Seconds for the exposure (and the colour grade with it) to settle (time constant). */
 const EXPOSURE_TAU = 1.5;
 /** Metres over which the haze thins by e above 40 m (the backdrop's 300–900 m peaks must still fade into the sky). */
@@ -91,7 +93,12 @@ function makeSkyMesh(night: Node<'color'>): SkyMesh {
   const base = sky.material.colorNode as Node<'vec4'>;
   const dir = normalize(positionWorld.sub(cameraPosition));
   const glow = mix(1.6, 0.7, smoothstep(0, 0.6, max(dir.y, 0))); // paler near the horizon, deeper overhead
-  sky.material.colorNode = vec4(base.rgb.add(night.mul(glow)), 1);
+  // Looking at the sun: the air round it is many times brighter than the rest of the sky, and the disc tens of thousands of times. As they
+  // were, the haze came out as one white hole and the bloom spread the disc over half the ground. Past `SKY_SOFT` the sky brightens ever
+  // slower, by `SKY_MORE` at most, in its own hue; the disc is a fixed step brighter, just enough for the bloom to put a small halo on it.
+  const peak = max(max(base.r, base.g), max(base.b, 1e-4)), over = max(peak.sub(SKY_SOFT), 0);
+  const eased = min(peak, SKY_SOFT).add(float(1).sub(exp(over.div(-SKY_MORE))).mul(SKY_MORE)), disc = smoothstep(200, 2000, peak).mul(SUN_DISC);
+  sky.material.colorNode = vec4(base.rgb.mul(eased.add(disc).div(peak)).add(night.mul(glow)), 1);
   return sky;
 }
 

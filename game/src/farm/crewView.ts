@@ -37,7 +37,7 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
   const bone = (n: string) => { const b = scene.getObjectByName(`mixamorig${n}`); if (!b) throw new Error(`farmhand.glb has no bone ${n}`); return b; };
   const B = { rh: bone('RightHand'), lh: bone('LeftHand'), ra: bone('RightArm'), la: bone('LeftArm'), rf: bone('RightForeArm'), lf: bone('LeftForeArm') };
   const mixer = new AnimationMixer(scene), acts = {} as Record<Move, AnimationAction>;
-  for (const m of ['idle', 'walk', 'run', 'plant', 'pick', 'hoe', 'water', 'brow'] as Move[]) {
+  for (const m of ['idle', 'sit', 'walk', 'run', 'plant', 'pick', 'hoe', 'water', 'brow'] as Move[]) {
     const c = clips.find((a) => a.name === m);
     if (!c) throw new Error(`farmhand.glb has no ${m}`);
     acts[m] = mixer.clipAction(c); acts[m].play(); acts[m].setEffectiveWeight(m === 'idle' ? 1 : 0);
@@ -64,6 +64,8 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
   const at = (o: Object3D, out: Vector3) => body.worldToLocal(o.getWorldPosition(out));
   const gestures = createGestures(body, mixamo(scene));
   let last: Move = 'idle', tip = 0;
+  acts.sit.time = Math.random() * acts.sit.getClip().duration; acts.sit.timeScale = 0.8;
+  const loops = (m: Move) => m === 'idle' || m === 'sit' || m === 'walk' || m === 'run';
   return {
     body,
     spout: (out) => can.localToWorld(out.set(0, 0.17, -0.268)),
@@ -76,17 +78,17 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
       body.position.set(hand.x, heightAt(hand.x, hand.z), hand.z);
       body.rotation.y = hand.yaw;
       const { move } = hand;
-      if (move !== last) { if (move !== 'idle' && move !== 'walk' && move !== 'run') acts[move].time = 0; last = move; }
-      for (const m in acts) { const act = acts[m as Move], w = act.getEffectiveWeight(), to = Number(m === move); act.setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * 9)); }
+      if (move !== last) { if (!loops(move)) acts[move].time = 0; last = move; }
+      for (const m in acts) { const act = acts[m as Move], w = act.getEffectiveWeight(), to = Number(m === move); act.setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * (acts.sit.getEffectiveWeight() > 0 || move === 'sit' ? 5 : 9))); }
       acts.walk.timeScale = WALK / WALK_FITS; acts.run.timeScale = RUN / RUN_FITS;
-      if (hand.seconds && move !== 'idle' && move !== 'walk' && move !== 'run') acts[move].timeScale = acts[move].getClip().duration / hand.seconds;
+      if (hand.seconds && !loops(move)) acts[move].timeScale = acts[move].getClip().duration / hand.seconds;
       gestures.undo();
       mixer.update(dt);
       const hauling = any && (move === 'walk' || move === 'run' || move === 'idle');
       if (hauling) for (const [arm, fore, end, side] of [[B.la, B.lf, B.lh, 1], [B.ra, B.rf, B.rh, -1]] as const) { aim(arm, fore, v(side * 0.25, -1, 0.12)); aim(fore, end, v(side * -0.12, 0.02, 1)); }
-      gestures.apply(dt, greet, hand.yaw, !any && (move === 'idle' || move === 'brow'));
+      gestures.apply(dt, greet, hand.yaw, !any && (move === 'idle' || move === 'brow'), hand.phone);
       body.updateMatrixWorld(true);
-      basket.visible = hauling || (any && move === 'pick'); hoe.visible = move === 'hoe'; can.visible = move === 'water';
+      basket.visible = hauling || (any && (move === 'pick' || move === 'sit')); hoe.visible = move === 'hoe'; can.visible = move === 'water';
       if (hauling) { at(B.lh, a); at(B.rh, b); basket.position.set((a.x + b.x) / 2, Math.min(a.y, b.y) - 0.06, Math.max(a.z, b.z) + 0.06); basket.rotation.y = 0; }
       else if (basket.visible) basket.position.set(-0.45, 0, 0.3);
       let high = 0;
@@ -96,7 +98,7 @@ function createWorker(scene: Object3D, clips: AnimationClip[], tools: Tools, hei
       body.updateMatrixWorld(true);
     },
     ready(on) {
-      for (const o of [body, carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
+      for (const o of [body, gestures.phone!, carried, spuds, bulbs, berries, heads, ears, roots, hoe, can, basket]) o.visible = on;
       if (on) { carried.count = spuds.count = bulbs.count = berries.count = heads.count = ears.count = roots.count = 1; mesh.castShadow = true; }
     },
   };

@@ -16,7 +16,7 @@ export const MEET = 9, TALK = 3.6, PART = 16;
 /** Seconds a greeting lasts, how long the second one takes to answer, how long before the same two greet again, and how long each talks for. */
 export const WAVE = 2.6, ANSWER = 0.6, AGAIN = 100, TURN = 4;
 /** Seconds two people talk for, then leave each other be. */
-export const CHAT = 24, QUIET = 20;
+export const CHAT = 24, QUIET = 76;
 
 type Pair = { /** Seconds since they met. */ t: number; near: boolean };
 export class Greetings {

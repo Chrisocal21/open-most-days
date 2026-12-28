@@ -14,7 +14,7 @@ import type { Bare } from '../land';
 import type { Pose } from './car';
 import { doorSolid, inDoorway, inFrame, inRoom, openLeaf, pushOutOfAll, shutDoor, swing } from './room';
 import { HOMES } from './roomHomes';
-import { createRoomView } from './roomView';
+import { createRoomsView } from './roomView';
 import { bunkWalls, storeyFloor, storeyOf } from './bunk';
 import { BEDS, livesIn, ownerOf } from './cast';
 import { BENCH, BUILDS, BUNK, ROOMS, bunkLevel, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, FISH_SHED, has, type BuildId } from './base';
@@ -49,8 +49,9 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
   const property = createPropertyView(farm.mesh, valley), bridge = createBridgeView(farm.mesh, valley);
   // the rooms in the bunkhouse, four downstairs and four over them: each door and light is as you left it until you close the game
   const level = bunkLevel(valley.heightAt), you = { x: 0, z: 0, storey: 0 };
-  const rooms = BEDS.map((_, i) => { const storey = i >> 2, m = ROOMS[i % 4], name = ownerOf(i); return { m, storey, name, door: shutDoor(), lit: false, lived: false, view: createRoomView(m, level + storeyFloor(storey), i + 1, name, HOMES[i], farm.room) }; });
-  view.object.add(raising.object, property.object, bridge.object, ...rooms.map((q) => q.view.object));
+  const rooms = BEDS.map((_, i) => { const storey = i >> 2, m = ROOMS[i % 4], name = ownerOf(i); return { m, storey, name, door: shutDoor(), lit: false, lived: false }; });
+  const lodgings = createRoomsView(rooms.map(({ m, storey, name }, i) => ({ m, floor: storeyFloor(storey), number: i + 1, name, home: HOMES[i] })), level, farm.room);
+  view.object.add(raising.object, property.object, bridge.object, lodgings.object);
   let holding: BuildId | null = null, quarters = 0, seen = false, done = has(garden, 'fishing'), worn: Bare | null = null, wornKey = '';
   /** How far off you can put it, and how near (m). */
   const FAR = 24, CLOSE = 7;
@@ -229,8 +230,9 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
         const { door } = q, lived = livesIn(garden, i);
         if (lived !== q.lived) q.lived = q.lit = lived; // moved in: the light goes on
         if (!door.open && door.k > 0 && q.storey === you.storey && inDoorway(q.m, you.x, you.z)) door.open = true; // you stepped into it as it was closing
-        swing(door, dt); q.view.update(up, door, q.lit, lived, near);
+        swing(door, dt);
       }
+      lodgings.update(up, near, rooms);
       view.update(garden); property.update(garden); bridge.update(garden); tread();
       if (mended(garden) !== crossed) { crossed = mended(garden); changed(); }
       if (crossed && !paved) { paved = true; for (const p of APPROACH) wear(p, true); }
@@ -239,7 +241,7 @@ export function createHomeBase({ garden, changed }: Pick<Gardening, 'garden' | '
       if (!seen) raising.ghost(null, true); // your hands are busy with something else
       seen = false;
     },
-    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); for (const q of rooms) q.view.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
+    ready(on) { view.ready(on); raising.ready(on); property.ready(on); bridge.ready(on); lodgings.ready(on); if (!on) { view.update(garden); property.update(garden); bridge.update(garden); } },
     place(id) { if (placeable(id)) { holding = id; quarters = 0; } },
     turn() { if (!holding) return false; quarters = (quarters + 1) % 4; return true; },
     cancel() { if (!holding) return false; holding = null; raising.ghost(null, true); return true; },

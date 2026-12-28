@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 76 | 40% |
+| Built or partly built, waiting for you to look | 77 | 41% |
 | Still to do | 112 | 59% |
-| **All** | **189** | `▒▒▒▒░░░░░░` |
+| **All** | **190** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
 
@@ -129,7 +129,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
-| Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 4 | 8 | 33% |
+| Later | 15. The look and the sound | `▒▒▒▒░░░░░░` | 0 | 5 | 8 | 38% |
 | On hold | 2. The first square mile | `▒▒▒▒▒▒▒░░░` | 0 | 8 | 4 | 67% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |

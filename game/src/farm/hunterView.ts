@@ -52,9 +52,9 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   const shapes = [skin, ...his];
   for (const m of shapes) { m.boundingSphere = new Sphere(v(0, 0.5, 0), 1.4); m.castShadow = m.receiveShadow = true; }
   const bone = (n: string) => scene.getObjectByName(`mixamorig${n}`)!, B = { rh: bone('RightHand'), lh: bone('LeftHand'), ra: bone('RightArm'), la: bone('LeftArm'), rf: bone('RightForeArm'), lf: bone('LeftForeArm'), sp: bone('Spine') };
-  type Act = 'idle' | 'walk' | 'run' | 'plant' | 'brow';
-  const mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>, plays: Record<HunterMove, Act> = { idle: 'idle', walk: 'walk', run: 'run', sneak: 'walk', draw: 'idle', skin: 'plant', cut: 'idle', brow: 'brow' };
-  for (const m of ['idle', 'walk', 'run', 'plant', 'brow'] as Act[]) { acts[m] = mixer.clipAction(clips.find((c) => c.name === m)!); acts[m].play(); acts[m].setEffectiveWeight(Number(m === 'idle')); }
+  type Act = 'idle' | 'sit' | 'walk' | 'run' | 'plant' | 'brow';
+  const mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>, plays: Record<HunterMove, Act> = { idle: 'idle', sit: 'sit', walk: 'walk', run: 'run', sneak: 'walk', draw: 'idle', skin: 'plant', cut: 'idle', brow: 'brow' };
+  for (const m of ['idle', 'sit', 'walk', 'run', 'plant', 'brow'] as Act[]) { acts[m] = mixer.clipAction(clips.find((c) => c.name === m)!); acts[m].play(); acts[m].setEffectiveWeight(Number(m === 'idle')); }
 
   const string = [0, 1].map(() => new Mesh(new CylinderGeometry(0.0022, 0.0022, 1, 4).translate(0, 0.5, 0), new MeshStandardNodeMaterial({ color: 0x2a2622, roughness: 0.9 }))), arrow = createArrow(), pack = new Group();
   bow.add(...string, arrow); bow.traverse((o) => { o.castShadow = true; }); body.add(bow, pack);
@@ -112,12 +112,12 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       low += (Number(move === 'sneak' || move === 'draw') - low) * Math.min(1, dt * 5); raised += (Number(move === 'draw') - raised) * Math.min(1, dt * 7);
       body.position.set(hunter.x, heightAt(hunter.x, hunter.z), hunter.z); body.rotation.y = hunter.yaw;
       const act = plays[move];
-      for (const m in acts) { const w = acts[m as Act].getEffectiveWeight(), to = Number(m === act); acts[m as Act].setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * 9)); }
+      for (const m in acts) { const w = acts[m as Act].getEffectiveWeight(), to = Number(m === act); acts[m as Act].setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * (acts.sit.getEffectiveWeight() > 0 || move === 'sit' ? 5 : 9))); }
       acts.walk.timeScale = hunter.speed / WALK_FITS || 1; acts.run.timeScale = hunter.speed / RUN_FITS || 1;
       gestures.undo();
       mixer.update(dt);
       if (low > 0.01) { inv.setFromAxisAngle(a.set(1, 0, 0), low * (0.42 - raised * 0.3)); B.sp.quaternion.multiply(inv); }
-      const holding = move !== 'skin' && move !== 'cut' && move !== 'brow';
+      const holding = move !== 'skin' && move !== 'cut' && move !== 'brow' && move !== 'sit';
       if (move === 'cut') { // his left hand holds it still on the table and the right one draws the knife
         const s = Math.sin((saw += dt) * 7) * 0.22;
         aim(B.la, B.lf, v(0.25, -0.95, 0.35)); aim(B.lf, B.lh, v(-0.3, -0.12, 0.95)); aim(B.ra, B.rf, v(-0.25, -0.95, 0.3 + s)); aim(B.rf, B.rh, v(0.3, -0.15, 0.9));
@@ -126,15 +126,16 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
         aim(B.la, B.lf, v(0.35 - raised * 0.15, -1 + raised * 0.95, 0.15 + raised * 1), 1); aim(B.lf, B.lh, v(0.05 - raised * 0.05, -0.75 + raised * 0.75, 0.65 + raised * 0.4), 1);
         if (raised > 0.05) { aim(B.ra, B.rf, v(-0.9, 0.05, 0.75 - hunter.drawn * 0.9), raised); aim(B.rf, B.rh, v(0.95, 0.02, 0.35), raised); }
       }
-      gestures.apply(dt, greet, hunter.yaw, move === 'idle' || move === 'brow');
+      gestures.apply(dt, greet, hunter.yaw, move === 'idle' || move === 'brow', hunter.phone);
       body.updateMatrixWorld(true);
       bow.visible = true;
       if (holding) { at(B.lh, a); bow.position.copy(a).add(b.set(-0.02, -0.02, 0.06 + raised * 0.06)); bow.rotation.set((1 - raised) * 1.15, Math.PI, (1 - raised) * 0.2, 'YXZ'); }
+      else if (move === 'sit') { bow.position.set(0.44, 0.5, -0.42); bow.rotation.set(-0.12, Math.PI / 2, 0.16); } // leaning on the seat
       else { bow.position.set(0.05, 1.1, -0.2); bow.rotation.set(0.1, Math.PI / 2, 0.5); }
       arrow.visible = raised > 0.6 && hunter.drawn > 0; nock.set(0, 0.02, 0.1 + 0.4 * hunter.drawn); arrow.position.copy(nock);
       string.forEach((s, i) => { a.set(0, (i ? -1 : 1) * 0.24 * BOW, 0.1); s.position.copy(nock); b.copy(a).sub(nock); s.scale.set(1, b.length(), 1); s.quaternion.setFromUnitVectors(up, b.normalize()); });
       const load = Math.min(3, Math.ceil(heft(hunter.work.game) / 3)); pack.visible = load > 0; pack.children.forEach((m, i) => { m.visible = i < load; });
-      pack.rotation.x = low * 0.3;
+      pack.rotation.x = low * 0.3; pack.position.set(move === 'sit' ? -0.7 : 0, move === 'sit' ? -1.02 : 0, 0); // off their back
     },
     // his shadow too: he starts out too far off to have one, and making it when you first walk up froze the picture for most of a second
     ready(on) { if (on) for (const m of shapes) m.castShadow = true; object.traverse((o) => { if ((o as Mesh).isMesh) o.frustumCulled = !on; if (on) o.visible = true; }); if (on) for (const m of piles) m.count = 1; },

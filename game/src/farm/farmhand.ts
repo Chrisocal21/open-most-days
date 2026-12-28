@@ -16,8 +16,9 @@ import { unload, type Barrel } from './planters';
 import { FULL_LOAD, crops, fillBaskets, sellBasket } from './cargo';
 import { PICKUP, Road, behind, sellLegs } from './trucks';
 import { STAND, STORE, collect, stock } from './stand';
+import { Rest } from './rest';
 
-export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
+export type Move = 'idle' | 'sit' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
 export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'loaded' | 'plowed' | 'cut' | 'packed' | 'hens'; x: number; z: number; bed?: Bed; n?: number };
 
@@ -31,6 +32,8 @@ const CRATEFUL = 10;
 const HANDFUL = 6;
 /** Where he waits, and the way from the garden down the drive to the highway. */
 export const HOME: Pt = { x: -219.5, z: -87 };
+/** The way they look while they wait: out over the yard. */
+export const FACES = Math.atan2(5, 9);
 export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }];
 /** And from the farm lane straight over the grass to the front of the market. */
 export const TO_MARKET: Pt[] = [{ x: -220, z: -60 }, { x: -220.5, z: -29 }, { x: -229, z: -9.5 }];
@@ -110,12 +113,15 @@ export class Farmhand {
   private done = false;
   private drive: { what: Drive; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
   private rest = 0;
+  private readonly lounge: Rest;
+  /** Looking at their phone, sitting down. */
+  get phone() { return this.lounge.phone; }
   /** Out of the cab, emptying the pickup. */
   private out = false;
 
   constructor(private readonly g: Garden, private readonly did: (d: Did) => void, readonly yard = new Yard(), private readonly self: Self = ELI) {
     if (self.from) { this.x = self.from.x; this.z = self.from.z; }
-    yard.crew.push(this);
+    yard.crew.push(this); this.lounge = new Rest(yard.crew.length * 31);
   }
   get tractor() { return this.yard.tractor; }
   get harvester() { return this.yard.harvester; }
@@ -147,7 +153,8 @@ export class Farmhand {
       if (next && !(next.job === 'home' && this.task)) { this.task = next; this.acting = -1; }
     }
     const t = this.task;
-    if (!t) { this.stand(); return; }
+    if (!t) { this.stand(dt); return; }
+    if (this.lounge.rise(dt)) { this.speed = 0; this.move = 'idle'; return; }
     if (this.acting < 0) {
       if (!t.still()) { this.task = null; this.rest = 0; return; }
       if (this.walk(dt, t.path)) { this.acting = 0; this.done = false; if (t.face) this.yaw = Math.atan2(t.face.x - this.x, t.face.z - this.z); }
@@ -160,8 +167,9 @@ export class Farmhand {
     if (this.acting >= t.seconds) { this.task = null; this.acting = -1; this.rest = 0; }
   }
 
-  private stand() {
-    this.speed = 0; this.move = 'idle';
+  /** Nothing to do: by their seat, and after a moment in it. */
+  private stand(dt = 0) {
+    this.speed = 0; this.move = this.lounge.wait(dt); this.yaw += Math.atan2(Math.sin(FACES - this.yaw), Math.cos(FACES - this.yaw)) * Math.min(1, dt * 4);
     this.doing = Object.values(this.me.jobs).some(Boolean) ? 'All caught up' : 'Waiting for a job';
   }
   /** One step along the path. True once he is there. */
@@ -270,7 +278,7 @@ export class Farmhand {
     if (jobs.dig && (s = at(n.patch))) { const d = s; return set(work('dig', 'Digging beds', d, 'hoe', 2, 0.5, () => { if (dig(g, d.x, d.z)) this.did({ what: 'dug', ...middleOf(d) }); }, () => !g.beds.has(bedKey(d.x, d.z)))); }
     if (cash) return set(visit('Fetching the cash from the stand', 'cash'));
     if (packing) return set(packing);
-    if (far(this, this.home) > 1) return { job: 'home', text: '', path: walkTo(this, this.home), face: { x: this.home.x + 5, z: this.home.z + 9 }, move: 'brow', seconds: 5, hit: 1, act: () => {}, still: () => true };
+    if (far(this, this.home) > 0.05) return { job: 'home', text: '', path: walkTo(this, this.home), face: { x: this.home.x + 5, z: this.home.z + 9 }, move: 'idle', seconds: 0.5, hit: 1, act: () => {}, still: () => true };
     this.stand();
     return null;
   }

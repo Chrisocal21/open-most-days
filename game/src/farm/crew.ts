@@ -15,7 +15,8 @@ import { Greetings, YOU, type Greeter } from './greet';
 import { createMockups } from './mockups';
 import { POST as BUTCHER_POST, createButchering } from './butchering';
 import { createSmoking } from './smoking';
-import { Farmhand, HOME, type Did, type Self } from './farmhand';
+import { Farmhand, type Did, type Self } from './farmhand';
+import { MATE_HOMES, createSeats } from './seats';
 import { MATES } from './cast';
 import { GOOD_AT, MATE_IDS, type MateId } from './needs';
 import type { HunterId } from './hunt';
@@ -61,8 +62,8 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
   const clerk = await createPersonView('clerk', new Vector3(STAND.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z)), hal = new Keeper(garden, () => gardening.changed()), [butchery, smokehouse, machines, cargo] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), createCargoView(valley.heightAt, gardening.view.fruit, gardening.view.loose, meats)]);
   const greetings = new Greetings(), base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose }, ui.wear);
-  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin, greetings);
-  view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, kitchen.object, market.object, clerk.object, machines.object, cargo.object, ...butchery.objects, ...smokehouse.objects);
+  const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin, greetings), seats = createSeats(garden, valley.heightAt, ui.farm.mesh);
+  view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, seats.object, kitchen.object, market.object, clerk.object, machines.object, cargo.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); cargo.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
@@ -75,7 +76,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     gardening.changed();
   }, hand = new Farmhand(garden, did), mates = new Map<MateId, Farmhand>();
   /** Where each waits, near Eli, and a place of their own at the counter. */
-  const SPOT: Record<MateId, Pick<Self, 'home' | 'aside'>> = { owen: { home: { x: HOME.x + 2.3, z: HOME.z - 0.6 }, aside: 0.8 }, tess: { home: { x: HOME.x - 2.2, z: HOME.z - 0.4 }, aside: -0.8 } };
+  const SPOT: Record<MateId, Pick<Self, 'home' | 'aside'>> = { owen: { home: MATE_HOMES.owen, aside: 0.8 }, tess: { home: MATE_HOMES.tess, aside: -0.8 } };
   /** Whoever is hired and not here yet walks over from the bunkhouse. */
   const arrive = () => {
     for (const id of MATE_IDS) if (garden.mates[id].hired && !mates.has(id)) {
@@ -161,7 +162,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
 
   /** Everybody near enough to see, for the greeting. Whoever is driving is left out. */
   const about = (all: Farmhand[], foot: boolean): Greeter[] => {
-    const at = (x: number, z: number) => Math.hypot(x - eye.x, z - eye.z) < SIGHT, list: Greeter[] = [], still = (m: string) => m === 'idle' || m === 'brow', strolls = (m: string) => still(m) || m === 'walk' || m === 'run';
+    const at = (x: number, z: number) => Math.hypot(x - eye.x, z - eye.z) < SIGHT, list: Greeter[] = [], still = (m: string) => m === 'idle' || m === 'sit' || m === 'brow', strolls = (m: string) => still(m) || m === 'walk' || m === 'run';
     all.forEach((h, i) => { const load = i ? garden.mates[[...mates.keys()][i - 1]].load : garden.hand.load, empty = total(load) === 0; if (!h.riding && at(h.x, h.z)) list.push({ id: i ? [...mates.keys()][i - 1] : 'eli', x: h.x, z: h.z, yaw: h.yaw, idle: empty && still(h.move), free: empty && strolls(h.move) }); });
     for (const [id, h] of [['dale', self.hunter], ...self.hunters] as [string, Hunter | null][]) if (h && !h.riding && at(h.x, h.z)) list.push({ id, x: h.x, z: h.z, yaw: h.yaw, idle: still(h.move), free: strolls(h.move) });
     for (const [id, f] of self.fishers) if (at(f.x, f.z)) { const empty = !caught(f.work) && !stacked(f.work); list.push({ id, x: f.x, z: f.z, yaw: f.yaw, idle: empty && still(f.move), free: empty && strolls(f.move) }); }
@@ -182,7 +183,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     turnPlan: () => base.turn(), dropPlan: () => base.cancel(),
     show() { base.cancel(); phone.show(); },
     hide() { phone.hide(); shop.hide(); },
-    push: (x, z, r, feet) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r, feet) ?? mockups.push(x, z, r) ?? solid(x, z, r),
+    push: (x, z, r, feet) => hold(x, z, r) ?? butchery.push(x, z, r) ?? smokehouse.push(x, z, r) ?? base.push(x, z, r, feet) ?? mockups.push(x, z, r) ?? seats.push(x, z, r) ?? solid(x, z, r),
     update(dt, camera, foot = false) {
       eye.copy(camera.position);
       const now = Date.now();
@@ -204,7 +205,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       hal.update(dt, talks > 0);
       { const x = STAND.x + hal.x, z = STAND.z + hal.z; clerk.update(dt, garden.clerk.works, talks > 0, camera, { ...hal, x, z, y: Math.abs(hal.x) < HALF + 0.2 && hal.z < 0.35 ? floor : valley.heightAt(x, z) }, greetings.of('hal')); }
       kitchen.update(dt, garden.kitchen, cuts, camera);
-      base.update(dt);
+      base.update(dt); seats.update();
       cleaning.update(dt, camera);
       growing.update(dt, camera);
       hens.update(dt, camera, clock());

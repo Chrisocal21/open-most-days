@@ -17,10 +17,13 @@ import { animals, hangUp, layIn, packed } from './cargo';
 import { HUNT_TRUCK, Road, behind, shedLegs, shopLegs } from './trucks';
 import { follow, type Leg } from './machines';
 import type { Area, Routes } from './route';
+import { Rest } from './rest';
 
 
 /** His camp at the edge of the woods, the ground he hunts, and the way on foot between the camp and the house. */
-export const CAMP: Pt = { x: -228, z: -157 };
+export const CAMP: Pt = { x: -228, z: -157 }, FIRE: Pt = { x: CAMP.x + 0.4, z: CAMP.z - 3 };
+/** Where the hunters you hire wait: by the fire, one to each side of Dale. */
+export const CAMPS: Pt[] = [{ x: CAMP.x + 2.3, z: CAMP.z + 0.9 }, { x: CAMP.x - 2.2, z: CAMP.z + 0.6 }];
 export const GROUND: Area = { x0: -345, z0: -372, x1: 4, z1: -152 };
 export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY];
 /** Behind the pickup, to lay an animal in it, and where he climbs in. */
@@ -34,7 +37,7 @@ export const SHED_GATE: Pt = { x: -186, z: -166 };
 export const SHED_IN: Pt[] = [SHED_GATE, atHuntShed(4, 3), atHuntShed(-1.2, 1), atHuntShed(-1.2, -1.1)], TO_TABLE: Pt[] = [atHuntShed(-1.2, -0.4), atHuntShed(TABLE.x, -0.6)], SHED_OUT: Pt[] = [atHuntShed(TABLE.x, 1), atHuntShed(4, 3), SHED_GATE];
 /** The ground the shed stands on, which he walks round (m). It is kept clear before the shed is built too. */
 export const underShed = (x: number, z: number) => underTruck(x, z) || (x > HUNT_SHED.x + HUNT_SHED.back - 0.7 && x < HUNT_SHED.x + HUNT_SHED.front + 0.7 && Math.abs(z - HUNT_SHED.z) < 6);
-export type HunterMove = 'idle' | 'walk' | 'run' | 'sneak' | 'draw' | 'skin' | 'cut' | 'brow';
+export type HunterMove = 'idle' | 'sit' | 'walk' | 'run' | 'sneak' | 'draw' | 'skin' | 'cut' | 'brow';
 export type HunterDid = { what: 'shot' | 'skinned' | 'loaded' | 'delivered' | 'cut'; x: number; z: number; at?: Animal };
 
 const WALK = 2, RUN = 3.6, SNEAK = 1.3;
@@ -70,10 +73,13 @@ export class Hunter {
   private skip = new Map<Animal, number>();
 
   private readonly camp: Pt;
+  private readonly lounge: Rest;
+  /** Looking at their phone, sitting down. */
+  get phone() { return this.lounge.phone; }
 
   constructor(private readonly g: Garden, private readonly herds: Herds, private readonly routes: Routes, private readonly did: (d: HunterDid) => void, private readonly self: HunterSelf = DALE, /** Everybody hunting here, with this one. */ private readonly party: Hunter[] = [], /** Their pickup, and who has the road. */ private readonly road = new Road()) {
     this.camp = self.camp ?? CAMP; ({ x: this.x, z: this.z } = self.from ?? this.camp);
-    party.push(this);
+    party.push(this); this.lounge = new Rest(party.length * 29);
     if (self.from) { // up from the bunkhouse, by the way everybody carries things down
       const at = HAUL_WAY.reduce((m, p, i) => (far(p, this) < far(HAUL_WAY[m], this) ? i : m), 0);
       this.path = [...HAUL_WAY.slice(0, at + 1).reverse(), this.camp]; this.state = 'back';
@@ -98,11 +104,12 @@ export class Hunter {
   update(dt: number): void {
     this.t += dt; this.speed = 0;
     for (const [a, s] of this.skip) if (s <= dt) this.skip.delete(a); else this.skip.set(a, s - dt);
+    if (this.state !== 'camp' && this.lounge.rise(dt)) { this.t -= dt; this.move = 'idle'; return; }
     const { prey } = this, load = this.work, { tracks = 1, hauls = 1 } = this.self;
     this.drawn = this.state === 'draw' ? Math.min(1, this.t / (DRAW * 0.7)) : 0;
     switch (this.state) {
       case 'camp': {
-        this.move = this.t % 14 > 9 ? 'brow' : 'idle';
+        this.move = this.lounge.wait(dt); this.turnTo(FIRE, dt * 4);
         if (this.t < 2) return;
         if (!this.next()) this.doing = HUNT_JOBS.some((k) => k !== 'sell' && load.jobs[k]) ? 'Waiting for the woods to settle' : 'Waiting for a job';
         return;

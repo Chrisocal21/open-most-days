@@ -8,7 +8,7 @@ import { pace } from './garage';
 import type { Gardening, Special } from './gardening';
 import { GAME_BAG, HUNTER_IDS, HUNTS_WELL, heft, named, shoulder, worn, type HunterId } from './hunt';
 import { MATES } from './cast';
-import { CAMP, FLIGHT, GROUND, Hunter, underShed, type HunterDid } from './hunter';
+import { CAMPS, FLIGHT, GROUND, Hunter, underShed, type HunterDid } from './hunter';
 import type { Road } from './trucks';
 import type { Greetings } from './greet';
 import { createArrow, createHunterView, type HunterView, type Person } from './hunterView';
@@ -20,8 +20,6 @@ const DRAWN = 0.95, SPEED = 52, FALL = 5, STUCK = 20;
 const ENOUGH = 0.5;
 /** Seconds to dress one, by its size, and how near you must be (m). */
 const SKIN = { deer: 3, rabbit: 1.4, boar: 3, bear: 6 }, NEAR = 2.3;
-/** Where the hunters you hire wait: by the fire, one to each side of Dale. */
-const CAMPS = [{ x: CAMP.x + 2.3, z: CAMP.z + 0.9 }, { x: CAMP.x - 2.2, z: CAMP.z + 0.6 }];
 type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
 export type Hunting = { object: Group; hunter: Hunter; /** The hunters you hired, once they are here. */ more: Map<HunterId, Hunter>; /** The hunters' day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean, greetings: Greetings): void; ready(on: boolean): void };

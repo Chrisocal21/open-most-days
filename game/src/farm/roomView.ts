@@ -1,5 +1,5 @@
-/** Draws a room somebody lives in: what is inside its walls, the door that swings, its windows and its lamp. No rules in here (room.ts). */
-import { BoxGeometry, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Object3D } from 'three/webgpu';
+/** Draws the rooms people live in: what is inside its walls, the doors that swing, the windows and the lamps. No rules in here (room.ts). */
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Quaternion, Vector3, type Object3D } from 'three/webgpu';
 import type { Buildings } from '../world/buildings';
 import { Kit, type Look } from '../world/kit';
 import { createSigns } from '../world/signs';
@@ -80,33 +80,81 @@ function inside(k: Kit, m: Room, home: Home) {
   k.box(light.x, light.y - 0.06, f - 0.006, 0.075, 0.12, 0.012, plain(0.85, 0.83, 0.76, 0.5));
 }
 
-export type RoomView = { object: Object3D; /** `lived`: somebody lives here, so their things and their name show. `near`: close enough to see them, and the shadows inside. */ update(shown: boolean, door: Door, on: boolean, lived: boolean, near: boolean): void; ready(on: boolean): void };
-/** `y`: how high the room's floor is in the world. `number` and `name`: on the door, the name only once somebody lives there. */
-export function createRoomView(m: Room, y: number, number: number, name: string, home: Home, room: Buildings['room']): RoomView {
-  const object = new Group(), house = new Group(), hinge = new Group(), { x, z, yaw } = m.frame, at = roomSpot(m, m.lamp.x, m.lamp.z), face = roomSpot(m, 0, m.front), light = room({ x: at.x, y: y + m.lamp.y, z: at.z }, { x: face.x, z: face.z, yaw });
-  object.name = 'room'; house.position.set(x, y, z); house.rotation.y = yaw; object.add(house);
-  const kit = new Kit(), own = new Kit(); inside(kit, m, home); home.things(own, placesOf(m));
-  // the door hangs on its left edge and turns about it
-  const leaf = new Kit(), w = m.door.wide - 0.05, h = m.door.tall - 0.04; hinge.position.set(m.door.x - m.door.wide / 2 + 0.025, 0, m.front - 0.04); house.add(hinge);
-  leaf.box(w / 2, 0.03, 0, w, h - 0.02, 0.045, green);
-  for (const s of [-1, 1]) { for (const [low, tall] of [[0.18, 0.72], [1.05, 0.82]]) for (const e of [-1, 1]) leaf.box(w / 2 + e * w * 0.215, low, s * 0.022, w * 0.33, tall, 0.012, { ...green, tint: [0.15, 0.245, 0.185] }); leaf.box(w - 0.075, 0.98, s * 0.045, 0.05, 0.05, 0.06, brass).box(w - 0.075, 0.94, s * 0.024, 0.06, 0.13, 0.01, brass); }
-  const things = light.mesh(own, 'room things'), shell = light.mesh(kit, 'room inside'), panel = light.mesh(leaf, 'room door'); things.castShadow = false; house.add(shell, things);
-  const [bare, named] = [`${number}`, `${number} ${name.toUpperCase()}`].map((text) => createSigns([{ x: w / 2, y: 1.68 + 0.1, z: 0.031, yaw: 0, text, w: 0.78, h: 0.19, style: 'board' }]));
-  hinge.add(panel, bare, named);
-  // glass you can see through, and the bulb
-  const pos: number[] = []; for (const q of m.windows) { const pz = q.side === 'front' ? m.front - m.wall / 2 : m.back + m.wall / 2, a = q.x - q.wide / 2, b = q.x + q.wide / 2, c = q.low, d = q.low + q.tall; pos.push(a, c, pz, b, c, pz, b, d, pz, a, c, pz, b, d, pz, a, d, pz); }
+/** Moves the pieces of one mesh, each on its own: piece `i` is the corners up to `ends[i]`, laid out about the point it turns on. */
+function movable(g: BufferGeometry, ends: number[]) {
+  const pos = g.getAttribute('position') as BufferAttribute, nor = g.getAttribute('normal') as BufferAttribute, p0 = pos.array.slice(), n0 = nor.array.slice(), v = new Vector3();
+  return (i: number, m: Matrix4) => {
+    for (let k = i ? ends[i - 1] : 0; k < ends[i]; k++) { v.fromArray(p0, k * 3).applyMatrix4(m).toArray(pos.array, k * 3); v.fromArray(n0, k * 3).transformDirection(m).toArray(nor.array, k * 3); }
+    pos.needsUpdate = nor.needsUpdate = true;
+  };
+}
+/** Shows only some pieces of one mesh: piece `i` is the triangles up to `ends[i]`. */
+export function pickable(g: BufferGeometry, ends: number[]) {
+  const index = g.getIndex()!, all = index.array.slice();
+  return (show: (i: number) => boolean) => {
+    let n = 0;
+    ends.forEach((end, i) => { if (show(i)) for (let k = (i ? ends[i - 1] : 0) * 3; k < end * 3; k++) index.array[n++] = all[k]; });
+    index.needsUpdate = true; g.setDrawRange(0, n);
+  };
+}
+
+/** A room as it is drawn: `floor` is how high its floor is over the building's own, `number` and `name` are on the door, the name only once somebody lives there. */
+export type Lodging = { m: Room; floor: number; number: number; name: string; home: Home };
+/** How a room is right now. `lived`: somebody lives here, so their things and their name show. */
+export type RoomNow = { door: Door; lit: boolean; lived: boolean };
+export type RoomsView = { object: Object3D; /** `near`: close enough to see the small things, and the shadows inside. */ update(shown: boolean, near: boolean, now: readonly RoomNow[]): void; ready(on: boolean): void };
+/**
+ * All the rooms of one building, set at height `y`. Every kind of piece is one mesh for all of them: eight rooms drawn one by one took
+ * 96 draws, a third of the whole picture, and slowed it more than everything in them. So nothing here may be a mesh for each room.
+ */
+export function createRoomsView(rooms: readonly Lodging[], y: number, lamplight: Buildings['room']): RoomsView {
+  const { frame, front } = rooms[0].m, object = new Group(), face = roomSpot(rooms[0].m, 0, front), m4 = new Matrix4(), q = new Quaternion(), at = new Vector3(), one = new Vector3(1, 1, 1), upright = new Vector3(0, 1, 0), across = new Vector3(1, 0, 0);
+  object.name = 'room'; object.position.set(frame.x, y, frame.z); object.rotation.y = frame.yaw;
+  const light = lamplight(rooms.map(({ m, floor }) => { const p = roomSpot(m, m.lamp.x, m.lamp.z); return { x: p.x, y: y + floor + m.lamp.y, z: p.z }; }), { x: face.x, z: face.z, yaw: frame.yaw });
+  // what stays put, what belongs to whoever lives there, and what moves: the doors, then the light switches
+  const kit = new Kit(), own = new Kit(), moving = new Kit(), kitEnds: number[] = [], ownEnds: number[] = [], ownFaces: number[] = [], moveEnds: number[] = [];
+  for (const { m, floor, home } of rooms) {
+    kit.at(0, floor, 0); inside(kit, m, home); kitEnds.push(kit.points);
+    own.at(0, floor, 0); home.things(own, placesOf(m)); ownEnds.push(own.points); ownFaces.push(own.triangles);
+  }
+  for (const { m } of rooms) { // a door hangs on its left edge and turns about it
+    const w = m.door.wide - 0.05, h = m.door.tall - 0.04;
+    moving.box(w / 2, 0.03, 0, w, h - 0.02, 0.045, green);
+    for (const s of [-1, 1]) { for (const [low, tall] of [[0.18, 0.72], [1.05, 0.82]]) for (const e of [-1, 1]) moving.box(w / 2 + e * w * 0.215, low, s * 0.022, w * 0.33, tall, 0.012, { ...green, tint: [0.15, 0.245, 0.185] }); moving.box(w - 0.075, 0.98, s * 0.045, 0.05, 0.05, 0.06, brass).box(w - 0.075, 0.94, s * 0.024, 0.06, 0.13, 0.01, brass); }
+    moveEnds.push(moving.points);
+  }
+  for (const _ of rooms) { moving.box(0, -0.0175, 0, 0.018, 0.035, 0.03, plain(0.91, 0.886, 0.824, 0.5)); moveEnds.push(moving.points); }
+  const shell = light.mesh(kit, 'room inside', kitEnds), things = light.mesh(own, 'room things', ownEnds), panels = light.mesh(moving, 'room doors', moveEnds); things.castShadow = false;
+  // the numbers on the doors: the bare one and the one with a name lie on the same spot, and one of the two shows
+  const boards = createSigns(rooms.flatMap(({ m, number, name }) => [`${number}`, `${number} ${name.toUpperCase()}`].map((text) => ({ x: (m.door.wide - 0.05) / 2, y: 1.78, z: 0.031, yaw: 0, text, w: 0.78, h: 0.19, style: 'board' as const }))));
+  // glass you can see through, and the bulbs
+  const pos: number[] = []; for (const { m, floor } of rooms) for (const w of m.windows) { const z = w.side === 'front' ? m.front - m.wall / 2 : m.back + m.wall / 2, a = w.x - w.wide / 2, b = w.x + w.wide / 2, c = floor + w.low, d = c + w.tall; pos.push(a, c, z, b, c, z, b, d, z, a, c, z, b, d, z, a, d, z); }
   const panes = new BufferGeometry(); panes.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); panes.computeVertexNormals();
-  house.add(new Mesh(panes, new MeshStandardNodeMaterial({ color: 0xb9d0d8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide })));
-  const glow = new MeshBasicNodeMaterial({ color: 0xffe2b0 }), bulb = new Mesh(new BoxGeometry(0.07, 0.09, 0.07), glow), toggle = new Mesh(new BoxGeometry(0.018, 0.035, 0.03), new MeshStandardNodeMaterial({ color: 0xe8e2d2, roughness: 0.5 }));
-  bulb.position.set(m.lamp.x, m.lamp.y + 0.05, m.lamp.z); toggle.position.set(m.light.x, m.light.y, m.front - m.wall - 0.02); house.add(bulb, toggle);
-  let warm = false, was: boolean | null = null;
+  const glass = new Mesh(panes, new MeshStandardNodeMaterial({ color: 0xb9d0d8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }));
+  const bulbs = new InstancedMesh(new BoxGeometry(0.07, 0.09, 0.07), new MeshBasicNodeMaterial(), rooms.length), lit = new Color(0xffe2b0), out = new Color(0x8f8a80);
+  rooms.forEach(({ m, floor }, i) => { bulbs.setMatrixAt(i, m4.makeTranslation(m.lamp.x, floor + m.lamp.y + 0.05, m.lamp.z)); bulbs.setColorAt(i, out); });
+  object.add(shell, things, panels, boards, glass, bulbs);
+  panels.geometry.boundingSphere = boards.geometry.boundingSphere = shell.geometry.boundingSphere; // they are laid out about the point they turn on, and hang here
+  const move = movable(panels.geometry, moveEnds), hang = movable(boards.geometry, rooms.map((_, i) => (i + 1) * 8)), pickOwn = pickable(things.geometry, ownFaces), pickBoard = pickable(boards.geometry, rooms.flatMap((_, i) => [i * 4 + 2, i * 4 + 4]));
+  const was = rooms.map(() => ({ k: -1, lit: null as boolean | null })); let warm = false, homes = '';
   return {
     object,
-    update(shown, door, on, lived, near) {
-      if (warm) return;
-      object.visible = shown; named.visible = lived; bare.visible = !lived; things.visible = lived && near; bulb.visible = toggle.visible = shell.castShadow = panel.castShadow = near;
-      const e = door.k * door.k * (3 - 2 * door.k); hinge.rotation.y = e * 1.52;
-      if (on !== was) { was = on; light.on(on ? 1 : 0); glow.color.set(on ? 0xffe2b0 : 0x8f8a80); toggle.rotation.x = on ? -0.5 : 0.5; }
+    update(shown, near, now) {
+      if (warm || !(object.visible = shown)) return;
+      now.forEach(({ door, lit: on }, i) => {
+        const { m, floor } = rooms[i], w = was[i];
+        if (door.k !== w.k) {
+          w.k = door.k;
+          m4.compose(at.set(m.door.x - m.door.wide / 2 + 0.025, floor, m.front - 0.04), q.setFromAxisAngle(upright, door.k * door.k * (3 - 2 * door.k) * 1.52), one); move(i, m4); hang(i, m4);
+        }
+        if (on !== w.lit) {
+          w.lit = on; light.on(i, on ? 1 : 0); bulbs.setColorAt(i, on ? lit : out); bulbs.instanceColor!.needsUpdate = true;
+          m4.compose(at.set(m.light.x, floor + m.light.y, m.front - m.wall - 0.02), q.setFromAxisAngle(across, on ? -0.5 : 0.5), one); move(rooms.length + i, m4);
+        }
+      });
+      const key = now.map((r) => Number(r.lived)).join('');
+      if (key !== homes) { homes = key; pickOwn((i) => now[i].lived); pickBoard((i) => now[i >> 1].lived === (i % 2 === 1)); }
+      things.visible = near && key.includes('1'); bulbs.visible = shell.castShadow = panels.castShadow = near;
     },
     ready(on) { warm = on; object.traverse((o) => { if (on) o.visible = true; o.frustumCulled = !on; }); },
   };

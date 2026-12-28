@@ -24,9 +24,9 @@ export async function createFisherView(ground: { heightAt(x: number, z: number):
   look.color.setRGB(...tint); skin.material = look; skin.boundingSphere = new Sphere(v(0, 0.5, 0), 1.4); skin.receiveShadow = true;
   pole.scale.setScalar(ROD); pole.rotation.y = -Math.PI / 2; rod.add(pole); basket.scale.setScalar(1.15);
 
-  type Act = 'idle' | 'walk' | 'run' | 'plant' | 'brow';
-  const plays: Record<FisherMove, Act> = { idle: 'idle', walk: 'walk', run: 'run', fish: 'idle', cut: 'idle', set: 'plant', brow: 'brow' }, mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>;
-  for (const m of ['idle', 'walk', 'run', 'plant', 'brow'] as Act[]) { acts[m] = mixer.clipAction(clips.find((c) => c.name === m)!); acts[m].play(); acts[m].setEffectiveWeight(Number(m === 'idle')); }
+  type Act = 'idle' | 'sit' | 'walk' | 'run' | 'plant' | 'brow';
+  const plays: Record<FisherMove, Act> = { idle: 'idle', sit: 'sit', walk: 'walk', run: 'run', fish: 'idle', cut: 'idle', set: 'plant', brow: 'brow' }, mixer = new AnimationMixer(scene), acts = {} as Record<Act, AnimationAction>;
+  for (const m of ['idle', 'sit', 'walk', 'run', 'plant', 'brow'] as Act[]) { acts[m] = mixer.clipAction(clips.find((c) => c.name === m)!); acts[m].play(); acts[m].setEffectiveWeight(Number(m === 'idle')); }
 
   // the catch: fish across the basket, or a stack of trays
   const put = (kind: { geometry: BufferGeometry; material: Mesh['material'] }, into: Object3D) => { const m = new Mesh(kind.geometry, kind.material); m.castShadow = true; into.add(m); return m; };
@@ -59,7 +59,7 @@ export async function createFisherView(ground: { heightAt(x: number, z: number):
       if (!(object.visible = away < SEEN)) return;
       skin.castShadow = away < SHADOW;
       body.position.set(who.x, ground.heightAt(who.x, who.z), who.z); body.rotation.y = who.yaw;
-      for (const m in acts) { const w = acts[m as Act].getEffectiveWeight(), to = Number(m === plays[move]); acts[m as Act].setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * 9)); }
+      for (const m in acts) { const w = acts[m as Act].getEffectiveWeight(), to = Number(m === plays[move]); acts[m as Act].setEffectiveWeight(Math.abs(w - to) < 0.01 ? to : w + (to - w) * Math.min(1, dt * (acts.sit.getEffectiveWeight() > 0 || move === 'sit' ? 5 : 9))); }
       acts.walk.timeScale = who.speed / WALK_FITS || 1; acts.run.timeScale = who.speed / RUN_FITS || 1;
       gestures.undo(); mixer.update(dt);
       const n = caught(work), k = stacked(work), full = n + k > 0, angling = move === 'fish', carries = full && (move === 'walk' || move === 'run'), out = angling && phase !== 'in' && phase !== 'show', u = Math.min(1, who.t / who.lasts);
@@ -74,10 +74,11 @@ export async function createFisherView(ground: { heightAt(x: number, z: number):
         if (phase === 'show') { aim(la, lf, 0.45, -0.25, 0.85); aim(lf, lh, 0.1, 0.75, 0.6); }
         else { const w = phase === 'reel' ? Math.sin(who.t * 13) * 0.12 : 0; aim(la, lf, 0.1, -0.95, 0.35); aim(lf, lh, -0.5, 0.2 + w, 0.85 + w); }
       }
-      gestures.apply(dt, greet, who.yaw, !full && (move === 'idle' || move === 'brow'));
+      gestures.apply(dt, greet, who.yaw, !full && (move === 'idle' || move === 'brow'), who.phone);
       body.updateMatrixWorld(true);
       rod.visible = move !== 'cut';
       if (carries || move === 'set') { rod.position.set(0.12, 0.75, -0.2); rod.rotation.set(-0.12, 0, 0.2); } // slung on the back
+      else if (move === 'sit') { rod.position.set(0.5, 0.04, -0.6); rod.rotation.set(1.55, 0, 0); } // on the grass beside the seat
       else { at(rh, a); rod.position.copy(a); rod.rotation.set(angling ? lean : 0.55, 0, 0); }
       basket.visible = full && move !== 'cut';
       if (carries) { at(lh, a); at(rh, b); basket.position.set((a.x + b.x) / 2, Math.min(a.y, b.y) - 0.06, Math.max(a.z, b.z) + 0.06); } else basket.position.set(-0.55, 0, 0.15);

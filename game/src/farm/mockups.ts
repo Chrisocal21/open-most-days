@@ -14,6 +14,7 @@ import type { Greeter, Greetings } from './greet';
 import type { Special } from './gardening';
 import type { Person } from './hunterView';
 import { boxAhead } from './reach';
+import { scrolling } from './rest';
 import { dollars } from '../phone/home';
 
 type Height = (x: number, z: number) => number;
@@ -71,7 +72,7 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
   });
   /** Those you can hire wait by the bunkhouse, so it has to be up. Once hired they are at work instead (crew.ts). */
   const here = (who: Extra) => !who.yours || (has(g, 'bunkhouse') && forHire(g, who));
-  let warm = false, said: Extra | null = null, seen = 0;
+  let warm = false, said: Extra | null = null, seen = 0, time = 0;
   /** How often each has spoken. A new line each time you look at them afresh, or stay for a while. */
   const turns = new Map<Extra, number>();
   const line = (who: Extra) => { const now = performance.now(); if (said !== who || now - seen > 6000) { said = who; seen = now; turns.set(who, (turns.get(who) ?? -1) + 1); } return who.lines[turns.get(who)! % who.lines.length]; };
@@ -93,13 +94,14 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
     },
     update(dt, camera) {
       if (warm) return;
-      for (const { who, at, shapes, mixer, gestures } of people) {
+      time += dt;
+      for (const [i, { who, at, shapes, mixer, gestures }] of people.entries()) {
         const away = Math.hypot(camera.position.x - who.x, camera.position.z - who.z);
         if (!(at.visible = here(who) && away < SEEN)) continue;
         for (const m of shapes) m.castShadow = away < SHADOW;
         gestures.undo();
         mixer.update(dt);
-        gestures.apply(dt, greetings.of(who.id), who.yaw, true);
+        gestures.apply(dt, greetings.of(who.id), who.yaw, true, scrolling(time, i * 37) && (said !== who || performance.now() - seen > 6000));
       }
     },
     ready(on) { warm = on; object.traverse((o) => { if (on) o.visible = true; if ((o as Mesh).isMesh) { o.frustumCulled = !on; if (on) o.castShadow = true; } }); },

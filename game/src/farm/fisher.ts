@@ -19,6 +19,7 @@ import { plotAt } from './property';
 import type { Area, Routes } from './route';
 import { STAND } from './spots';
 import { PICKUP } from './trucks';
+import { Rest } from './rest';
 
 /** Everywhere they walk: from the river to the bunkhouse, and from the highway up to River Landing. */
 export const RANGE: Area = { x0: -446, z0: -300, x1: -122, z1: 2 };
@@ -28,7 +29,7 @@ export const BANKS: { at: Pt; bob: Pt }[] = [{ at: { x: -422, z: -62 }, bob: { x
 export const LANDING: typeof BANKS = [{ at: { x: -410, z: -246 }, bob: { x: -419, z: -246 } }, { at: { x: -416, z: -230 }, bob: { x: -426, z: -230 } }, { at: { x: -414, z: -262 }, bob: { x: -423, z: -262 } }];
 const banksOf = (g: Garden) => (has(g, 'fishing') && plotAt(poseOf(g, 'fishing')) === 'river' ? LANDING : BANKS);
 /** Where they wait with nothing to do, by the bunkhouse; the front of the market; and at the shed, out on the gravel and in at the table. */
-export const REST = atBunk(5.8, 6.4), COUNTER: Pt = { x: STAND.x - 4.2, z: STAND.z + 1.5 };
+export const RESTS = -Math.PI / 2, REST = atBunk(5.8, 6.4), COUNTER: Pt = { x: STAND.x - 4.2, z: STAND.z + 1.5 };
 const atShed = (g: Garden, out: number) => toWorld(poseOf(g, 'fishing'), CLEAN.x, out);
 export const gateOf = (g: Garden) => atShed(g, 3.4), tableOf = (g: Garden) => atShed(g, CLEAN.z + CLEAN.deep / 2 + 0.42);
 
@@ -41,7 +42,7 @@ export const walkable = (g: Ground, farm?: Garden) => (x: number, z: number): bo
   return stripOf({ x, z }) < 0 && !(west > 10 && west < 60 && south > 2 && south < 21) && !(farm ? [...BOXES, ...BUILD_IDS.filter((id) => placeable(id) && started(farm, id)).map((id) => boxOf(standing(farm, id).corners))] : BOXES).some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) && g.waterDepthAt(x, z) <= 0.02 && !g.wallPush(x, z, 0.5) && !g.trunksNear(x, z, 0.4).length;
 };
 
-export type FisherMove = 'idle' | 'walk' | 'run' | 'fish' | 'cut' | 'set' | 'brow';
+export type FisherMove = 'idle' | 'sit' | 'walk' | 'run' | 'fish' | 'cut' | 'set' | 'brow';
 export type FisherDid = { what: 'landed' | 'sold' | 'cleaned'; x: number; z: number };
 const WALK = 2, RUN = 3.6;
 /** Seconds to cast, the wait for a bite, to bring each kind in, to hold it up, and to set things out at the market. They clean this much slower than you. */
@@ -62,6 +63,9 @@ export class Fisher {
   private path: Pt[] = [];
   private trip = 0;
   private spots = BANKS;
+  private readonly lounge = new Rest(11);
+  /** Looking at their phone, sitting down. */
+  get phone() { return this.lounge.phone; }
 
   constructor(private readonly g: Garden, private readonly routes: Routes, private readonly did: (d: FisherDid) => void, private readonly self: { who(g: Garden): FishWork; bites: number; holds: number }, private readonly rand: () => number = Math.random) {
     ({ x: this.x, z: this.z } = REST);
@@ -77,8 +81,8 @@ export class Fisher {
     const { g, work: w } = this;
     switch (this.state) {
       case 'home':
-        this.move = this.t % 14 > 9 ? 'brow' : 'idle'; this.turn(-Math.PI / 2, dt * 3); this.doing = 'Waiting for a job';
-        if (this.next() !== 'home') this.set(this.next());
+        if (this.next() !== 'home') { if (this.lounge.rise(dt)) this.move = 'idle'; else this.set(this.next()); return; }
+        this.move = this.lounge.wait(dt); this.turn(RESTS, dt * 3); this.doing = 'Waiting for a job';
         return;
       case 'walk':
         if (this.goal === 'bank' && !w.jobs.fish) return this.set(this.next());

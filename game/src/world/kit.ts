@@ -21,6 +21,8 @@ export class Kit {
   /** Work in a frame at (x, y, z) turned by `yaw` about y (yaw 0: front faces +z) until the next call. */
   at(x: number, y: number, z: number, yaw = 0): this { this.ox = x; this.oy = y; this.oz = z; this.c = Math.cos(yaw); this.s = Math.sin(yaw); return this; }
   get triangles() { return this.idx.length / 3; }
+  /** Corners so far. */
+  get points() { return this.lay.length; }
 
   /** A flat face; corners anticlockwise from outside. `u` runs from the first corner to the second. The texture starts at `from`, so pieces of one wall that share it line up. */
   face(points: V[], look: Look, from: V = points[0]): this {

@@ -2,7 +2,7 @@
  * Puts up everything people built. The buildings share one material and one stack of worn textures, so each building is a single draw.
  * The models are threejs-worldgen's (AskAlice, Apache 2.0), slimmed and weathered by `tools/buildings`.
  */
-import { DataArrayTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType, type Node, type PerspectiveCamera } from 'three/webgpu';
+import { BufferAttribute, DataArrayTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType, type Node, type PerspectiveCamera } from 'three/webgpu';
 import { abs, step, attribute, dot, float, int, max, mix, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, smoothstep, texture, uniform, uv, varying, vec3 } from 'three/tsl';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Tier } from '../land';
@@ -52,8 +52,8 @@ export type Buildings = {
   object: Group;
   /** Make a mesh of something cut from the kit, in the same material as the rest. */
   mesh(kit: Kit, name: string): Mesh;
-  /** The same, for the inside of a room with a lamp in it: only what is behind its `front` wall is lit by it. Cheaper than a real light, which every other material would have to count in. */
-  room(lamp: { x: number; y: number; z: number }, front: { x: number; z: number; yaw: number }): { mesh(kit: Kit, name: string): Mesh; /** 0 off, 1 on. */ on(amount: number): void };
+  /** The same, for the inside of rooms with a lamp in each: only what is behind their `front` wall is lit by them. Cheaper than real lights, which every other material would have to count in. */
+  room(lamps: { x: number; y: number; z: number }[], front: { x: number; z: number; yaw: number }): { /** One mesh for them all. The corners up to `ends[i]` are in the light of lamp `i`; past the last lamp it starts over. */ mesh(kit: Kit, name: string, ends: number[]): Mesh; /** Lamp `i`: 0 off, 1 on. */ on(i: number, amount: number): void };
   /** Another of one of the building models, standing here. */
   model(name: Building['model'], x: number, z: number, yaw: number): Mesh;
   /** Lamplight in the windows, 0 to 1. */
@@ -119,11 +119,20 @@ export async function createBuildings(valley: Valley, tier: Tier, light: PlantLi
   const walls = [...SITES, ...works.solids];
   return {
     object, mesh: (kit, name) => build(kit, name), model,
-    room(lamp, front) {
-      const on = uniform(1), way = vec3(lamp.x, lamp.y, lamp.z).sub(positionWorld), out = vec3(Math.sin(front.yaw), 0, Math.cos(front.yaw));
+    room(lamps, front) {
+      // each corner carries where its lamp is and how bright it burns
+      const lamp = varying(attribute('_lamp', 'vec4') as Node<'vec4'>), way = lamp.xyz.sub(positionWorld), out = vec3(Math.sin(front.yaw), 0, Math.cos(front.yaw));
       const behind = step(dot(positionWorld.sub(vec3(front.x, 0, front.z)), out), -0.03), facing = max(dot(normalWorld, normalize(way)), 0).mul(0.75).add(0.25);
-      const material = make(false, false, (c) => c.mul(vec3(1, 0.7, 0.4)).mul(facing).div(dot(way, way).mul(0.3).add(1)).mul(behind).mul(on).mul(ROOM_LAMP));
-      return { mesh: (kit, name) => build(kit, name, material), on: (a) => { on.value = a; } };
+      const material = make(false, false, (c) => c.mul(vec3(1, 0.7, 0.4)).mul(facing).div(dot(way, way).mul(0.3).add(1)).mul(behind).mul(lamp.w).mul(ROOM_LAMP)), made: { at: BufferAttribute; ends: number[] }[] = [];
+      return {
+        mesh(kit, name, ends) {
+          const mesh = build(kit, name, material), at = new BufferAttribute(new Float32Array(kit.points * 4), 4);
+          ends.forEach((end, i) => { const l = lamps[i % lamps.length]; for (let k = i ? ends[i - 1] : 0; k < end; k++) at.setXYZW(k, l.x, l.y, l.z, 1); });
+          mesh.geometry.setAttribute('_lamp', at); made.push({ at, ends });
+          return mesh;
+        },
+        on(i, amount) { for (const { at, ends } of made) { ends.forEach((end, e) => { if (e % lamps.length === i) for (let k = e ? ends[e - 1] : 0; k < end; k++) at.setW(k, amount); }); at.needsUpdate = true; } },
+      };
     },
     setNight: (a) => { night.value = a; },
     update: crops.update,
