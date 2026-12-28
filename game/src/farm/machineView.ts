@@ -1,5 +1,5 @@
 /**
- * Draws the harvester, the grain truck, the grain trailer, your old pickup and the grate they pour into. No rules in here.
+ * Draws the harvester, the grain truck, the grain trailer and the grate they pour into. No rules in here.
  * The models are ours, from vehicles/improved: built in code, then improved by Codex. Credits are in CREDITS.md.
  */
 import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, Mesh, MeshStandardNodeMaterial, Object3D, Quaternion, Vector3, type BufferGeometry, type Camera, type MeshStandardMaterial, type Texture } from 'three/webgpu';
@@ -62,13 +62,6 @@ async function loadVehicle(loader: GLTFLoader, file: string, paint?: Color) {
       if (casts !== object.userData.casts) { object.userData.casts = casts; object.traverse((o) => { if ((o as Mesh).isMesh) o.castShadow = casts; }); }
     },
   };
-}
-
-/** Your own old pickup: the hunter's shape with its front rack, in sun-faded yellow, without the hunter's cooler and box. */
-export async function loadPickup(): Promise<Object3D> {
-  const v = await loadVehicle(new GLTFLoader(), 'pickup', new Color(0.46, 0.27, 0.06));
-  for (const n of ['cooler', 'supply_box']) v.part(n).removeFromParent();
-  return v.object;
 }
 
 /** Steel bars over a dark pit, flat enough to drive over. */

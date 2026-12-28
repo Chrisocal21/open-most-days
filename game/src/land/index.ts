@@ -11,7 +11,7 @@ import { createSoundscape, silentSoundscape, type Soundscape } from './audio/sou
 import { viewpointPose } from './camera/viewpoints';
 import { GROUND_COVER_LAYER, createGroundCover, loadFlowerCards } from './plants/grass';
 import { IMPOSTOR_LAYER, bakeImpostors, createImpostorLayer } from './plants/impostor';
-import { createPlantMaterials, loadBarkSets, loadCards, setPlantLight } from './plants/material';
+import { createPlantMaterials, loadBarkSets, loadCards, setPlantLight, type PlantLight } from './plants/material';
 import { createWind, gustAt, setWind, updateWind, windUniforms, type WindState } from './plants/wind';
 import { compileInTurn, compileTogether, type Compiler } from './render/compile';
 import { setGrade } from './render/grade';
@@ -98,6 +98,8 @@ export type Landscape = {
   /** Was the land read from the browser's cache rather than made fresh? */
   cached: boolean;
   wind: WindState;
+  /** The light that shines through leaves. Plants of your own can glow with it too, and it follows the clock. */
+  plantLight: PlantLight;
   /** Advance time, wind and water and fit the plants to the camera. Call once a frame, after moving the camera. */
   update(dt: number): void;
   /** Draw the frame. */
@@ -275,7 +277,7 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   };
 
   return {
-    renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, update, resize,
+    renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, plantLight: plants.light, update, resize,
     render() {
       placeShown(scene);
       scene.matrixWorldAutoUpdate = false; // done: three need not do it again for every pass

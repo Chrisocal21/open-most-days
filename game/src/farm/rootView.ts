@@ -3,7 +3,7 @@
  * Chris's own models from Least Concern, made with Meshy, put together by tools/garden/roots.mjs. The garden's leaf material does the wind and the light.
  */
 import type { Material, Vector3 } from 'three/webgpu';
-import { KEEP, finish, openPieces, put, type Part } from './cornView';
+import { KEEP, SPARSE, finish, openPieces, put, type Part } from './cornView';
 import { CARROTS, GONE, MOST_BEDS, POTATO_PLANTS, TUBERS, ripeness, sizeOf, type Bed, type Plant } from './garden';
 import { MOUND, hash, type Hanging } from './gardenView';
 
@@ -34,9 +34,9 @@ export async function createRootView(url: string, leaf: Material) {
       for (let i = 0; i < (carrots ? CARROTS : POTATO_PLANTS); i++) {
         const r = (k: number) => hash(b.x, b.z, i * 9 + k), big = 0.88 + 0.24 * r(1), turn = r(2) * 6.283;
         if (carrots) {
-          if (p.set[i] >= GONE) continue;
+          if (p.set[i] >= GONE || (away > SPARSE && i % 2)) continue;
           const dx = ((i % 3) - 1) * 0.29 + (r(3) - 0.5) * 0.06, dz = (Math.floor(i / 3) - 0.5) * 0.44 + (r(4) - 0.5) * 0.07, ripe = ripeness(p, i), rise = 0.06 * ripe, y = top - dip(dx, dz);
-          put(tops.carrot[far], mx + dx, y + rise, mz + dz, turn, CARROT * big * size, hit, Number(lit?.bed === b && lit.spot === i), 1);
+          put(tops.carrot[far], mx + dx, y + rise, mz + dz, turn, CARROT * big * size * (away > SPARSE ? 1.25 : 1), hit, Number(lit?.bed === b && lit.spot === i), 1);
           if (ripe > 0 && away < SEEN) show(root, i, dx, y + rise, dz, turn, 0.8 + 0.6 * ripe, ripe, 0.07, 0.01);
           continue;
         }

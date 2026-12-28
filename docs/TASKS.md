@@ -245,10 +245,12 @@ Every task in every phase. For what is next and how far along we are, see [TRACK
 - [~] 9.12 Bears, and a bear suit. [claude] Built: one bear in each half of the Big Woods. You hear it first. It stands and growls, and charges if you stay. A hit wakes you at home with half the animals and cuts you carried. Chris chose to keep that on Dec 27, over a bear that only bluffs. Three good arrows. The suit takes two hides. Chris chose to keep this model on Dec 27, knowing that its page gives a clear license (CC BY 4.0) but never says who made it, and a clip called CanonBall and gore textures hint it may come from another game. It is easy to swap.
 - [~] 9.13 A butcher shop with cuts at different prices, meals made from them, hides to dry, a butcher to hire, and a page that shows the whole line. [claude] Built. Bones and fat are saved for later businesses.
 - [~] 9.14 A smokehouse, with a smoker to hire. [claude] Built: hang cuts or fish, split wood, keep the fire in, and take them down after 3 minutes for more than twice the money. Gus does all of it once hired.
-- [ ] 9.15 Drive a pickup: get in, drive, park, get out
+- [~] 9.15 Drive a pickup: get in, drive, park, get out. [claude] Built: your El Cajon from Salvage Road, cut from 143,706 triangles to under 15,000, beside the drive at Home from day one (in the garage on farms that have one). Click the driver's door to get in, W/S and A/D to drive, Space to brake, E to get out. The hood, both doors and the tailgate open with a click. Walls, trees, deep water and steep ground stop it. It stays where you park it and has a pin on the M map. The bed is empty until 9.16. No engine sound and no working headlights yet.
 - [ ] 9.16 Load it by hand: animals on the front rack or in the bed, crates and fish in the bed, and you can see them there
 - [ ] 9.17 Unload at the butcher shop, the hunting shed, the smokehouse or the market
 - [ ] 9.18 Quick skinning where it fell, for less meat
+- [ ] 9.19 Camping and road trips: the camper rack on the El Cajon, pitch a tent at a scenic spot, cook, fish, go home whenever. Asked for by Chris, Dec 27. Needs 9.15 first. Parts are in `HOBBIES_AND_REUSE.md`, number 5.
+- [ ] 9.20 Photography and a wildlife journal: photograph animals and views, keep the pictures, fill in the journal. Asked for by Chris, Dec 27. Can be done on foot, before the El Cajon. Parts are in `HOBBIES_AND_REUSE.md`, number 2.
 
 ## Phase 10: The second square mile
 
@@ -304,10 +306,13 @@ On a snowy mountain in the south. Added by Chris, Dec 26.
 - [ ] 15.2 The title screen
 - [ ] 15.3 Town signs, price cards and seed packets
 - [ ] 15.4 Animal, town and ski hill sounds
-- [ ] 15.5 Photo mode
+- [ ] 15.5 Photo mode. To be built with the photography task (9.20). Plan: `GRAPHICS.md`
 - [~] 15.6 A funny trailer that plays before the title while the game loads, and is a video file anybody can share. The hunter rides a deer, the fisherman swims after his boat, and a bear gets a neighbor while the farmer goes on selling and the store worker films it. Asked for by Chris, Dec 27. [claude]
 - [ ] 15.7 The game fits itself to the browser and computer it is opened on. Already there: it tests the graphics chip, picks Low, Medium or High, and corrects itself while you play. First: a clear message with what to do when a browser cannot run it (it needs WebGPU), and a check in Edge, Firefox and Safari. Then: see if older browsers can run a lighter version. Last: touch controls for phones and tablets, which is a job of its own
 - [~] 15.8 First steps for a new player. [claude] Built: one line at the top of the screen says what to do next, from digging the first bed to the first cash, then it goes away.
+- [~] 15.9 Sun glows through the crop leaves, like it does through the trees and grass. Plan: `GRAPHICS.md`. [claude] Built: the garden, the home field and the neighbors' corn, beans, wheat and sunflowers. Speed not timed yet
+- [ ] 15.10 Dust behind the tractor and the harvester. Plan: `GRAPHICS.md`. To be done with 19.9
+- [ ] 15.11 Bumps on the people you stand next to, on Medium and High. Plan: `GRAPHICS.md`. Last of the three
 
 ## Phase 16: The farmhand and the fields
 
@@ -355,6 +360,8 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [~] 18.7 A hydroponic house. [claude] Built: $1,200, in the empty pasture east of the farmhouse. Lettuce, strawberries and tomatoes grow in water channels, a little faster than in soil. It plants, waters and picks itself into crates by the door (240 in all). The store in town picks them up every 6 hours and pays the market price, even while the game is closed. Or turn that off on the phone and take them yourself. You can also pick by hand. No power or plant food to look after yet (7.5).
 - [~] 18.8 The chicken coop: hens, feeding and eggs. [claude] Built: $400, at the coop that was already standing by the garden. A fenced yard with an open gate, a feeder, water and three nest boxes. Five hens with names walk, peck, step out of your way and go in at night. One ear of corn makes 4 eggs, about 3 eggs an hour in all, and they sell for $2 each from a new Eggs fridge at the market. Do it by hand, or turn on "Look after the hens" and the farmhand brings corn and sells the eggs. With no corn they stop laying and nothing worse. The hens are drawn in code, so no Meshy. No sound yet, and no egg meals.
 - [~] 18.9 Pick which field each farmhand works. [claude] You pick which of the eight strips each one works
+- [~] 18.10 The whole home field worked, by you and by the farmhands. Asked for by Chris, Dec 27. [claude] Built: the eight strips are longer and five rows wide (1,994 beds, 1,019 before). "Dig beds" covers the corner by the barn (100 beds, 12 before). You can dig, plant and pick on every square yourself. The machines still need bare ground at the ends to turn. An older farm keeps its beds, and the farmhand plows the rest.
+- [ ] 18.11 Make your own fields somewhere else. Asked for by Chris, Dec 27, for later.
 
 **Stop and look:** does every part of the business have its place, and does it all sell?
 
@@ -365,11 +372,16 @@ From one farm to a business with people all over the map. Asked for by Chris, De
 - [~] 19.1 Your hunter uses your hunting shed once you have built it, and the work there runs itself. [claude] Built: he carries what he shoots there, skins and cuts it at the table and hangs the spare hides to dry. If a hunt is on he cuts what you hung there too. Walt still comes by for the cuts and dry hides if you hired him. If not, they wait there for you.
 - [~] 19.2 A crew page on the phone: pick any farmhand, hunter or fishing worker by name, and set what that one does. [claude] Built: Crew takes the place of Jobs. Eli the farmhand, Dale the hunter, Walt, Gus and Hal each have a page with what they are doing, their jobs, and hiring for those who cost money, paid once. New people join it as they are built. There is no fishing worker yet (8.3).
 - [~] 19.3 A bunkhouse at Home, built from a sign, with a bed for each person you hire. [claude] Built, $1,500: eight apartments, Eli and Dale in the first two. The six people to come wait outside it. They cannot be hired yet, so a bed does nothing yet.
-- [ ] 19.4 More hunters to hire, each with their own jobs. [claude] Two stand-ins are in the game. No work yet.
+- [~] 19.4 More hunters to hire, each with their own jobs. [claude] Built: Reed ($450, tracks animals faster) and Mae ($500, carries them home faster), in Contacts once the bunkhouse is up. They hunt the same woods as Dale, never the same animal, and take turns at the table in the hunting shed. They have the same body as Dale for now, in coats of another colour.
 - [ ] 19.5 The Millers' markets: one in town and one by their farm, where you can sell too. [claude] Both buildings are there as stand-ins, marked Opening soon. No selling yet.
 - [ ] 19.6 Hunters who work for themselves, seen in the woods, and bring what they shoot to the Millers' markets. [claude] Two stand-ins are at the markets. No hunting yet.
 - [~] 19.7 Contacts on the phone: tap a name, they pick up, and their job menu opens. Asked for by Chris, Dec 27. [claude] Built: Contacts takes the place of Crew. Those who work for you come first, then who is for hire, then who is coming. The Hunter and Smokehouse apps are still there too.
 - [~] 19.8 Buy buildings on the phone, not by walking up. Asked for by Chris, Dec 27. [claude] Built: the Property app takes the place of Home base. Each building has a page with what it does, its price and a button to buy it. Once it is yours, its settings are on that page, and the garage's tool upgrades can be bought there too. The signs at Home only mark the spots now.
+- [ ] 19.9 More equipment for the workers to use, not only for farming: for hunting, fishing, the market and deliveries too. Asked for by Chris, Dec 27. Which ones is not picked yet. The fifteen models in `vehicles/improved/` are ready and come first.
+- [ ] 19.10 Move the butcher shop to a proper building of its own, away from the market. Asked for by Chris, Dec 27. The place is not picked yet. Walt, his table, the hide racks and everything stored there move with it, and old saves lose nothing. The hunters, the hunting shed and the map must know the new place.
+- [ ] 19.11 Move the smokehouse to a proper building of its own, away from the market. Asked for by Chris, Dec 27. The place is not picked yet. Gus, the fire, the wood and everything hanging there move with it, and old saves lose nothing.
+- [ ] 19.12 Move the farmers market to its own large site, apart from the butcher and the smokehouse, with room to add more sections over time. Asked for by Chris, Dec 27. The place is not picked yet. Hal, the stock and the cash box move with it, and the farmhands, the grain truck and the trailer need a way to drive there.
+- [ ] 19.13 New trades to sell at the bigger market, furniture making first. Asked for by Chris, Dec 27. Needs 19.12 and a plan he says yes to. The other trades are not picked. Woodworking is already in `HOBBIES_AND_REUSE.md`.
 
 **Stop and look:** does it feel like a business that you run?
 

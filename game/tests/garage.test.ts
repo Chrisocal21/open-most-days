@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BENCH, BUILDS, CLEARED, GARAGE, PICKUP, VEG_BIN, WORKBENCH, atGarage, has, raise } from '../src/farm/base';
+import { BENCH, BUILDS, CLEARED, BAY, GARAGE, VEG_BIN, WORKBENCH, atGarage, has, raise } from '../src/farm/base';
+import { SIZE } from '../src/farm/car';
 import { HOME, walkTo } from '../src/farm/farmhand';
 import { TUNES, TUNE_IDS, nextTune, pace, tune } from '../src/farm/garage';
 import { newGarden } from '../src/farm/garden';
@@ -29,10 +30,10 @@ describe('the garage', () => {
     const { tuned: _, ...old } = file; expect(unpack({ ...old, version: 18, built: ['storage'] } as unknown as SaveFile)).toMatchObject({ tuned: [], built: ['storage'] });
     expect(unpack({ ...file, tuned: ['can', 'can', 'x'] } as unknown as SaveFile).tuned).toEqual(['can']);
   });
-  it('lets you walk in to the bench, and round the pickup', () => {
+  it('lets you walk in to the bench, and leaves the other bay open for the car', () => {
     for (let out = 7; out > WORKBENCH.out + 0.9; out -= 0.1) expect(hits(atGarage(WORKBENCH.x, out), 0.35)).toBe(false);
-    expect(hits(atGarage(0, GARAGE.deep), 0.35)).toBe(true); expect(hits(atGarage(PICKUP.x, 0), 0.35)).toBe(true); expect(hits(atGarage(GARAGE.half, 0), 0.35)).toBe(true);
-    expect(PICKUP.out + PICKUP.front).toBeLessThan(GARAGE.deep);
+    expect(hits(atGarage(0, GARAGE.deep), 0.35)).toBe(true); expect(hits(atGarage(BAY.x, 0), 1.3)).toBe(false); expect(hits(atGarage(GARAGE.half, 0), 0.35)).toBe(true);
+    expect(BAY.out + SIZE.front).toBeLessThan(GARAGE.deep); expect(BAY.out + SIZE.back).toBeGreaterThan(GARAGE.wall - GARAGE.deep);
   });
   it('is out of the way of the machines and the farmhand', () => {
     for (const l of [...bringLegs(), ...haulLegs()]) for (const p of l.path) expect(hits(p, 2)).toBe(false);

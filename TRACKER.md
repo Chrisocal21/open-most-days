@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 58 | 36% |
-| Still to do | 102 | 63% |
-| **All** | **161** | `▒▒▒▒░░░░░░` |
+| Built or partly built, waiting for you to look | 62 | 36% |
+| Still to do | 110 | 64% |
+| **All** | **173** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
 
@@ -52,6 +52,13 @@ Say yes to one and its tasks get ticked.
 | 25 | **The hunter uses your hunting shed** once it is built, and does the cutting there | 19.1 |
 | 26 | **The crew page** on the phone, where you pick each person by name | 19.2 |
 | 27 | **The bunkhouse:** eight apartments for your workers, $1,500. The new workers and the Millers' two markets are there as stand-ins | 19.3 |
+| 28 | **Owen and Tess,** two more farmhands to hire, and which strips each one works | 16.11, 18.9 |
+| 29 | **Contacts:** tap a name on the phone to give that person jobs | 19.7 |
+| 30 | **Property:** buy your buildings in an app on the phone | 19.8 |
+| 31 | **Reed and Mae,** two more hunters to hire, $450 and $500 | 19.4 |
+| 32 | **The whole home field:** about twice as many beds, and a corner of 100 by the barn | 18.10 |
+| 33 | **Sun through the crop leaves** in the evening | 15.9 |
+| 34 | **Your El Cajon:** get in and drive it, park it anywhere, open its hood, doors and tailgate | 9.15 |
 
 ## Next, in Chris's order
 
@@ -60,13 +67,15 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 | | What | Where it stands |
 |---|---|---|
 | 1 | **The home base** (18.1 to 18.8): machinery cover, silos, farm storage, garage, hunting shed, fishing shed, hydroponic house, chicken coop | The machinery cover (18.1), the grain silos (18.2), the farm storage (18.3), the garage (18.4), the hunting shed (18.5), the fishing shed (18.6), the hydroponic house (18.7) and the chicken coop (18.8) are all built, waiting for a look |
-| 2 | **Growing the business** (19.1 to 19.6): the hunter uses your shed, a crew page, a bunkhouse, two more farmhands (16.11, 18.9), more hunters, and the Millers' markets | **Next up.** Asked for by Chris, Dec 27. 19.1 to 19.3, the two farmhands (16.11) picking strips for each (18.9), Contacts (19.7) and buying buildings on the phone (19.8) are built, waiting for a look. The rest are stand-ins that do nothing yet. More hunters (19.4) are next |
-| 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Stage 1 driving approved; Chris selected Salvage Road's existing El Cajon. Optimize source geometry before integration; not yet built/tested in OMD. [Reuse plan](docs/PLAYER_PICKUP.md). Cargo and attachments wait for review. Skinning, cuts and hides already work |
+| | **The order right now:** the El Cajon (9.15), photography with photo mode (9.20, 15.5), camping (9.19), more worker equipment with machine dust (19.9, 15.10), bumps on people (15.11), your own fields (18.11) | **The El Cajon is built, waiting for a look** |
+| 2 | **Growing the business** (19.1 to 19.6): the hunter uses your shed, a crew page, a bunkhouse, two more farmhands (16.11, 18.9), more hunters, and the Millers' markets | Asked for by Chris, Dec 27. 19.1 to 19.3, the two farmhands (16.11) picking strips for each (18.9), Contacts (19.7) and buying buildings on the phone (19.8) are built, waiting for a look. The rest are stand-ins that do nothing yet. More hunters (19.4) are next |
+| 3 | **Hunting with a truck** (9.15 to 9.18): drive it, load it, bring it to the butcher | Stage 1 driving approved; Chris selected Salvage Road's existing El Cajon. Driving it (9.15) is built, waiting for a look. [Reuse plan](docs/PLAYER_PICKUP.md). Cargo and attachments wait for review. Skinning, cuts and hides already work |
 | 4 | **Fishing** (8.2 to 8.5): the boat, more fish, someone to fish for you. Then other activities | A list to pick from is in [the home base](docs/HOME_BASE.md) |
 | 5 | **Talk to people up close,** like in Dune (16.12) | ChatGPT wrote lines we can use |
 | 6 | **A farm supply store and a car dealer** (Phase 17), and buying land (5.1) | Needs prices first |
 | 7 | **A vehicle for each worker** (17.5), bought on their own with money they earn | All fifteen models are improved. The farmhand's is approved. See [vehicles](vehicles/README.md) |
 | 8 | **Plant houses and supply drops** (7.8, 7.9) | Grows out of the hydroponic house |
+| 9 | **Move the butcher, the smokehouse and the market** (19.10 to 19.13): a proper building each for the first two, and a large site for the market, with room for furniture making and more | Asked for by Chris, Dec 27. Its spot in the order and the places are not picked yet |
 
 ## Later: ideas written up, not in the order yet
 
@@ -102,10 +111,10 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 1. One crop, the whole loop | `▒▒▒▒▒▒▒▒▒░` | 0 | 8 | 1 | 89% |
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
-| Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 9 | 9 | 50% |
+| Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 10 | 10 | 50% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 9 | 4 | 69% |
-| Now | 18. The home base | `▒▒▒▒▒▒▒▒▒▒` | 0 | 9 | 0 | 100% |
-| Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 5 | 3 | 63% |
+| Now | 18. The home base | `▒▒▒▒▒▒▒▒▒░` | 0 | 10 | 1 | 91% |
+| Now | 19. Growing the business | `▒▒▒▒▒░░░░░` | 0 | 6 | 7 | 46% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
@@ -113,7 +122,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
-| Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 2 | 6 | 25% |
+| Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 3 | 8 | 27% |
 | On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |

@@ -9,6 +9,7 @@ import type { Tier } from '../land';
 import { GroundMaterial } from '../land/world/ground';
 import type { Valley } from '../land/valley/valley';
 import { createCrops } from './crops';
+import type { PlantLight } from '../land/plants/material';
 import { pushOutOf, toWorld, type Building } from './farmyard';
 import { LAYERS, type Kit } from './kit';
 import { createSigns } from './signs';
@@ -66,7 +67,7 @@ export type Buildings = {
 /** Buildings nobody lights at night. */
 const UNLIT = new Set(['barn', 'silo', 'chicken-coop', 'machine-shed']);
 
-export async function createBuildings(valley: Valley, tier: Tier): Promise<Buildings> {
+export async function createBuildings(valley: Valley, tier: Tier, light: PlantLight): Promise<Buildings> {
   const [gltf, worn] = await Promise.all([new GLTFLoader().loadAsync(`${BASE}farm.glb`), wornTextures(tier === 'low' ? 512 : 1024)]);
   const night = uniform(0);
   const paint = attribute('color', 'vec4') as Node<'vec4'>, layer = varying(attribute('_layer', 'float') as Node<'float'>);
@@ -101,7 +102,7 @@ export async function createBuildings(valley: Valley, tier: Tier): Promise<Build
     mesh.position.y = Math.min(...under);
     object.add(mesh);
   }
-  const works = createWorks(valley), kitted = make(false, false), crops = createCrops(valley);
+  const works = createWorks(valley), kitted = make(false, false), crops = createCrops(valley, light);
   const build = (kit: Kit, name: string) => {
     const mesh = new Mesh(kit.geometry(), kitted);
     mesh.name = name;

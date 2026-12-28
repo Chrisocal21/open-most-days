@@ -4,6 +4,7 @@ import type { Valley } from '../land/valley/valley';
 import { FIELDS } from '../world/plan';
 import { BASKET, BOXED, CROP_NAME, noRoom, PULLED, SEED, TOOLS, bedKey, carried, dig, middleOf, newGarden, live, pick, plant, ripeCount, sizeOf, squareAt, total, water, type Bed, type Garden, type Tool } from './garden';
 import { pace } from './garage';
+import type { PlantLight } from '../land/plants/material';
 import { MOUND, createGardenView, type GardenView, type Hanging } from './gardenView';
 import { onTrack } from './machines';
 import { MOST_BARRELS, MOST_BOXES, beside, boxes, hookups, placeBarrel, placeBox, takeBarrel, takeBox, unload } from './planters';
@@ -41,15 +42,17 @@ export type Gardening = {
   shore: boolean;
   /** Asked first each frame: whether you are pointing at something else, like the stand. */
   special: ((eye: Vector3, ahead: Vector3, dt: number) => Special | null) | null;
+  /** What to say while your hands are away: at the wheel. */
+  away: string;
 };
 
-export async function createGardening(valley: Valley, hours: number, ui: { bar: HTMLElement; hint: HTMLElement; dot: HTMLElement }): Promise<Gardening> {
+export async function createGardening(valley: Valley, light: PlantLight, hours: number, ui: { bar: HTMLElement; hint: HTMLElement; dot: HTMLElement }): Promise<Gardening> {
   let saved: Garden | null = null, canSave = true;
   try { saved = await loadFarm(); } catch (e) {
     canSave = false; // never write over a save we could not read
     console.warn('save: the saved garden could not be read; playing without saving', e);
   }
-  const garden = saved ?? newGarden(), view = await createGardenView(garden, valley.heightAt), held = await createHeld(view.fruit, view.loose), sounds = new GardenSounds();
+  const garden = saved ?? newGarden(), view = await createGardenView(garden, valley.heightAt, light), held = await createHeld(view.fruit, view.loose), sounds = new GardenSounds();
   const slots = TOOLS.map((t) => { const s = document.createElement('span'); s.textContent = NAMES[t]; ui.bar.append(s); return s; });
   const eye = new Vector3(), ahead = new Vector3(), spout = new Vector3(), ground = new Vector3();
   let tool: Tool = 'hands', pressed = false, fresh = false, last = hours, dirty = false, unsaved = 0, saving: Promise<void> | null = null, drops = 0, said = '';
@@ -150,7 +153,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
   };
 
   const self: Gardening = {
-    garden, view, held, sounds, changed, special: null, shore: false,
+    garden, view, held, sounds, changed, special: null, shore: false, away: '',
     get tool() { return tool; },
     turn(by) { const all = TOOLS.filter(within); tool = all[(all.indexOf(tool) + by + all.length) % all.length]; show(); },
     hold(t) { tool = t; show(); },
@@ -161,7 +164,7 @@ export async function createGardening(valley: Valley, hours: number, ui: { bar: 
       const at = walking && groundAhead(), square = at ? squareAt(at.x, at.z) : null, bed = square ? garden.beds.get(bedKey(square.x, square.z)) : undefined;
       const picking = tool === 'hands' || tool === 'basket', t = walking && picking ? tomatoAhead() : null, other = walking ? self.special?.(eye, ahead, dt) ?? null : null, can: Special = other ?? look(bed, at, square, t);
       const near = !!walking && SOIL.some((f) => eye.x > f.x0 - 3 && eye.x < f.x1 + 3 && eye.z > f.z0 - 3 && eye.z < f.z1 + 3);
-      say(walking ? can.hint : ''); speech(walking !== null && 'speech' in can && can.speech === true);
+      say(walking ? can.hint : self.away); speech(walking !== null && 'speech' in can && can.speech === true);
       if (self.shore !== wasShore || (walking && near !== home)) { wasShore = self.shore; if (walking) home = near; show(); }
       ui.bar.classList.toggle('show', !!walking);
       ui.dot.classList.toggle('show', !!walking && (near || !!other || tool !== 'hands'));

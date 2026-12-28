@@ -4,7 +4,7 @@
  * more of these: they share the machines (the `Yard`), and nobody starts on what another is already doing.
  */
 import type { Pt } from '../land/valley/types';
-import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
+import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, SLOW, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
 import { BENCH, DRY, FEEDER, NESTS, VEG_BIN, YARD, atCoop, has } from './base';
 import { henWork, tend, trade } from './coop';
 import { kitchenWork, workKitchen } from './kitchen';
@@ -60,8 +60,8 @@ export function walkTo(from: Pt, to: Pt): Pt[] {
   if (!a && !b) return [to];
   return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
 }
-/** Damp hours the first ripe thing in a bed has hung there. */
-const waited = (b: Bed) => b.plant!.grown - Math.min(...b.plant!.set) - CROPS[b.plant!.crop].ripening;
+/** Damp hours the first ripe thing in a bed has hung there. A crop with one harvest gets no more water once it is ripe, so it goes by the clock instead, or it would never look late next to what keeps on growing. */
+const waited = (b: Bed, now: number) => { const { crop, grown, set, planted } = b.plant!, { ripening, last, rest } = CROPS[crop], hung = grown - Math.min(...set) - ripening; return rest === null ? Math.max(hung, (now - planted) / SLOW - last - ripening) : hung; };
 
 type Task = { /** What nobody else should start on while this is being done: a bed, the grill, the machines. */ key?: string; job: Job | 'home'; text: string; path: Pt[]; face: Pt | null; move: Move; seconds: number; /** When in the act it happens, 0 to 1. */ hit: number; act: () => void; /** Still worth doing? */ still: () => boolean };
 
@@ -221,7 +221,7 @@ export class Farmhand {
     }
     if ((c = at(crates))) { const d = c; return set(work('pick', 'Emptying a planter crate', d, 'pick', 2.2, 0.55, () => { const got = unload(d, me.load, holds); if (got) this.did({ what: 'picked', ...middleOf(d), n: got }); }, () => total(d.crate) > 0 && g.barrels.has(bedKey(d.x, d.z)))); }
     // each trip starts at whatever has been ripe the longest, wherever it is, and goes on to what is near
-    if ((b = load ? at(pickable) : pickable.filter((d) => !this.taken(bedKey(d.x, d.z))).reduce((m: Bed | undefined, d) => (!m || waited(d) > waited(m) ? d : m), undefined))) {
+    if ((b = load ? at(pickable) : pickable.filter((d) => !this.taken(bedKey(d.x, d.z))).reduce((m: Bed | undefined, d) => (!m || waited(d, g.hours) > waited(m, g.hours) ? d : m), undefined))) {
       const d = b, p = d.plant!;
       return set(work('pick', `Picking ${CROP_NAME[p.crop][1]}`, d, 'pick', 2.2, 0.55, () => {
         let got = 0;

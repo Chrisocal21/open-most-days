@@ -17,7 +17,8 @@ export type WorldMap = {
 
 const el = <T extends keyof HTMLElementTagNameMap>(tag: T, name: string, text = '') => { const e = document.createElement(tag); e.className = name; e.textContent = text; return e; };
 
-export function createMap(land: Landscape, buildings: Object3D, on: { go(place: Place): void; close(): void }): WorldMap {
+export function createMap(land: Landscape, buildings: Object3D, on: { go(place: Place): void; close(): void }, more: Place[] = []): WorldMap {
+  const places = [...PLACES, ...more]; // `more` may move about
   const renderer: WebGPURenderer = land.renderer, camera = new PerspectiveCamera(38, 1, 10, 6000);
   const root = el('div', ''), drag = el('div', 'drag'), pins = el('div', 'pins'), head = el('div', 'head', 'Home and around'), keys = el('div', 'help', 'Drag to turn. Scroll to zoom. Right-drag to slide.'), wait = el('div', 'wait', 'Unfolding the map...');
   root.id = 'map';
@@ -44,13 +45,13 @@ export function createMap(land: Landscape, buildings: Object3D, on: { go(place: 
   const pick = (p: Place | null) => {
     picked = p;
     card.hidden = !p;
-    for (const [i, b] of buttons.entries()) b.classList.toggle('on', PLACES[i] === p);
+    for (const [i, b] of buttons.entries()) b.classList.toggle('on', places[i] === p);
     if (!p) return;
     title.textContent = p.name;
     about.textContent = p.about;
     move(new Vector3(p.x, model!.top(p.x, p.z), p.z), Math.min(560, camera.position.distanceTo(controls.target)), Math.min(0.75, controls.getPolarAngle())); // high enough to see over the trees
   };
-  const buttons = PLACES.map((p) => {
+  const buttons = places.map((p) => {
     const b = el('button', p.yours ? 'pin yours' : 'pin');
     b.type = 'button';
     b.append(el('span', '', p.name), el('i', ''));
@@ -73,7 +74,7 @@ export function createMap(land: Landscape, buildings: Object3D, on: { go(place: 
   };
   const label = () => {
     page.x = root.clientWidth; page.y = root.clientHeight;
-    PLACES.forEach((place, i) => {
+    places.forEach((place, i) => {
       const s = spot(place.x, model!.top(place.x, place.z) + 14, place.z), b = buttons[i];
       b.style.visibility = s ? 'visible' : 'hidden';
       if (s) b.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -100%)`;

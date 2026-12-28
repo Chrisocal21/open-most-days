@@ -3,7 +3,7 @@ import { Euler, Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferG
 import { Kit, type Look } from '../world/kit';
 import type { Buildings } from '../world/buildings';
 import { createSigns, type Sign } from '../world/signs';
-import { AWNING, BENCH, BUNK, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, PICKUP, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atBunk, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
+import { AWNING, BENCH, BUNK, BUILDS, BUILD_IDS, CLEAN, COVER, FISH_SHED, GARAGE, HATCH, HUNT_SHED, ICE, CHANNEL, CHANNELS, GLASS, LIFT, PACK, PALLETS, RODS, SILOS, TANK, COOP, FEEDER, NESTS, RAMP, WATERER, YARD, TIRES, VEG_BIN, WORKBENCH, atBunk, atCoop, atFishShed, atGarage, atGlass, atHuntShed, has, type BuildId } from './base';
 import { BEDS } from './cast';
 import type { Loose } from './cornView';
 import type { CropId, Garden } from './garden';
@@ -122,7 +122,7 @@ function crate(k: Kit, x: number, y: number, z: number) {
   }
 }
 const lap: Look = { layer: 'siding', tint: [0.86, 0.84, 0.78] }, trim: Look = { layer: 'trim' }, inside: Look = { layer: 'wood', tint: [0.95, 0.8, 0.62] }, rubber: Look = { layer: 'plain', tint: [0.045, 0.045, 0.045], rough: 1 }, chrome: Look = { layer: 'plain', tint: [0.55, 0.55, 0.53], rough: 0.45 }, toolRed: Look = { layer: 'plain', tint: [0.42, 0.05, 0.035], rough: 0.5 };
-/** The garage: two bays with their doors rolled up, a workbench with tools on the wall behind it, a stack of tires, and gravel out to the drive. The pickup is a model of its own. */
+/** The garage: two bays with their doors rolled up, a workbench with tools on the wall behind it, a stack of tires, and gravel out to the drive. Your El Cajon is not part of it (driving.ts). */
 function garage(k: Kit, heightAt: Height): Sign[] {
   const { x, z, yaw, half: W, deep: D, wall: T, eaves, rise, doors, door } = GARAGE, y = Math.max(...BUILDS.garage.corners.map((c) => heightAt(c.x, c.z))), ground = (px: number, pz: number) => { const p = atGarage(px, pz); return heightAt(p.x, p.z) - y; };
   k.at(x, y, z, yaw);
@@ -466,15 +466,12 @@ function plot(id: BuildId, k: Kit, heightAt: Height): Sign[] {
 }
 
 export type BaseView = { object: Object3D; update(g: Garden): void; ready(on: boolean): void };
-export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings, 'mesh' | 'model'>, produce: Produce, pickup: Object3D): BaseView {
+export function createBaseView(heightAt: Height, { mesh, model }: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): BaseView {
   const object = new Group(), make = (id: BuildId, draw: (k: Kit) => Sign[], name: string) => { const g = new Group(), kit = new Kit(), signs = draw(kit); g.name = `${name} ${id}`; g.add(mesh(kit, g.name)); if (signs.length) g.add(createSigns(signs)); object.add(g); return g; };
   const all = BUILD_IDS.map((id) => ({ id, up: make(id, (k) => DRAW[id](k, heightAt), 'built'), plot: make(id, (k) => plot(id, k, heightAt), 'plot') }));
   for (const [i, s] of (BUILDS.silos.round ?? []).entries()) all.find((b) => b.id === 'silos')!.up.add(model('silo', s.x, s.z, BUILDS.silos.yaw + i * 1.3));
   const store = all.find((b) => b.id === 'storage')!.up, shed = model('machine-shed', SHED.x, SHED.z, SHED.yaw), one = new Kit(), goods = createGoods(heightAt, (crate(one, 0, 0, 0), mesh(one, 'crate')), produce);
   shed.position.y = Math.min(...BUILDS.storage.corners.map((c) => heightAt(c.x, c.z))); store.add(shed, goods.group);
-  const nose = atGarage(PICKUP.x, PICKUP.out + 1.72), tail = atGarage(PICKUP.x, PICKUP.out - 1.5), spot = atGarage(PICKUP.x, PICKUP.out), rise = heightAt(nose.x, nose.z) - heightAt(tail.x, tail.z); // it stands on its wheels
-  pickup.position.set(spot.x, (heightAt(nose.x, nose.z) + heightAt(tail.x, tail.z)) / 2 + 0.04, spot.z); pickup.rotation.set(-Math.atan2(rise, 3.22), GARAGE.yaw, 0, 'YXZ');
-  all.find((b) => b.id === 'garage')!.up.add(pickup);
   let warming = false;
   object.name = 'home base';
   return {

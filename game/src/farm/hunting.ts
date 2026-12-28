@@ -6,9 +6,10 @@ import { NATURE } from '../animals/kinds';
 import { has } from './base';
 import { pace } from './garage';
 import type { Gardening, Special } from './gardening';
-import { GAME_BAG, heft, named, shoulder, worn } from './hunt';
-import { FLIGHT, GROUND, Hunter, underShed } from './hunter';
-import { createArrow, createHunterView, type Person } from './hunterView';
+import { GAME_BAG, HUNTER_IDS, HUNTS_WELL, heft, named, shoulder, worn, type HunterId } from './hunt';
+import { MATES } from './cast';
+import { CAMP, FLIGHT, GROUND, Hunter, underShed, type HunterDid } from './hunter';
+import { createArrow, createHunterView, type HunterView, type Person } from './hunterView';
 import { createRoutes } from './route';
 
 /** Seconds to draw all the way; how fast an arrow flies then (m/s); how it falls; and how long it sticks where it hit (s). */
@@ -17,11 +18,13 @@ const DRAWN = 0.95, SPEED = 52, FALL = 5, STUCK = 20;
 const ENOUGH = 0.5;
 /** Seconds to dress one, by its size, and how near you must be (m). */
 const SKIN = { deer: 3, rabbit: 1.4, boar: 3, bear: 6 }, NEAR = 2.3;
+/** Where the hunters you hire wait: by the fire, one to each side of Dale. */
+const CAMPS = [{ x: CAMP.x + 2.3, z: CAMP.z + 0.9 }, { x: CAMP.x - 2.2, z: CAMP.z + 0.6 }];
 type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: number; power: number; /** The hunter's own arrow goes straight to its mark. */ mark: { from: Vector3; to: Vector3 } | null };
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
-export type Hunting = { object: Group; hunter: Hunter; /** The hunter's day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
+export type Hunting = { object: Group; hunter: Hunter; /** The hunters you hired, once they are here. */ more: Map<HunterId, Hunter>; /** The hunters' day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
 
-export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person): Promise<Hunting> {
+export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person, another: () => Person): Promise<Hunting> {
   const { garden, held, sounds } = gardening, view = await createHunterView(ground.heightAt, person), object = new Group(), eye = new Vector3(), before = gardening.special;
   object.name = 'hunting'; object.add(view.object);
   const shots: Shot[] = Array.from({ length: 12 }, () => { const mesh = createArrow(); mesh.visible = false; mesh.traverse((o) => { o.castShadow = true; }); object.add(mesh); return { mesh, at: new Vector3(), way: new Vector3(), life: 0, stuck: 0, power: 0, mark: null }; });
@@ -29,13 +32,22 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
   const loose = () => { const s = shots[nextShot++ % shots.length]; s.life = 4; s.stuck = 0; s.mark = null; s.mesh.visible = true; return s; };
   const loud = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 40) ** 2;
   const tell = (t: string) => { said = t; saidFor = 3; };
-  const routes = createRoutes((x, z) => herds.open(x, z) && !underShed(x, z), GROUND), hunter = new Hunter(garden, herds, routes, (d) => {
+  const routes = createRoutes((x, z) => herds.open(x, z) && !underShed(x, z), GROUND), did = (d: HunterDid) => {
     if (d.what === 'shot' && d.at) {
       const s = loose(), n = NATURE[d.at.kind], { x, z } = d.at;
       s.mark = { from: new Vector3(d.x, ground.heightAt(d.x, d.z) + 1.4, d.z), to: new Vector3(x, d.at.y + n.high * d.at.size, z) }; s.life = FLIGHT;
       sounds.play('hoe', 0.6 * loud(d.x, d.z), 2.4);
     } else { if (loud(d.x, d.z)) sounds.play('plant', (d.what === 'cut' ? 0.5 : 1) * loud(d.x, d.z), d.what === 'cut' ? 1.5 : 1); gardening.changed(); }
-  });
+  }, party: Hunter[] = [], hunter = new Hunter(garden, herds, routes, did, undefined, party), more = new Map<HunterId, Hunter>(), views = new Map<HunterId, HunterView | null>();
+  /** Whoever is hired and not here yet walks up from the bunkhouse. They work from the start; their body follows once it is made. */
+  const arrive = () => {
+    for (const [i, id] of HUNTER_IDS.entries()) if (garden.hunt.more[id].hired && !more.has(id)) {
+      const { x, z, tint, coat } = MATES[id];
+      more.set(id, new Hunter(garden, herds, routes, did, { who: (g) => g.hunt.more[id], from: { x, z }, camp: CAMPS[i], ...HUNTS_WELL[id] }, party));
+      views.set(id, null);
+      void createHunterView(ground.heightAt, another(), { tint, coat: coat! }).then((v) => { views.set(id, v); object.add(v.object); }, (e) => console.warn(`${id} could not be drawn`, e));
+    }
+  };
 
   gardening.special = (e, ahead, dt): Special | null => {
     // something to pick up comes before the bow, whatever you are holding
@@ -59,8 +71,8 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
   };
 
   return {
-    object, hunter,
-    work(dt) { if (dt > 0 && routes.prepare(90)) hunter.update(dt); },
+    object, hunter, more,
+    work(dt) { arrive(); if (dt > 0 && routes.prepare(90)) for (const h of party) h.update(dt); },
     update(dt, camera, walking) {
       eye.copy(camera.position); saidFor -= dt; sound -= dt;
       // you hear a bear well before you see it, and from which side
@@ -108,6 +120,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
         const tail = s.mesh; tail.position.copy(s.at); tail.lookAt(eye.copy(s.at).sub(s.way)); tail.translateZ(0.7); eye.copy(camera.position);
       }
       view.update(dt, hunter, garden.hunt, camera);
+      for (const [id, h] of more) views.get(id)?.update(dt, h, garden.hunt, camera);
     },
     ready(on) { view.ready(on); shots[0].mesh.visible = on; },
   };

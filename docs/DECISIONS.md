@@ -51,6 +51,9 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: Buildings and other things for the property are bought in an app on your phone, not by walking up to them.
 - Dec 27, 2026: You give people jobs by opening Contacts on your phone and tapping their name, the way you call somebody in GTA.
 - Dec 27, 2026: The people need more moves. Where to get them is in [PARTS_LIST.md](PARTS_LIST.md), MO1 to MO6. It does not change the build order.
+- Dec 27, 2026: Graphics, on Claude's advice: sun through the crop leaves first, then the El Cajon, then photography built together with photo mode. Machine dust goes with the worker equipment. Bumps on people come last. Plan: [GRAPHICS.md](GRAPHICS.md).
+- Dec 27, 2026: Chris wants the butcher shop and the smokehouse out of the market yard, each in a proper building somewhere else, and the farmers market moved separately to a large site, because the business will grow into furniture making and more. Tasks 19.10 to 19.13. The places, and when to build them, are not picked yet.
+- Dec 27, 2026: Chris said yes to the El Cajon standing on the drive from day one, without buying the garage first. It stands just beside the gravel, because the grain truck uses the drive.
 
 ## Decided by the Forge
 

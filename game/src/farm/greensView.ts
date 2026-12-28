@@ -3,7 +3,7 @@
  * Grown with WeedsJS (maxliebscher, MIT, licenses/weedsjs-LICENSE.txt) and baked by tools/garden/greens.mjs. The garden's leaf material does the wind and the light.
  */
 import type { Material, Vector3 } from 'three/webgpu';
-import { KEEP, THIN, finish, openPieces, put, type Part } from './cornView';
+import { KEEP, SPARSE, THIN, finish, openPieces, put, type Part } from './cornView';
 import { BERRIES, CROPS, GONE, HEADS, MOST_BEDS, ONIONS, STRAWS, ripeness, sizeOf, type Bed, type Plant } from './garden';
 import { hash, type Hanging } from './gardenView';
 import { dip } from './rootView';
@@ -42,11 +42,11 @@ export async function createGreensView(url: string, leaf: Material, most = MOST_
           }
           continue;
         }
-        if (p.set[i] >= GONE) continue;
+        if (p.set[i] >= GONE || (p.crop === 'onion' && away > SPARSE && i % 2)) continue;
         const ripe = ripeness(p, i), onions = p.crop === 'onion';
         const dx = (onions ? ((i % 3) - 1) * 0.29 : ((i % 2) - 0.5) * 0.44) + (r(3) - 0.5) * 0.05, dz = (Math.floor(i / (onions ? 3 : 2)) - 0.5) * 0.44 + (r(4) - 0.5) * 0.05, x = mx + dx, z = mz + dz, y = top - dip(dx, dz);
         if (onions) { // the bulb swells and pushes up out of the soil
-          const w = s * ONION, up = y - w * (0.066 - 0.056 * ripe);
+          const w = s * ONION * (away > SPARSE ? 1.25 : 1), up = y - w * (0.066 - 0.056 * ripe);
           put(onion[far], x, up, z, turn, w, hit, glow(i), 1);
           if (ripe > 0 && away < SEEN) { put(bulb[Math.min(1, far)], x, up + w * 0.07 * (1 - (0.5 + 0.6 * ripe)), z, turn, w * (0.5 + 0.6 * ripe), hit, glow(i), 1); aim(i, x, up + 0.04, z, 0.07, ripe); }
         } else {

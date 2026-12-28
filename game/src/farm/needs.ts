@@ -38,8 +38,8 @@ export const everyone = (g: Garden): Worker => { const all = workers(g), w = new
 
 /** He waters a planted bed once it is this dry. */
 export const THIRSTY = 0.2;
-/** The patch he digs with his hoe: two rows with a path between them. */
-export const PATCH = [-108, -110].flatMap((z) => [-226, -225, -224, -223, -222, -221].map((x) => ({ x, z })));
+/** The corner the tractor cannot reach, by the barn, which he digs with his hoe: rows in pairs with a path between, clear of where the machines turn. The first pair is the one he starts with. */
+export const PATCH = [-108, -110, -113, -115, -118, -120, -105, -103, -100, -98].flatMap((z) => Array.from({ length: 10 }, (_, i) => ({ x: -227 + i, z })));
 /** What he plants where: the field crops you turned on in the field, a strip each in turn, and the garden crops you turned on side by side in every other bed. */
 export const cropFor = (b: { x: number; z: number; box?: true }, jobs: Record<Job, boolean>): CropId => {
   const strip = b.box ? -1 : stripOf(b), on = (strip < 0 ? GARDEN : FIELD).filter((c) => jobs[sowing(c)]);
@@ -47,7 +47,10 @@ export const cropFor = (b: { x: number; z: number; box?: true }, jobs: Record<Jo
   return on[strip < 0 ? (((b.x + b.z) % on.length) + on.length) % on.length : strip % on.length];
 };
 
-const undug = (g: Garden, list: { x: number; z: number }[]) => list.filter((s) => !g.beds.has(bedKey(s.x, s.z)) && !g.barrels.has(bedKey(s.x, s.z)) && !noRoom(g, s.x, s.z));
+const undug = (g: Garden, list: { x: number; z: number }[]) => {
+  const free = list.filter((s) => !g.beds.has(bedKey(s.x, s.z)) && !g.barrels.has(bedKey(s.x, s.z)));
+  return free.length && noRoom(g, free[0].x, free[0].z) ? [] : free; // a list is all in the field's strips or all out of them, so one answer does for it
+};
 export type Needs = { dry: Bed[]; /** Beds to pick. A hooked-up planter picks itself. */ ripe: Bed[]; /** How many are ripe. */ count: Goods; /** Barrels with something in the crate, and how many in all of them. */ crates: Barrel[]; crated: number; /** Beds with nothing in them, by what he would plant there. */ empty: Record<CropId, Bed[]>; patch: { x: number; z: number }[]; /** Strips to plow, and bare strips to drill with the seeder. */ strips: number[]; drill: number[]; /** Strips ripe all over, for the harvester. */ cut: number[]; /** How many are ripe in strips that are waiting for the harvester. */ standing: number; /** Strips he leaves alone because a planter is in the way. */ blocked: number; planted: number };
 export function needs(g: Garden, who: Worker = g.hand): Needs {
   const field = strips(g), mine = (i: number) => i < 0 || who.strips[i], inField = (b: Bed) => (b.box ? -1 : stripOf(b)), n: Needs = { dry: [], ripe: [], count: none(), crates: [...g.barrels.values()].filter((b) => total(b.crate)), crated: 0, empty: { tomato: [], corn: [], carrot: [], potato: [], onion: [], lettuce: [], strawberry: [] }, patch: undug(g, PATCH), strips: field.filter((s, i) => mine(i) && !s.blocked && s.dug < s.size && undug(g, stripBeds(s.z)).length).map((s) => s.z), drill: FIELD.some((c) => who.jobs[c]) ? field.filter((s, i) => mine(i) && s.bare).map((s) => s.z) : [], cut: [], standing: 0, blocked: field.filter((s) => s.blocked).length, planted: 0 }, hooked = hookups(g);
@@ -97,7 +100,7 @@ export function report(g: Garden, n = needs(g), who: Worker = g.hand): Record<Jo
     pack: { text: !has(g, 'storage') ? 'Build the farm storage first, by the red barn' : [packs && `Enough stored for ${some(packs, 'crate')}`, packed && `${packed} packed, waiting for the store`].filter(Boolean).join(', ') || `Nothing to pack. A crate takes ${CRATEFUL} of one thing`, wants: packs > 0 },
     hens: { text: !has(g, 'coop') ? 'Build the chicken coop first, by the garden' : `${g.coop.nests ? some(g.coop.nests, 'egg') : 'No eggs'} in the nests, ${feedLeft(g.coop) ? `corn for ${some(g.coop.meals, 'more egg')}` : 'and the feeder is empty'}`, wants: henWork(g) !== null || (has(g, 'coop') && !g.coop.meals) },
     cook: { text: [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'Cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
-    dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in the patch` : 'The patch is dug', wants: n.patch.length > 0 },
+    dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in the corner by the barn` : 'The corner by the barn is dug', wants: n.patch.length > 0 },
     plow: { text: (n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : n.blocked ? 'The rest is plowed' : 'The field is plowed') + (n.blocked ? `. A planter is in the way of ${n.blocked}` : ''), wants: n.strips.length > 0 },
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),
     corn: field('corn'), carrot: field('carrot'), potato: field('potato'), onion: field('onion'),

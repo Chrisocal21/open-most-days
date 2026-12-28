@@ -17,16 +17,27 @@ export type Quarry = Exclude<Kind, 'bear'>;
 export type HuntJob = Quarry | 'sell';
 export const HUNT_JOBS: HuntJob[] = ['deer', 'rabbit', 'boar', 'sell'];
 export type Furs = Record<Kind, number>;
+/** A hunter: what they have been told to do, and what is on their back. */
+export type HuntWork = { jobs: Record<HuntJob, boolean>; game: Furs };
+/** The two hunters you can hire, and what each is good at, next to Dale: how fast they track an animal down, and how fast they carry it home. */
+export type HunterId = 'reed' | 'mae';
+export const HUNTER_IDS: HunterId[] = ['reed', 'mae'];
+export const HUNTS_WELL: Record<HunterId, { tracks: number; hauls: number }> = { reed: { tracks: 1.3, hauls: 1 }, mae: { tracks: 1, hauls: 1.35 } };
 export const noFurs = (): Furs => ({ deer: 0, rabbit: 0, boar: 0, bear: 0 });
 export type Hunt = {
   /** Whole animals and cuts of meat you are carrying, the furs that are yours, and the dried ones on you to sell. */
   game: Furs; cuts: Record<CutId, number>; furs: Furs; dry: Furs;
   made: Garment[]; wear: Garment[];
-  /** The hunter: his jobs, and what is on his back. */
-  hunter: { jobs: Record<HuntJob, boolean>; game: Furs };
+  /** Dale, who came with the farm. */
+  hunter: HuntWork;
+  /** Those you can hire. */
+  more: Record<HunterId, HuntWork & { hired: boolean }>;
 };
 export const noCuts = (): Record<CutId, number> => ({ backstrap: 0, roast: 0, meat: 0, ground: 0, chop: 0, ribs: 0, belly: 0, rabbit: 0 });
-export const newHunt = (): Hunt => ({ game: noFurs(), cuts: noCuts(), furs: noFurs(), dry: noFurs(), made: [], wear: [], hunter: { jobs: { deer: false, rabbit: false, boar: false, sell: false }, game: noFurs() } });
+const newWork = (): HuntWork => ({ jobs: { deer: false, rabbit: false, boar: false, sell: false }, game: noFurs() });
+export const newHunt = (): Hunt => ({ game: noFurs(), cuts: noCuts(), furs: noFurs(), dry: noFurs(), made: [], wear: [], hunter: newWork(), more: { reed: { ...newWork(), hired: false }, mae: { ...newWork(), hired: false } } });
+/** Everybody who hunts for you now. */
+export const hunters = (h: Hunt): HuntWork[] => [h.hunter, ...HUNTER_IDS.map((id) => h.more[id]).filter((m) => m.hired)];
 
 /** How many cuts you can carry, and how much of whole animals (a rabbit is 1, a deer 4, a boar 5, a bear 15). The hunter sells furs you have more than `SPARE` of, so there are always some for clothes. */
 export const MEAT_BAG = 30, GAME_BAG = 30, SPARE = 6;
@@ -60,11 +71,11 @@ export function dropHalf(h: Hunt): { animals: number; cuts: number } {
   return { animals: lose(h.game), cuts: lose(h.cuts) };
 }
 
-/** The hunter at the butcher shop, or at your hunting shed once you have one: what he shot is hung up, and spare furs are sold if that is one of his jobs. Returns the furs sold. */
-export function deliver(g: Garden, to: { in: Furs } = g.butcher): number {
+/** A hunter at the butcher shop, or at your hunting shed once you have one: what they shot is hung up, and spare furs are sold if that is one of their jobs. Returns the furs sold. */
+export function deliver(g: Garden, to: { in: Furs } = g.butcher, who: HuntWork = g.hunt.hunter): number {
   const { hunt: h } = g;
-  for (const k of KINDS) { to.in[k] += h.hunter.game[k]; h.hunter.game[k] = 0; }
+  for (const k of KINDS) { to.in[k] += who.game[k]; who.game[k] = 0; }
   let sold = 0;
-  if (h.hunter.jobs.sell) for (const k of KINDS) { const n = Math.max(0, h.furs[k] - SPARE); h.furs[k] -= n; g.stand.box += n * NATURE[k].price; sold += n; }
+  if (who.jobs.sell) for (const k of KINDS) { const n = Math.max(0, h.furs[k] - SPARE); h.furs[k] -= n; g.stand.box += n * NATURE[k].price; sold += n; }
   return sold;
 }

@@ -7,6 +7,7 @@ import {
   MeshStandardNodeMaterial, PlaneGeometry, Quaternion, RepeatWrapping, Sphere, SRGBColorSpace, TextureLoader, Vector3, type Camera, type Node,
 } from 'three/webgpu';
 import { attribute, cameraViewMatrix, clamp, cos, exp, float, max, mix, mx_noise_float, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { throughLeaf, type PlantLight } from '../land/plants/material';
 import { createCornView, type Loose } from './cornView';
 import { createGreensView } from './greensView';
 import { createRootView } from './rootView';
@@ -19,7 +20,10 @@ const BASE = `${import.meta.env.BASE_URL}assets/`;
 /** How high a bed stands over the ploughed soil (m). */
 export const MOUND = 0.1;
 /** Plants nearer than this get their full shape; tomatoes are drawn at all only this near (m). */
-const FULL = 5, CRUMBLY = 8, FRUIT_FAR = 34, FRUIT_NEAR = 3.5, FRUITS = 1600, CLOSE_FRUITS = 160, BITS = 220;
+const FULL = 5, CRUMBLY = 8, FRUIT_FAR = 34, COVERED = 30, FRUIT_NEAR = 3.5, FRUITS = 1600, CLOSE_FRUITS = 160, BITS = 220;
+
+/** How strongly the sun shows through a leaf. The grass has 0.3, but these leaves are wide and solid, and the whole field went yellow. */
+const SUN_THROUGH = 0.22;
 
 type Shape = { verts: number; tris: number; pos: number; nor: number; col: number; index: number };
 type Stage = { growth: number; bloom: boolean; variant: number; top: number; spots: number[][]; lods: Shape[] };
@@ -77,7 +81,7 @@ export type GardenView = {
   ready(on: boolean): void;
 };
 
-export async function createGardenView(garden: Garden, heightAt: (x: number, z: number) => number): Promise<GardenView> {
+export async function createGardenView(garden: Garden, heightAt: (x: number, z: number) => number, light: PlantLight): Promise<GardenView> {
   const loader = new TextureLoader(), tile = async (n: string, srgb: boolean) => { const t = await loader.loadAsync(`${BASE}textures/ground/${n}.jpg`); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = SRGBColorSpace; return t; };
   const [baked, soil, bumps] = await Promise.all([loadTomato(), tile('mud_diff_1k', true), tile('mud_nor_gl_1k', false)]);
   const object = new Group(), time = uniform(0), lit = uniform(new Vector3(0, -999, 0)), heights = new Map<Bed, number>();
@@ -114,12 +118,15 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
   const leafMat = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.86, side: DoubleSide }), pa = attribute('at', 'vec4') as V4, pb = attribute('how', 'vec4') as V4; // foot and turn; size, rustle, lit up, ripe
   {
     const c = cos(pa.w), s = sin(pa.w), q = positionGeometry.mul(pb.x), n = attribute('normal', 'vec4').xyz as unknown as Node<'vec3'>, bend = lean(pa.x, pa.z, q.y, pb.y), k = attribute('color', 'vec4') as V4;
-    leafMat.positionNode = vec3(q.x.mul(c).add(q.z.mul(s)).add(bend.x), q.y, q.z.mul(c).sub(q.x.mul(s)).add(bend.y)).add(pa.xyz);
+    const at = vec3(q.x.mul(c).add(q.z.mul(s)).add(bend.x), q.y, q.z.mul(c).sub(q.x.mul(s)).add(bend.y)).add(pa.xyz), tall = clamp(positionGeometry.y.mul(0.7).add(0.62), 0, 1.2), ripe = smoothstep(0.5, 1, pb.w), GREEN = vec3(0.42, 0.78, 0.35), WHITE = vec3(1, 1, 1);
+    leafMat.positionNode = at;
     // leaves are lit from above on both sides, so the undersides do not go black
     const up = varying(vec3(n.x.mul(c).add(n.z.mul(s)), n.y.abs().add(0.35), n.z.mul(c).sub(n.x.mul(s))));
     leafMat.normalNode = cameraViewMatrix.mul(vec4(up, 0)).xyz.normalize();
-    leafMat.colorNode = vec4(varying(k.xyz.mul(k.xyz)).mul(varying(clamp(positionGeometry.y.mul(0.7).add(0.62), 0, 1.2))).mul(vec3(1.05, 1.1, 0.9)).mul(mix(vec3(0.42, 0.78, 0.35), vec3(1, 1, 1), varying(smoothstep(0.5, 1, pb.w)))), 1);
-    leafMat.emissiveNode = vec3(0.3, 0.26, 0.08).mul(varying(pb.z));
+    leafMat.colorNode = vec4(varying(k.xyz.mul(k.xyz)).mul(varying(tall)).mul(vec3(1.05, 1.1, 0.9)).mul(mix(GREEN, WHITE, varying(ripe))), 1);
+    // lit up when you aim at it, and the sun coming through the leaves; both worked out at the corners, so they cost next to nothing
+    const sun = k.xyz.mul(k.xyz).mul(tall.sub(0.5)).mul(mix(GREEN, WHITE, ripe)).mul(light.key).mul(throughLeaf(light, at).mul(SUN_THROUGH));
+    leafMat.emissiveNode = varying(vec3(0.3, 0.26, 0.08).mul(pb.z).add(sun));
   }
   const [corn, roots, greens] = await Promise.all([createCornView(`${BASE}garden/corn.glb`, leafMat), createRootView(`${BASE}garden/roots.glb`, leafMat), createGreensView(`${BASE}garden/greens.glb`, leafMat)]);
 
@@ -234,7 +241,7 @@ export async function createGardenView(garden: Garden, heightAt: (x: number, z: 
     for (const b of garden.beds.values()) {
       const m = middleOf(b), y = foot(b) + (b.box ? SOIL : 0), away = Math.hypot(m.x - eye.x, m.z - eye.z), p = b.plant;
       const mound = mounds[Number(away > CRUMBLY)];
-      mound.at.setXYZW(mound.n++, m.x, y, m.z, b.wet);
+      if (away < COVERED || !p || b.box || sizeOf(p) < 0.6) mound.at.setXYZW(mound.n++, m.x, y, m.z, b.wet); // under a grown plant far off the raked soil cannot be told from the field's own
       if (!p) continue;
       const root = y + MOUND - 0.015, hit = shaken.get(b) ?? -99;
       if (p.crop === 'corn') { corn.add(b, p, m.x, root, m.z, eye, hit, aimed, hanging); continue; }

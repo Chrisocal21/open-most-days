@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BACK, HERDS, Herds, type Place } from '../src/animals/herds';
 import { KINDS, NATURE } from '../src/animals/kinds';
 import { newGarden, pass } from '../src/farm/garden';
-import { CLOTHES, GAME_BAG, GARMENTS, SPARE, deliver, heft, lacking, make, shoulder, wear, worn } from '../src/farm/hunt';
+import { CLOTHES, GAME_BAG, GARMENTS, HUNTER_IDS, HUNTS_WELL, HUNT_JOBS, SPARE, deliver, heft, lacking, make, shoulder, wear, worn } from '../src/farm/hunt';
 import { sellFur } from '../src/farm/market';
 import { CAMP, GROUND, HAUL_WAY, Hunter, SHED_GATE, SHED_IN, SHED_OUT, TO_TABLE, underShed, type HunterDid } from '../src/farm/hunter';
 import { BUILDS, raise } from '../src/farm/base';
@@ -14,6 +14,8 @@ import { BUTCHERY } from '../src/farm/butcher';
 import { hire } from '../src/farm/supply';
 import { createRoutes } from '../src/farm/route';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
+import { hirePerson } from '../src/farm/roster';
+import { MATES } from '../src/farm/cast';
 import { generateValley } from '../src/land/valley/generate';
 import { createValley } from '../src/land/valley/valley';
 import { pushOutOf } from '../src/world/farmyard';
@@ -149,6 +151,33 @@ describe('the hunter', () => {
   });
   it('hangs up only the hides you do not need for clothes', () => {
     const { g } = withShed(1); g.hunt.furs.deer = SPARE; g.shed.in.deer = 2; hunterCuts(g, 9999); expect(g.hunt.furs.deer).toBe(SPARE); expect(g.shed.rack.filter(Boolean)).toHaveLength(2);
+  });
+  it('hunts with Reed and Mae: never two after one animal, one at the table, and nothing lost or doubled', () => {
+    for (const shed of [false, true]) {
+      const { g, h, did } = shed ? withShed(4) : set(4), routes = createRoutes((x, z) => h.open(x, z) && !underShed(x, z), GROUND), party: Hunter[] = [], did2: HunterDid[] = [];
+      const dale = new Hunter(g, h, routes, (d) => did2.push(d), undefined, party); did.length = 0;
+      for (const id of HUNTER_IDS) { g.hunt.more[id].hired = true; new Hunter(g, h, routes, (d) => did2.push(d), { who: (f) => f.hunt.more[id], from: { x: -190, z: -58 }, camp: { x: CAMP.x + (id === 'reed' ? 2.3 : -2.2), z: CAMP.z + 0.7 }, ...HUNTS_WELL[id] }, party); }
+      expect(party.length).toBe(3); expect(party[0]).toBe(dale);
+      for (const w of [g.hunt.hunter, ...HUNTER_IDS.map((id) => g.hunt.more[id])]) for (const j of HUNT_JOBS) w.jobs[j] = j !== 'sell';
+      let two = 0, out = 0;
+      for (let i = 0; i < 30 * 60 * 20; i++) {
+        pass(g, 1 / 1200); h.update(0.05, 17, AWAY, null); for (const m of party) m.update(0.05);
+        two = Math.max(two, party.filter((m) => m.move === 'cut').length); out = Math.max(out, party.filter((m) => m.hunting).length);
+      }
+      const n = (w: string) => did2.filter((d) => d.what === w).length, shop = shed ? g.shed : g.butcher;
+      expect(n('shot') - n('skinned')).toBeGreaterThanOrEqual(0); expect(n('shot') - n('skinned')).toBeLessThanOrEqual(3); expect(n('shot')).toBeGreaterThan(10); expect(out).toBeGreaterThan(1); expect(two).toBe(Number(shed));
+      expect(sum(shop.in) + sum(shop.used) + Number(!!shop.on) + party.reduce((a, m) => a + sum(m.work.game), 0)).toBe(n('skinned'));
+      console.info(`three hunters${shed ? ' with the shed' : ''}: ${n('shot')} shot in half an hour`);
+    }
+  });
+  it('walks up from the bunkhouse clear of everything, and stops on open ground', () => {
+    const { h } = set(1); for (const id of HUNTER_IDS) { const { x, z } = MATES[id], camp = { x: CAMP.x + (id === 'reed' ? 2.3 : -2.2), z: CAMP.z + (id === 'reed' ? 0.9 : 0.6) }, man = new Hunter(newGarden(), h, createRoutes((a, b) => h.open(a, b), GROUND), () => {}, { who: (g) => g.hunt.more[id], from: { x, z }, camp }); expect(place.trunksNear(camp.x, camp.z, 0.3).length).toBe(0);
+      for (let i = 0; i < 4000; i++) { man.update(0.05); expect(place.wallPush(man.x, man.z, 0.25), `${id} ${man.x}, ${man.z}`).toBeNull(); } expect(Math.hypot(man.x - camp.x, man.z - camp.z)).toBeLessThan(0.1); }
+  });
+  it('is hired once, for the price, with a bed, and is kept in a save; an older save has nobody new', () => {
+    const g = newGarden(); g.stand.cash = 1000; expect(hirePerson(g, 'reed')).toBe(false); g.built.push('bunkhouse'); expect(hirePerson(g, 'reed')).toBe(true); expect(hirePerson(g, 'reed')).toBe(false); expect(g.stand.cash).toBe(550); expect(hirePerson(g, 'mae')).toBe(true); expect(hirePerson(newGarden(), 'mae')).toBe(false); expect(g.stand.cash).toBe(50);
+    g.hunt.more.mae.jobs.boar = true; g.hunt.more.mae.game.boar = 2; g.hunt.hunter.jobs.deer = true; const file = JSON.parse(JSON.stringify(pack(g, new Date()))) as SaveFile, back = unpack(file); expect(back.hunt).toEqual(g.hunt);
+    const { more: _, ...hunt } = file.hunt, old = unpack({ ...file, version: 24, hunt } as unknown as SaveFile); expect(old.hunt.more).toEqual(newGarden().hunt.more); expect(old.hunt.hunter.jobs.deer).toBe(true);
   });
   it('leaves an animal you skinned first, and goes home when told to stop', () => {
     const { g, h, man } = set(6);

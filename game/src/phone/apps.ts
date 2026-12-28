@@ -2,14 +2,14 @@
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has, raise, type BuildId } from '../farm/base';
 import { BUTCHERY, BUTCHER_NAME, cutsReady } from '../farm/butcher';
-import { EXTRAS, BEDS, MATES, freeBeds } from '../farm/cast';
+import { EXTRAS, BEDS, MATES, freeBeds, hireOf, type HireId } from '../farm/cast';
 import { CLERK_NAME } from '../farm/clerk';
 import { FEEDER_HOLDS, NESTS_HOLD, feedLeft } from '../farm/coop';
 import type { Farmhand } from '../farm/farmhand';
 import { TUNES, TUNE_IDS, nextTune, tune, tuned } from '../farm/garage';
 import { CROP_NAME, total } from '../farm/garden';
 import type { Gardening } from '../farm/gardening';
-import { CLOTHES, GARMENTS, HUNT_JOBS, SPARE, lacking, make as sew, named, wear, type HuntJob } from '../farm/hunt';
+import { CLOTHES, GARMENTS, HUNT_JOBS, SPARE, lacking, make as sew, named, wear, type HuntJob, type HuntWork, type HunterId } from '../farm/hunt';
 import { calls } from '../farm/huntShed';
 import type { Hunter } from '../farm/hunter';
 import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
@@ -44,12 +44,29 @@ const call = (into: Element) => { const box = make('div', into, 'call'), i = fac
 /** A strip of numbers. */
 const numbers = (into: Element, names: string[]) => { const box = make('div', into, 'sum'), all = names.map((n) => { const c = make('div', box), b = make('b', c); c.append(n); return b; }); return (...now: string[]) => now.forEach((t, i) => set(all[i], t)); };
 
-export type FarmApps = { gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
-export function farmApps({ gardening, hand, mates, hunter, sky, go, openMap }: FarmApps): Record<AppId, App> {
+export type FarmApps = { gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
+export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, openMap }: FarmApps): Record<AppId, App> {
   const { garden } = gardening;
+  /** A hunter's page: what they hunt, what they are doing and where they take it. */
+  const huntPage = (into: Element, work: () => HuntWork, him: () => Hunter | null | undefined, them: string) => {
+    const says = make('p', into, 'small'), rows = HUNT_JOBS.map((job) => ({ job, ...toggle(into, HUNTS[job], (on) => { work().jobs[job] = on; gardening.changed(); fill(); }) }));
+    const where = make('p', into, 'small');
+    make('p', into, 'small', 'Bears are left to you. Two live deep in the Big Woods, north of the creek. You will hear one before you see it. If it stands up and growls, back away. It takes three full draws of the bow.');
+    function fill() {
+      const { furs } = garden.hunt, { jobs, game } = work(), man = him();
+      for (const { job, row, need, tick } of rows) {
+        const n = job === 'sell' ? KINDS.reduce((a, k) => a + Math.max(0, furs[k] - SPARE), 0) : man?.about(job) ?? 0;
+        set(need, job === 'sell' ? `Keeps ${SPARE} of each for clothes${n ? `. ${n} to sell on the next trip` : ''}` : n ? `${n} in the woods behind the farm` : 'None about just now. They come back');
+        tick.checked = jobs[job]; row.classList.toggle('now', job !== 'sell' && man?.hunting === job);
+      }
+      set(where, `${them} waits at the camp at the edge of the woods, behind the garden. ${!has(garden, 'hunting') ? 'What is shot goes to the butcher shop, past the grill. Build the hunting shed and it goes there instead.' : `What is shot goes to your hunting shed, and is skinned and cut there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
+      set(says, `Right now: ${man?.doing ?? 'on the way over'}${sum(game) ? `. Carrying ${named(game)}` : ''}`);
+    }
+    return { fill };
+  };
   const apps: Record<AppId, App> = {
     jobs: { page(into, turned) {
-      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, owen: mates.get('owen')?.doing, tess: mates.get('tess')?.doing, hunter: hunter()?.doing });
+      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, owen: mates.get('owen')?.doing, tess: mates.get('tess')?.doing, hunter: hunter()?.doing, reed: hunters().get('reed')?.doing, mae: hunters().get('mae')?.doing });
       let who: PersonId | null = null;
       const list = make('div', into);
       make('p', list, 'small', 'Call somebody to give them jobs or to hire them. You pay to hire once, and never again.');
@@ -88,12 +105,12 @@ export function farmApps({ gardening, hand, mates, hunter, sky, go, openMap }: F
           } };
       };
       /** One you hire: first what it costs, then the same page as Eli's. */
-      const mate = (id: MateId) => (box: HTMLElement) => {
-        const { yours, name } = MATES[id], first = name.split(' ')[0], offer = make('div', box), work = make('div', box);
-        make('p', offer, 'small', `${yours!.good}. ${first} does everything Eli does, with a basket and jobs of ${first === 'Owen' ? 'his' : 'her'} own.`);
-        const why = make('p', offer, 'small'), take = button(make('div', offer, 'row'), '', `Hire, ${dollars(yours!.fee)}`, () => { if (hirePerson(garden, id)) did(); }), page = farmhand(work, () => garden.mates[id], () => mates.get(id));
+      const mate = (id: HireId) => (box: HTMLElement) => {
+        const { yours, name } = MATES[id], first = name.split(' ')[0], offer = make('div', box), work = make('div', box), hunts = id === 'reed' || id === 'mae';
+        make('p', offer, 'small', hunts ? `${yours!.good}. ${first} hunts the same woods as Dale, with jobs of their own.` : `${yours!.good}. ${first} does everything Eli does, with a basket and jobs of their own.`);
+        const why = make('p', offer, 'small'), take = button(make('div', offer, 'row'), '', `Hire, ${dollars(yours!.fee)}`, () => { if (hirePerson(garden, id)) did(); }), page = hunts ? huntPage(work, () => garden.hunt.more[id], () => hunters().get(id), first) : farmhand(work, () => garden.mates[id], () => mates.get(id));
         return { fill() {
-          const { hired } = garden.mates[id], bed = needsBed(garden, id), poor = garden.stand.cash < yours!.fee;
+          const { hired } = hireOf(garden, id), bed = needsBed(garden, id), poor = garden.stand.cash < yours!.fee;
           offer.hidden = hired; work.hidden = !hired; take.disabled = bed || poor;
           set(why, bed ? `${first} needs a bed. Buy the bunkhouse first, in Property.` : poor ? `You pay once. You have ${dollars(garden.stand.cash)} on you.` : 'You pay once, and never again.');
           if (hired) page.fill();
@@ -101,7 +118,7 @@ export function farmApps({ gardening, hand, mates, hunter, sky, go, openMap }: F
       };
       const PAGES: Record<PersonId, (box: HTMLElement) => { fill(): void }> = {
         farmhand: (box) => farmhand(box, () => garden.hand, () => hand), owen: mate('owen'), tess: mate('tess'),
-        hunter: share('hunter'), smoker: share('smoke'),
+        hunter: share('hunter'), reed: mate('reed'), mae: mate('mae'), smoker: share('smoke'),
         butcher: (box) => {
           const { butcher, stand } = garden, count = numbers(box, ['To cut', 'Cuts ready', 'Cut so far']);
           const man = toggle(box, `${BUTCHER_NAME} works at the butcher shop`, (on) => { putToWork(garden, 'butcher', on); did(); }), take = button(man.row, '', `Hire, ${dollars(BUTCHERY.fee)}`, () => { if (hirePerson(garden, 'butcher')) did(); });
@@ -232,22 +249,7 @@ export function farmApps({ gardening, hand, mates, hunter, sky, go, openMap }: F
       }
       return { fill };
     } },
-    hunter: { page(into) {
-      const says = make('p', into, 'small'), rows = HUNT_JOBS.map((job) => ({ job, ...toggle(into, HUNTS[job], (on) => { garden.hunt.hunter.jobs[job] = on; gardening.changed(); fill(); }) }));
-      const where = make('p', into, 'small');
-      make('p', into, 'small', 'Bears he leaves to you. Two live deep in the Big Woods, north of the creek. You will hear one before you see it. If it stands up and growls, back away. It takes three full draws of the bow.');
-      function fill() {
-        const { furs, hunter: { jobs, game } } = garden.hunt, man = hunter();
-        for (const { job, row, need, tick } of rows) {
-          const n = job === 'sell' ? KINDS.reduce((a, k) => a + Math.max(0, furs[k] - SPARE), 0) : man?.about(job) ?? 0;
-          set(need, job === 'sell' ? `Keeps ${SPARE} of each for clothes${n ? `. ${n} to sell on his next trip` : ''}` : n ? `${n} in the woods behind the farm` : 'None about just now. They come back');
-          tick.checked = jobs[job]; row.classList.toggle('now', job !== 'sell' && man?.hunting === job);
-        }
-        set(where, `He camps at the edge of the woods behind the garden. ${!has(garden, 'hunting') ? 'He carries what he shoots to the butcher shop, past the grill. Build the hunting shed and he will use that instead.' : `He carries what he shoots to your hunting shed, and skins and cuts it there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
-        set(says, `Right now: ${man?.doing ?? 'not here yet'}${sum(game) ? `. ${named(game)} on his back` : ''}`);
-      }
-      return { fill };
-    } },
+    hunter: { page: (into) => huntPage(into, () => garden.hunt.hunter, hunter, 'Dale') },
     clothes: { page(into) {
       const { hunt } = garden, many = (k: Kind, n: number) => `${n} ${NATURE[k].fur}${n === 1 ? '' : 's'}`, did = () => { gardening.changed(); fill(); };
       const clothes = GARMENTS.map((g) => ({ g, ...item(into, CLOTHES[g].name, () => { if (hunt.made.includes(g)) wear(hunt, g, !hunt.wear.includes(g)); else sew(hunt, g); did(); }) }));

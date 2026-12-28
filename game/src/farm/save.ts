@@ -5,13 +5,14 @@
 import { openDB } from 'idb';
 import { COLUMNS, COOK, CUT_IDS, DEEP, FILLET_IDS, FISH, FOOD_IDS, SMOKABLE, SMOKED, STRINGER, newKitchen, type Foods, type Grilling } from './kitchen';
 import { KINDS } from '../animals/kinds';
-import { BUILD_IDS, type BuildId } from './base';
+import { BUILD_IDS, IN_GARAGE, type BuildId } from './base';
+import { newCar, type Pose } from './car';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
 import { EGG_BASKET, FEEDER_HOLDS, NESTS_HOLD, PER_CORN, EVERY, SACK, newCoop, type Coop } from './coop';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
 import { COLLECTS, CRATE_HOLDS, LONG, ROWS, newHydro, type Hydro } from './hydro';
 import { ROUND, newShed, type HuntShed } from './huntShed';
-import { GAME_BAG, GARMENTS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
+import { GAME_BAG, GARMENTS, HUNTER_IDS, HUNT_JOBS, MEAT_BAG, newHunt, wear, type Furs, type Hunt } from './hunt';
 import { PRODUCT_IDS, type ProductId } from './market';
 import { FIREBOX, HANGERS, SMOKE_BAG, SMOKING, WOODPILE, newSmokehouse, type Smokehouse } from './smokehouse';
 import { TUNE_IDS, type TuneId } from './garage';
@@ -23,7 +24,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 24, SQUARE = '0,0';
+export const VERSION = 26, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -38,7 +39,7 @@ export type SaveFile = {
   mates: Record<MateId, Mate>;
   /** Since version 7. */
   kitchen: { fish: { bluegill: number; pike: number }; grill: Grilling[]; /** Since version 11, with `sold`. */ pot: { done: number } | null; out: Foods; since: Foods; sold: Foods };
-  /** Since version 8. Whole animals and cuts since version 11; before that it was all just meat. */
+  /** Since version 8. Whole animals and cuts since version 11; before that it was all just meat. The hunters you can hire since version 25. */
   hunt: Hunt;
   /** Since version 10. */
   clerk: Clerk;
@@ -62,6 +63,8 @@ export type SaveFile = {
   hydro: Hydro;
   /** Since version 23. */
   coop: Coop;
+  /** Since version 26: where your El Cajon stands. */
+  car: Pose;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -76,7 +79,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
   hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
-  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
+  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -115,6 +118,8 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 22) f = { ...f, version: 22, hydro: newHydro() }; // the hydroponic house came in
   if (f.version < 23) f = { ...f, version: 23, coop: newCoop() }; // the hens came in, and eggs with them
   if (f.version < 24) f = { ...f, version: 24, hand: { ...f.hand, strips: newHand().strips }, mates: newMates() }; // Owen and Tess came in, and strips of the field for each
+  if (f.version < 25) f = { ...f, version: 25, hunt: { ...f.hunt, more: newHunt().more } }; // Reed and Mae came in. The field's strips grew too: the beds in them stay as they are
+  if (f.version < 26) f = { ...f, version: 26, car: Array.isArray(f.built) && f.built.includes('garage') ? { ...IN_GARAGE } : newCar() }; // the El Cajon came in: in the garage if you have one
   return f;
 };
 
@@ -122,6 +127,8 @@ const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'n
 export function unpack(file: SaveFile): Garden {
   const f = upgrade(file), g = newGarden();
   g.hours = num(f.hours, 0, 1e9, 0);
+  const c = f.car; // one it cannot make sense of is back on the drive
+  if (c && [c.x, c.z, c.yaw].every(Number.isFinite) && Math.max(Math.abs(c.x), Math.abs(c.z)) < 800) g.car = { x: c.x, z: c.z, yaw: c.yaw % (Math.PI * 2) };
   const whole = (v: unknown, hi: number) => Math.round(num(v, 0, hi, 0));
   g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none(), sold: none(), held: PRODUCT_IDS.filter((p) => f.stand?.held?.includes?.(p)) };
   for (const c of CROP_IDS) {
@@ -136,7 +143,7 @@ export function unpack(file: SaveFile): Garden {
   for (let i = 0; i < COLUMNS.length * DEEP; i++) { const s = f.kitchen?.grill?.[i], what = FOOD_IDS.find((id) => id === s?.what); if (s && what) g.kitchen.grill[i] = { what, done: num(s.done, 0, COOK, 0) }; }
   const { hunt } = g, h = f.hunt;
   for (const c of CUT_IDS) hunt.cuts[c] = whole(h?.cuts?.[c], MEAT_BAG);
-  for (const k of KINDS) { hunt.furs[k] = whole(h?.furs?.[k], ROOM); hunt.dry[k] = whole(h?.dry?.[k], ROOM); hunt.game[k] = whole(h?.game?.[k], GAME_BAG); hunt.hunter.game[k] = whole(h?.hunter?.game?.[k], 1000); }
+  for (const k of KINDS) { hunt.furs[k] = whole(h?.furs?.[k], ROOM); hunt.dry[k] = whole(h?.dry?.[k], ROOM); hunt.game[k] = whole(h?.game?.[k], GAME_BAG); hunt.hunter.game[k] = whole(h?.hunter?.game?.[k], 1000); for (const id of HUNTER_IDS) hunt.more[id].game[k] = whole(h?.more?.[id]?.game?.[k], 1000); }
   for (const [shop, b] of [[g.butcher, f.butcher], [g.shed, f.shed]] as const) {
     for (const k of KINDS) { shop.in[k] = whole(b?.in?.[k], ROOM); shop.used[k] = whole(b?.used?.[k], 1e9); }
     for (const p of PARTS) { shop.out[p] = whole(b?.out?.[p], ROOM); shop.made[p] = whole(b?.made?.[p], 1e9); }
@@ -164,6 +171,7 @@ export function unpack(file: SaveFile): Garden {
   for (let i = 0; i < HANGERS; i++) { const h = s?.hooks?.[i], what = SMOKABLE.find((id) => id === h?.what); if (h && what) smoke.hooks[i] = { what, done: num(h.done, 0, SMOKING, 0) }; }
   smoke.hired = s?.hired === true; smoke.works = smoke.hired && s?.works !== false; smoke.skip = SMOKABLE.filter((id) => Array.isArray(s?.skip) && s.skip.includes(id));
   for (const j of HUNT_JOBS) hunt.hunter.jobs[j] = h?.hunter?.jobs?.[j] === true;
+  for (const id of HUNTER_IDS) { const m = hunt.more[id], was = h?.more?.[id]; m.hired = was?.hired === true; for (const j of HUNT_JOBS) m.jobs[j] = was?.jobs?.[j] === true; }
   hunt.made = GARMENTS.filter((m) => h?.made?.includes(m));
   for (const m of GARMENTS) if (h?.wear?.includes(m)) wear(hunt, m, true);
   g.built = BUILD_IDS.filter((id) => Array.isArray(f.built) && f.built.includes(id));

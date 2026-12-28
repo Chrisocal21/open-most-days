@@ -38,7 +38,7 @@ One list of the things themselves. "Free" means the part is already in `docs/PAR
 | Garage, workbench, tools and tires | Built in code | 18 | In the game, waiting for a look |
 | Hunting shed, its rail, table and cooler | Built in code. The hide racks and what hangs there are the butcher shop's | 18 | In the game, waiting for a look |
 | Fishing shed, its table, ice chest, rods, net and fillets | Built in code. The whole fish are the ones we had | 18 | In the game, waiting for a look |
-| Your old pickup | `hunter-pickup` from `vehicles/improved` (Quaternius, CC0), repainted yellow | 18 | In the game, parked. Driving it is 9.15 |
+| Your El Cajon | Chris's own model from Salvage Road, redrawn in code (`game/src/farm/carModel.ts`). It took the place of the yellow pickup | 9 | In the game. You can drive it (9.15) |
 | The farmhand | Chris's own, made with Meshy | 16 | In the game, waiting for a look |
 | Corn, carrots, potatoes | Chris's own, made with Meshy | 3 | In the game, waiting for a look |
 | Onions, lettuce, strawberries | Free (G1) | 3 | In the game, waiting for a look |

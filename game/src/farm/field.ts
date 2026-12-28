@@ -2,22 +2,22 @@
 import type { Garden } from './garden';
 
 type Square = { x: number; z: number };
-/** The strips, one for each trip of the tractor: `z` of the middle row, with a row two metres to each side, so its wheels run between them. Their west end. */
-export const STRIPS = [-97, -104, -111, -118, -125, -132, -139, -146], WEST = -275;
+/** The strips, one for each trip of the tractor: `z` of the middle row, with two rows to each side of it, one on every ridge. The two metres left between strips are for the pipes, and to walk in. Their west end. */
+export const STRIPS = [-97, -104, -111, -118, -125, -132, -139, -146], WEST = -281;
 /** Where a strip's rows end in the east. The northern ones stop short: the corner by the barn is yours. */
 export const short = (z: number) => z > -120;
-export const eastOf = (z: number) => (short(z) ? -239 : -225);
+export const eastOf = (z: number) => (short(z) ? -239 : -221);
 /** The most northern row there is. One more would be on the grass. */
 const TOP = -97;
 export const longOf = (z: number) => eastOf(z) - WEST + 1;
-const rowsOf = (z: number) => [z - 2, z, z + 2].filter((r) => r <= TOP);
+const rowsOf = (z: number) => [z - 2, z - 1, z, z + 1, z + 2].filter((r) => r <= TOP);
 export const stripBeds = (z: number): Square[] => rowsOf(z).flatMap((r) => Array.from({ length: longOf(z) }, (_, i) => ({ x: WEST + i, z: r })));
 export const FIELD_BEDS = STRIPS.reduce((n, z) => n + rowsOf(z).length * longOf(z), 0);
 const ROW = new Map(STRIPS.flatMap((z, i) => rowsOf(z).map((r) => [r, i] as const)));
 /** Which strip a square is in, or -1. */
 export const stripOf = (s: Square) => { const i = s.x < WEST ? -1 : ROW.get(s.z) ?? -1; return i < 0 || s.x > eastOf(STRIPS[i]) ? -1 : i; };
-/** This much of a strip dug makes it a strip: the sprinklers run there. This much of it empty is work for the seeder. */
-export const MOST = 0.8;
+/** This much of a strip dug makes it a strip: the sprinklers run there. This much of it empty is work for the seeder, and this much of it grown is work for the harvester. Under half, so a field from before the strips grew wider and longer (Dec 27) goes on working while the rest is plowed. */
+export const MOST = 0.4;
 
 /** Each strip now: how many beds it has, how many of those have nothing in them, and whether a planter or a barrel stands where the tractor would go. */
 export type Strip = { z: number; size: number; dug: number; empty: number; blocked: boolean; /** Dug enough for sprinklers. */ watered: boolean; /** Bare enough for the seeder. */ bare: boolean };
@@ -43,4 +43,4 @@ export function sprinkle(g: Garden): void {
   STRIPS.forEach((z, i) => { g.sprinklers[i] = dug[i] >= rowsOf(z).length * longOf(z) * MOST && driest[i] < (g.sprinklers[i] ? 0.98 : COMES_ON); });
 }
 /** The pipes run along the wide gap on the south side of each strip. Where every sprinkler stands, and which strip turns it on. */
-export const HEADS = STRIPS.flatMap((z, strip) => Array.from({ length: 5 }, (_, i) => ({ strip, x: WEST + 1.5 + i * 10 + (strip % 2) * 5, z: z - 3.25 })).filter((h) => h.x < eastOf(STRIPS[h.strip]) + 1));
+export const HEADS = STRIPS.flatMap((z, strip) => Array.from({ length: 7 }, (_, i) => ({ strip, x: WEST + 1.5 + i * 10 + (strip % 2) * 5, z: z - 3.25 })).filter((h) => h.x < eastOf(STRIPS[h.strip]) + 1));

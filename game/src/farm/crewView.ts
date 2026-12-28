@@ -19,7 +19,7 @@ const WALK_FITS = 1.5, RUN_FITS = 4.2;
 const SEEN = 260, SHADOW = 60;
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-export type CrewView = { object: Group; /** Another body just like his, for the hunter. */ twin: Person; /** Eli first, then whoever you hired. */ readonly people: WorkerView[]; /** Somebody new, in clothes washed with this colour. */ hire(tint: [number, number, number]): WorkerView; /** The tractor. */ update(hand: Farmhand, camera: Camera): void; ready(on: boolean): void };
+export type CrewView = { object: Group; /** Another body just like his, for the hunter. */ twin: Person; /** And one more, for each hunter you hire. */ another(): Person; /** Eli first, then whoever you hired. */ readonly people: WorkerView[]; /** Somebody new, in clothes washed with this colour. */ hire(tint: [number, number, number]): WorkerView; /** The tractor. */ update(hand: Farmhand, camera: Camera): void; ready(on: boolean): void };
 
 /** One of those who work the farm: the body, what they carry and how they move. */
 export type WorkerView = { body: Group; update(dt: number, hand: Farmhand, load: Goods, camera: Camera): void; /** Where the water leaves the can. */ spout(out: Vector3): Vector3; ready(on: boolean): void };
@@ -137,7 +137,7 @@ export async function createCrewView(heightAt: (x: number, z: number) => number,
   let lastX = 0, lastZ = 0;
 
   return {
-    object, twin,
+    object, twin, another: () => ({ scene: clone(plain), clips: man.animations, scale }),
     get people() { return people; },
     hire,
     update(hand, camera) {

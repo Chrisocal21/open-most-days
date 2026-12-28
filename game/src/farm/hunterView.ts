@@ -1,4 +1,4 @@
-/** Draws the hunter, his bow, and his camp: the fire, the drying rack, the furs that are yours and the clothes you are not wearing. No rules in here. */
+/** Draws a hunter, the bow, and Dale's camp: the fire, the drying rack, the furs that are yours and the clothes you are not wearing. No rules in here. */
 import { AnimationMixer, BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardNodeMaterial, Quaternion, SkinnedMesh, Sphere, Vector3, type AnimationAction, type AnimationClip, type Camera, type MeshStandardMaterial, type Object3D } from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KINDS } from '../animals/kinds';
@@ -34,7 +34,7 @@ export function createArrow(): Group {
 
 export type HunterView = { object: Group; update(dt: number, hunter: Hunter, hunt: Hunt, camera: Camera): void; ready(on: boolean): void };
 
-export async function createHunterView(heightAt: (x: number, z: number) => number, person: Person): Promise<HunterView> {
+export async function createHunterView(heightAt: (x: number, z: number) => number, person: Person, /** One you hired: the clothes washed with this colour, the fur coat this one, and no camp of their own. */ hired?: { tint: [number, number, number]; coat: number }): Promise<HunterView> {
   const loader = new GLTFLoader(), load = (f: string) => loader.loadAsync(`${import.meta.env.BASE_URL}assets/hunting/${f}.glb`).then((g) => g.scene);
   const [bow, rack, fire, hide] = await Promise.all([loadBow(), load('rack'), load('campfire'), load('hide')]);
   const object = new Group(), body = new Group(), camp = new Group(), { scene, clips, scale } = person;
@@ -42,8 +42,10 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   object.add(body, camp); body.add(scene);
   let found: SkinnedMesh | null = null;
   scene.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) found = o as SkinnedMesh; });
-  const skin = found! as SkinnedMesh, coatShape = cut(skin, COAT), hatShape = cut(skin, HAT);
-  const his = [new SkinnedMesh(coatShape, clothSkin(0x6e5338, 0x5d4d3b, 0xb8a588)), new SkinnedMesh(hatShape, clothSkin(0x6b5236, 0x57473a, 0xa8927a))];
+  const skin = found! as SkinnedMesh;
+  if (hired) { const look = (skin.material as MeshStandardNodeMaterial).clone(); look.color.setRGB(...hired.tint); skin.material = look; }
+  const coatShape = cut(skin, COAT), hatShape = cut(skin, HAT);
+  const his = [new SkinnedMesh(coatShape, clothSkin(hired?.coat ?? 0x6e5338, 0x5d4d3b, 0xb8a588)), new SkinnedMesh(hatShape, clothSkin(hired ? 0x4d4636 : 0x6b5236, 0x57473a, 0xa8927a))];
   for (const m of his) { skin.parent!.add(m); m.position.copy(skin.position); m.quaternion.copy(skin.quaternion); m.scale.copy(skin.scale); m.bind(skin.skeleton, skin.bindMatrix); }
   const shapes = [skin, ...his];
   for (const m of shapes) { m.boundingSphere = new Sphere(v(0, 0.5, 0), 1.4); m.castShadow = m.receiveShadow = true; }
@@ -76,6 +78,8 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   post.add(new Mesh(new CylinderGeometry(0.03, 0.035, 1.75, 8).translate(0, 0.875, -0.22), wood), new Mesh(new CylinderGeometry(0.02, 0.02, 0.24, 8).rotateX(Math.PI / 2).translate(0, 1.42, -0.11), wood), suit); stand(post, 7.1, -1.2, -0.45);
   frame.add(yours.coat, yours.hat, yours.gloves); stand(frame, 5.4, -1.8, -0.35);
 
+  if (hired) object.remove(camp);
+
   const a = v(0, 0, 0), b = v(0, 0, 0), c = v(0, 0, 0), turn = new Quaternion(), inv = new Quaternion(), up = v(0, 1, 0), nock = v(0, 0, 0);
   /** Turn a bone so that it points at `way`, given in his own frame, by `k` of the way. */
   const aim = (o: Object3D, end: Object3D, way: Vector3, k = 1) => {
@@ -91,7 +95,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
   return {
     object,
     update(dt, hunter, hunt, camera) {
-      camp.visible = Math.hypot(CAMP.x - camera.position.x, CAMP.z - camera.position.z) < CAMP_SEEN;
+      camp.visible = !hired && Math.hypot(CAMP.x - camera.position.x, CAMP.z - camera.position.z) < CAMP_SEEN;
       if (camp.visible) {
         KINDS.forEach((k, i) => { piles[i].count = Math.min(6, hunt.furs[k]); piles[i].visible = piles[i].count > 0; });
         for (const g of ['coat', 'hat', 'gloves'] as const) yours[g].visible = hunt.made.includes(g) && !hunt.wear.includes(g);
@@ -124,7 +128,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
       else { bow.position.set(0.05, 1.1, -0.2); bow.rotation.set(0.1, Math.PI / 2, 0.5); }
       arrow.visible = raised > 0.6 && hunter.drawn > 0; nock.set(0, 0.02, 0.1 + 0.4 * hunter.drawn); arrow.position.copy(nock);
       string.forEach((s, i) => { a.set(0, (i ? -1 : 1) * 0.24 * BOW, 0.1); s.position.copy(nock); b.copy(a).sub(nock); s.scale.set(1, b.length(), 1); s.quaternion.setFromUnitVectors(up, b.normalize()); });
-      const load = Math.min(3, Math.ceil(heft(hunt.hunter.game) / 3)); pack.visible = load > 0; pack.children.forEach((m, i) => { m.visible = i < load; });
+      const load = Math.min(3, Math.ceil(heft(hunter.work.game) / 3)); pack.visible = load > 0; pack.children.forEach((m, i) => { m.visible = i < load; });
       pack.rotation.x = low * 0.3;
     },
     // his shadow too: he starts out too far off to have one, and making it when you first walk up froze the picture for most of a second

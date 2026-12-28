@@ -6,6 +6,7 @@ import { BufferAttribute, DataArrayTexture, DoubleSide, Group, InstancedBufferAt
 import { attribute, cameraPosition, cameraViewMatrix, clamp, cos, dFdx, dFdy, dot, float, int, log2, max, mix, positionGeometry, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { mulberry32 } from '../land/util/rng';
 import type { Valley } from '../land/valley/valley';
+import { throughLeaf, type PlantLight } from '../land/plants/material';
 import { FIELDS, type Crop } from './plan';
 
 const STANDING = ['corn', 'beans', 'wheat', 'sunflowers'] as const;
@@ -15,6 +16,10 @@ const TALL: Record<Standing, number> = { corn: 2.35, beans: 0.72, wheat: 0.92, s
 const ROW0 = 0.25;
 /** How rows thin out: nearer than `to` metres, one every `rows` metres, in pieces `long` metres long. */
 const BANDS = [{ to: 85, rows: 1, long: 4 }, { to: 240, rows: 2, long: 8 }, { to: 3000, rows: 4, long: 16 }];
+/** How strongly the sun shows through a leaf. A little under the grass (0.3), because a hill's shade does not stop it. */
+const SUN_THROUGH = 0.18;
+/** Three gives every node material this, but its types only list it on the standard one. */
+type Glowing = MeshLambertNodeMaterial & { emissiveNode: Node | null };
 const CHUNK = 32, CLOSE = 15, PX = 512;
 
 const isStanding = (c: Crop): c is Standing => (STANDING as readonly string[]).includes(c);
@@ -126,7 +131,7 @@ export type Crops = {
   ready(on: boolean): void;
 };
 
-export function createCrops(valley: Valley): Crops {
+export function createCrops(valley: Valley, light: PlantLight): Crops {
   const chunks: Chunk[] = [], bare = (x: number, z: number) => valley.coverAt(x, z) < -0.5 && !valley.isWater(x, z);
   for (const f of FIELDS) if (isStanding(f.crop)) {
     const kind = STANDING.indexOf(f.crop);
@@ -164,7 +169,10 @@ export function createCrops(valley: Valley): Crops {
   const u = varying(vec2(px.mul(0.5).add(p.z.mul(0.21)).add(ra.y.mul(0.37)), p.y)), kind = varying(rb.w), leaf = texture(cards(), u).depth(int(kind.add(0.5)));
   const dx = dFdx(u).mul(PX), dy = dFdy(u).mul(PX), mip = max(log2(max(dot(dx, dx), dot(dy, dy))).mul(0.5), 0);
   cardMat.maskNode = leaf.a.mul(float(1).add(mip.mul(0.28))).greaterThan(0.5);
-  cardMat.colorNode = vec4(leaf.rgb.mul(mix(0.6, 1.6, smoothstep(0, 0.8, u.y))), 1);
+  const paintwork = leaf.rgb.mul(mix(0.6, 1.6, smoothstep(0, 0.8, u.y)));
+  cardMat.colorNode = vec4(paintwork, 1);
+  // the sun coming through the leaves, more of it towards the top, as in the grass
+  (cardMat as Glowing).emissiveNode = paintwork.mul(varying(light.key.mul(throughLeaf(light, vec3(px, foot.add(p.y.mul(rb.z)), ra.y)).mul(p.y).mul(SUN_THROUGH))));
   cardMat.normalNode = cameraViewMatrix.mul(vec4(vec3(0, 0.86, varying(p.z).mul(0.5)), 0)).xyz.normalize();
   const rows = new Mesh(strips, cardMat);
 
@@ -178,6 +186,7 @@ export function createCrops(valley: Valley): Crops {
     const q = positionGeometry.mul(size), n = attribute('normal', 'vec3') as Node<'vec3'>;
     m.positionNode = vec3(q.x.mul(c).add(q.z.mul(s)).add(sway(at.x, at.z).mul(positionGeometry.y).mul(size)), q.y.mul(near), q.z.mul(c).sub(q.x.mul(s))).add(at.xyz);
     m.normalNode = cameraViewMatrix.mul(vec4(varying(vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s)))), 0)).xyz.normalize();
+    (m as Glowing).emissiveNode = varying((attribute('color', 'vec3') as Node<'vec3'>).mul(clamp(positionGeometry.y.mul(1.1).add(0.55), 0, 1.5)).mul(light.key).mul(throughLeaf(light, at.xyz.add(vec3(0, q.y, 0))).mul(positionGeometry.y).mul(SUN_THROUGH)));
     m.colorNode = vec4(varying(attribute('color', 'vec3') as Node<'vec3'>).mul(clamp(varying(positionGeometry.y).mul(1.1).add(0.55), 0, 1.5)), 1);
     const mesh = new Mesh(g, m);
     mesh.name = i ? 'sunflowers' : 'corn';

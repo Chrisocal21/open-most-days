@@ -2,6 +2,8 @@
 
 **Dec 27, 2026 — approved vehicle implementation scope and asset status.** Read this after [START_HERE.md](../START_HERE.md). This page is a compact entry point, not a replacement for the task tracker or detailed source records.
 
+**Update, late Dec 27, 2026 [claude]:** vehicle Stage 1 (9.15) is now the next thing to build. Built since and waiting for Chris's look: Reed and Mae (19.4), the whole home field (18.10), sun through the crop leaves (15.9). They are on Chris's laptop only, not on GitHub. The order after the El Cajon is in [START_HERE.md](../START_HERE.md).
+
 ## Build scope — approved
 
 | Order within the vehicle work | Scope | Status |

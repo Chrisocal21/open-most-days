@@ -9,10 +9,12 @@ import { EARS, MOST_BEDS, STALKS, ripeness, sizeOf, type Bed, type CropId, type 
 import { flush, hash, stream, type Hanging } from './gardenView';
 
 /** Heights: just up, and full grown. Beyond the first distance ears lose their silk; beyond the second, corn casts no shadow (m). */
-const SPROUT = 0.07, TALL = 2.15, SILK = 7, SHADOW = 9;
+const SPROUT = 0.07, TALL = 2.15, SILK = 5, SHADOW = 6;
 /** Beyond this every plant in the ground is drawn with a few big leaves instead of many small ones, and corn ears are left out past the other (m). */
-export const THIN = 13;
+export const THIN = 9.5;
 const EARLESS = 16;
+/** Beyond this there are fewer plants to a bed, each a little bigger: the field is too big to draw every one (m). */
+export const SPARSE = 26;
 /** How many triangles each of those keeps. */
 export const KEEP = { corn: 84, root: 48, green: 36 };
 const MOST = MOST_BEDS * STALKS;
@@ -89,7 +91,9 @@ export async function createCornView(url: string, leaf: Material) {
     /** One bed's corn, rooted at height `root`. Ears near enough to pick are added to `hanging`; `lit` is the one under the crosshair. */
     add(b: Bed, p: Plant, mx: number, root: number, mz: number, eye: Vector3, hit: number, lit: Hanging | null, hanging: Hanging[]) {
       const size = sizeOf(p);
+      const sparse = Math.hypot(mx - eye.x, mz - eye.z) > SPARSE;
       for (let i = 0; i < STALKS; i++) {
+        if (sparse && i === 1) continue;
         const r = (k: number) => hash(b.x, b.z, i * 7 + k), x = mx + (i - (STALKS - 1) / 2) / STALKS + (r(1) - 0.5) * 0.1, z = mz + (r(2) - 0.5) * 0.12, turn = r(3) * 6.283;
         const high = (SPROUT + (TALL - SPROUT) * size) * (0.9 + 0.18 * r(4)), top = tops[high < 0.6 ? 0 : high < 1.65 ? 1 : 2], s = high / top.high, away = Math.hypot(x - eye.x, z - eye.z), far = away > THIN ? 2 : Number(away > SHADOW);
         put(top.parts[far], x, root, z, turn, s, hit, 0, 1);

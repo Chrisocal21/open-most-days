@@ -8,7 +8,7 @@ import { BUTCHERY, BUTCHER_NAME, HOOKS, cutsReady, isDry } from './butcher';
 import { has } from './base';
 import type { Garden } from './garden';
 import { calls, hunterOut } from './huntShed';
-import { SPARE, carriedCuts, named } from './hunt';
+import { SPARE, carriedCuts, hunters, named } from './hunt';
 import { CUT_IDS, DRIED, FOOD, HIDE_IDS, RAW, SMOKED, type FoodId, type SmokedId } from './kitchen';
 import { nameOf } from './market';
 import { HANGERS, SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from './smokehouse';
@@ -26,11 +26,11 @@ const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('
 export const SHOP_GOODS: FoodId[] = [...CUT_IDS, ...HIDE_IDS, ...SMOKED];
 
 export function supplyLine(g: Garden): SupplyLine {
-  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = hunterOut(g), yours = sum(hunt.game), his = sum(hunt.hunter.game), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
+  const { hunt, butcher: s, kitchen: k, stand } = g, hunting = hunterOut(g), yours = sum(hunt.game), his = hunters(hunt).reduce((n, w) => n + sum(w.game), 0), waiting = sum(s.in) + Number(!!s.on), ready = cutsReady(s), dry = s.rack.filter(isDry).length, hung = s.rack.filter(Boolean).length;
   const furs = KINDS.reduce((n, q) => n + Math.max(0, hunt.furs[q] - SPARE), 0), onYou = carriedCuts(hunt) + sum(hunt.dry) + bagged(g.smoke), here = SHOP_GOODS.reduce((n, f) => n + k.out[f], 0), held = SHOP_GOODS.filter((f) => k.out[f] && stand.held.includes(f));
 
-  const woods: Stop = { id: 'woods', name: 'The woods', in: ['On you', yours], out: ['On the hunter', his], tone: yours ? 'stuck' : hunting ? 'going' : 'idle',
-    text: yours ? `You are carrying ${named(hunt.game)}` : hunting ? 'The hunter is out' : 'Nobody is hunting',
+  const woods: Stop = { id: 'woods', name: 'The woods', in: ['On you', yours], out: ['On the hunters', his], tone: yours ? 'stuck' : hunting ? 'going' : 'idle',
+    text: yours ? `You are carrying ${named(hunt.game)}` : hunting ? 'Your hunters are out' : 'Nobody is hunting',
     ...(yours ? { fix: `Hang them on the rail in the butcher shop${has(g, 'hunting') ? ' or your hunting shed' : ''}` } : !hunting && { fix: 'Turn on a hunt, or take the bow out yourself', action: 'hunter' as const }) };
   const shop: Stop = { id: 'butcher', name: BUTCHERY.name, in: ['To cut', waiting], out: ['Cuts ready', ready], tone: s.works ? (waiting ? 'going' : 'wait') : waiting || ready ? 'stuck' : 'idle',
     text: s.works ? (waiting ? `${BUTCHER_NAME} is cutting` : `${BUTCHER_NAME} is waiting for animals`) : waiting ? `${some(waiting, 'animal')} waiting to be cut` : ready ? `${some(ready, 'cut')} waiting to go to the market` : 'Nothing to cut',

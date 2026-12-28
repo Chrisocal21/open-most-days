@@ -2,7 +2,7 @@
 import { has } from './base';
 import { DRYING, cutUp, cutsReady, hang, isDry, newButcher, takeDown, type ButcherShop } from './butcher';
 import type { Garden } from './garden';
-import { GAME_BAG, HUNT_JOBS, SPARE, heft, shoulder } from './hunt';
+import { GAME_BAG, HUNT_JOBS, SPARE, heft, hunters, shoulder } from './hunt';
 import { CUT_IDS, DRIED, serve } from './kitchen';
 import { sum } from './supply';
 import { KINDS, NATURE } from '../animals/kinds';
@@ -14,11 +14,11 @@ export const newShed = (): HuntShed => ({ ...newButcher(), next: ROUND });
 /** Does the butcher come by? */
 export const calls = (g: Garden) => g.butcher.hired && g.butcher.works;
 
-/** Is the hunter out for any animal? Then he works at the shed too. */
-export const hunterOut = (g: Garden) => HUNT_JOBS.some((j) => j !== 'sell' && g.hunt.hunter.jobs[j]);
+/** Is any hunter out for an animal? Then they work at the shed too. */
+export const hunterOut = (g: Garden) => hunters(g.hunt).some((w) => HUNT_JOBS.some((j) => j !== 'sell' && w.jobs[j]));
 /** Animals waiting there to be cut, with the one on the table. */
 export const uncut = (g: Garden) => sum(g.shed.in) + Number(!!g.shed.on);
-/** Seconds for each of the hunter's cuts. */
+/** Seconds for each of a hunter's cuts. */
 export const HIS_CUT = 1.5;
 /** The hunter cuts for a while, and hangs the hides you do not need for clothes. Returns how many things came away. */
 export function hunterCuts(g: Garden, seconds: number): number {

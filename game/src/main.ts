@@ -15,6 +15,7 @@ import { createCrew, type Crew } from './farm/crew';
 import { Pace } from './farm/time';
 import { dropHalf, worn } from './farm/hunt';
 import { MARKET_YARD } from './farm/stand';
+import { createDriving, type Driving } from './farm/driving';
 import { createHunting, type Hunting } from './farm/hunting';
 import { createFishing } from './farm/fishingView';
 import { createGardening, type Gardening } from './farm/gardening';
@@ -108,7 +109,7 @@ async function main() {
   known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;
   doing('Raising the barns');
-  const farm = await createBuildings(valley, tier);
+  const farm = await createBuildings(valley, tier, land.plantLight);
   land.scene.add(farm.object);
   land.setHour(PRESETS.golden - 1);
   window.addEventListener('resize', land.resize);
@@ -122,16 +123,19 @@ async function main() {
 
   let crew: Crew | null = null, planters: Gardening['push'] | null = null;
   const wallPush = (x: number, z: number, r: number) => farm.wallPush(x, z, r) ?? crew?.push(x, z, r) ?? planters?.(x, z, r) ?? null, onDeck = (x: number, z: number) => farm.deckAt(x, z) > valley.heightAt(x, z);
-  const player = new Walker({
+  const ground = {
     ...valley, wallPush,
-    heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
-    waterDepthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
-  }), steps = new Footsteps(valley), ambience = createAmbience(land);
-  const herds = new Herds({ ...valley, wallPush }, land.clock.hour, Date.now()), animals = await createAnimals(herds.animals, valley.heightAt, tier);
+    heightAt: (x: number, z: number) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)),
+    waterDepthAt: (x: number, z: number) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)),
+  };
+  let driving: Driving | null = null;
+  const orCar = (x: number, z: number, r: number) => wallPush(x, z, r) ?? driving?.push(x, z, r) ?? null; // the car does not bump into itself
+  const player = new Walker({ ...ground, wallPush: orCar }), steps = new Footsteps(valley), ambience = createAmbience(land);
+  const herds = new Herds({ ...valley, wallPush: orCar }, land.clock.hour, Date.now()), animals = await createAnimals(herds.animals, valley.heightAt, tier);
   land.scene.add(animals.object);
   doing('Fetching the hoe');
   if (newFarm) await clearFarm().then(() => event('a hard refresh: starting a new farm'), (e) => console.warn('save: could not start a new farm', e));
-  const gardening = await createGardening(valley, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
+  const gardening = await createGardening(valley, land.plantLight, land.clock.hours, { bar: $('tools'), hint: $('hint'), dot: $('dot') });
   planters = gardening.push;
   land.scene.add(gardening.view.object, gardening.held.object);
   doing('Waking up the farmhand');
@@ -141,9 +145,11 @@ async function main() {
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
   const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)), // he walks on the market's floor, not under it
-    trunksNear: valley.trunksNear, wallPush }, help.view.twin);
-  help.hunter = hunting.hunter;
+    trunksNear: valley.trunksNear, wallPush }, help.view.twin, help.view.another);
+  help.hunter = hunting.hunter; help.hunters = hunting.more;
   land.scene.add(hunting.object);
+  const drive: Driving = (driving = createDriving(gardening, ground));
+  land.scene.add(drive.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
     return { note: `${beds.length} beds dug, ${beds.filter((b) => b.plant).length} planted, ${list(gardening.garden.basket) || 'nothing'} in the basket`, save: pack(gardening.garden, new Date()) };
@@ -158,6 +164,7 @@ async function main() {
   };
   const visit = (v: Viewpoint) => {
     const pose = viewpointPose(v, valley);
+    drive.leave();
     player.place(v.pos.x, v.pos.z, pose.yaw, pose.pitch);
     if (fly) fly = new FreeFly({ x: v.pos.x, y: player.eyeY + 12, z: v.pos.z }, pose.yaw, pose.pitch);
     sign(v.name);
@@ -234,7 +241,10 @@ async function main() {
     pace.reset();
     if (back) backToFarm(); else cover.classList.remove('gone');
   };
-  const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap });
+  const map = createMap(land, farm.object, { go: (p) => { visit(p.view); closeMap(); }, close: closeMap }, [{
+    name: 'Your El Cajon', about: 'Where you left your car.', yours: true, get x() { return drive.car.at.x; }, get z() { return drive.car.at.z; },
+    get view() { const { x, z } = drive.car.at; return { name: 'Your El Cajon', pos: { ...drive.beside(), h: 1.7 }, look: { x, z, h: 1 } }; },
+  }]);
   const openMap = () => {
     const at = fly ? { x: fly.pos.x, z: fly.pos.z, yaw: fly.yaw } : { x: player.x, z: player.z, yaw: player.yaw };
     event('the map opened');
@@ -270,7 +280,8 @@ async function main() {
     if (e.repeat || knock.on) return;
     const n = /^Digit(\d)$/.exec(e.code);
     if (n) goTo((Number(n[1]) + 9) % 10);
-    if (e.code === 'KeyF') toggleFly();
+    if (e.code === 'KeyF' && !drive.on) toggleFly();
+    if (e.code === 'KeyE' && drive.on) { const to = drive.out(); if (to) player.place(to.x, to.z, to.yaw); }
     if (e.code === 'BracketLeft') time.step(-1);
     if (e.code === 'BracketRight') time.step(1);
     if (e.code === 'KeyQ' && !fly) gardening.turn(1);
@@ -281,7 +292,7 @@ async function main() {
   window.addEventListener('wheel', (e) => { if (playing() && !fly && e.deltaY) gardening.turn(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   window.addEventListener('mousedown', (e) => { if (playing() && e.button === 0) gardening.press(true); });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) gardening.press(false); });
-  document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else if (!knock.lying) player.look(e.movementX * LOOK, e.movementY * LOOK); } });
+  document.addEventListener('mousemove', (e) => { if (playing()) { if (fly) { turn.yaw -= e.movementX * LOOK; turn.pitch -= e.movementY * LOOK; } else if (drive.on) drive.look(e.movementX * LOOK, e.movementY * LOOK); else if (!knock.lying) player.look(e.movementX * LOOK, e.movementY * LOOK); } });
   document.addEventListener('pointerlockchange', () => {
     keys.clear();
     gardening.press(false);
@@ -315,6 +326,7 @@ async function main() {
   fishing.ready(true);
   hunting.update(0, camera, false);
   hunting.ready(true);
+  drive.ready(true);
   await land.warm(); // the first frame's work happens behind the cover, not after the click
   animals.ready(false);
   farm.ready(false);
@@ -322,6 +334,7 @@ async function main() {
   help.view.ready(false);
   fishing.ready(false);
   hunting.ready(false);
+  drive.ready(false);
   last = performance.now();
   renderer.setAnimationLoop((now: number) => {
     const t0 = performance.now(), real = Math.max(0, now - last), dt = Math.min(0.1, real / 1000);
@@ -357,25 +370,33 @@ async function main() {
       const n = Math.max(1, Math.hypot(forward, strafe)), up = Math.max(axis('Space', 'KeyC'), Number(keys.has('KeyE'))) - Number(keys.has('KeyQ'));
       fly.update(dt, { move: { x: strafe / n, y: Math.max(-1, Math.min(1, up)), z: forward / n }, look: { ...turn }, fast, toggleWalk: false }, valley);
       fly.apply(camera);
+    } else if (drive.on) {
+      drive.update(dt, playing() ? { go: forward, turn: -strafe, brake: keys.has('Space') } : null, camera);
+      drive.sit(camera);
+      const { x, z } = drive.car.at;
+      Object.assign(player, { x, z, y: ground.heightAt(x, z), yaw: camera.rotation.y, pitch: 0 }); // you go where it goes
+      drive.ease(dt, camera);
     } else {
       const up = !knock.lying, { over } = knock;
       player.update(dt, { forward: up ? forward : 0, strafe: up ? strafe : 0, run: fast, crouch: up && keys.has('KeyC'), jump: up && keys.has('Space') });
       camera.position.set(player.x, player.eyeY - over * 1.25, player.z);
       camera.rotation.set(player.pitch + (0.35 - player.pitch) * over, player.yaw, over * 1.1, 'YXZ');
+      drive.ease(dt, camera);
       steps.update(dt, player);
     }
+    if (fly || film || !drive.on) drive.update(dt, null, camera);
     turn.yaw = turn.pitch = 0;
     const sun = elevationDeg(sunDirection(land.clock.hour));
     farm.setNight(Math.min(1, Math.max(0, (3 - sun) / 7)));
     farm.update(dt, camera);
-    herds.update(dt, land.clock.hour, camera.position, fly || film || knock.on ? null : { x: player.x, z: player.z, busy: !playing(), bear: gardening.garden.hunt.wear.includes('suit'), crouching: player.crouched > 0.5, running: player.running, moving: player.speed > 0.2, ...worn(gardening.garden.hunt) });
+    herds.update(dt, land.clock.hour, camera.position, fly || film || knock.on ? null : { x: player.x, z: player.z, busy: !playing() || drive.on, bear: gardening.garden.hunt.wear.includes('suit'), crouching: player.crouched > 0.5, running: drive.on || player.running, moving: drive.on ? drive.car.speed !== 0 : player.speed > 0.2, ...worn(gardening.garden.hunt) });
     if (herds.told.some((t) => t.what === 'hit')) { event('a bear knocked the player down'); words.textContent = 'The bear knocked you down.'; knock.start(); }
     animals.update(dt, camera);
     land.update(dt);
-    gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film || knock.lying ? null : { speed: player.speed });
-    fishing.update(dt, camera, !fly && !film && !knock.lying);
+    gardening.update(dt, camera, film ? film.hours : land.clock.hours, fly || film || knock.lying || drive.on ? null : { speed: player.speed });
+    fishing.update(dt, camera, !fly && !film && !knock.lying && !drive.on);
     hunting.work(film ? 0 : dt);
-    hunting.update(dt, camera, !fly && !film && !knock.lying);
+    hunting.update(dt, camera, !fly && !film && !knock.lying && !drive.on);
     gardening.held.dress(gardening.garden.hunt.wear.includes('coat'), gardening.garden.hunt.wear.includes('gloves'), gardening.garden.hunt.wear.includes('suit'));
     help.update(film ? 0 : dt, camera);
     ambience.update(dt);
@@ -394,7 +415,7 @@ async function main() {
   doing('');
   say.textContent = 'Click to walk';
   intro.ready();
-  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, hunting, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
+  if (import.meta.env.DEV) Object.assign(window, { omd: { land, player, herds, gardening, fishing, hunting, drive, crew: help, goTo, known, map, view: (x: number, y: number, z: number, yaw: number, pitch: number) => { fly = new FreeFly({ x, y, z }, yaw, pitch); } } }); // for looking around from the browser console
   everything = land.compileRest();
   await everything;
   known.loading.push({ what: 'Getting the rest ready, while you play', seconds: (performance.now() - step.from) / 1000 });

@@ -2,6 +2,7 @@
  * What a new farmer should do next, one line at a time, from bare soil to the first money in their pocket. Read from the farm itself,
  * so nothing is saved for it. It stops once you have been paid, built something, or put somebody to work. No drawing in here.
  */
+import { hunters } from './hunt';
 import { FIELDS } from '../world/plan';
 import { SEED, carried, ripeCount, total, type Garden, type Tool } from './garden';
 
@@ -9,7 +10,7 @@ const SOIL = FIELDS.filter((f) => f.crop === 'garden');
 const onSoil = (x: number, z: number) => SOIL.some((f) => x > f.x0 - 3 && x < f.x1 + 3 && z > f.z0 - 3 && z < f.z1 + 3);
 
 /** You know your way about: money has reached your pocket, or somebody works for you. */
-export const settled = (g: Garden) => g.stand.cash > 0 || g.built.length > 0 || g.butcher.hired || g.smoke.hired || Object.values(g.hand.jobs).some(Boolean) || Object.values(g.hunt.hunter.jobs).some(Boolean)
+export const settled = (g: Garden) => g.stand.cash > 0 || g.built.length > 0 || g.butcher.hired || g.smoke.hired || Object.values(g.hand.jobs).some(Boolean) || hunters(g.hunt).some((w) => Object.values(w.jobs).some(Boolean))
   || (total(g.stand.sold) > 0 && !g.stand.box && !total(g.stand.shelf));
 
 /** The next step, or null when there is nothing left to show. */

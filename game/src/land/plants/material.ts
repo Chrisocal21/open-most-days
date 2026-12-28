@@ -99,6 +99,9 @@ export function setPlantLight(l: PlantLight, s: LightState): void {
   l.keyDir.value.set(s.keyDir.x, s.keyDir.y, s.keyDir.z);
 }
 
+/** How much of the key light comes through a leaf standing at `at`: 1 looking straight at the sun, 0 with it behind you. Shadows are not in it. */
+export const throughLeaf = (l: PlantLight, at: Node<'vec3'>): Node<'float'> => max(dot(at.sub(cameraPosition).normalize(), l.keyDir), 0);
+
 // ---------- per-instance placement ----------
 
 const i0 = attribute('i0', 'vec4') as Node<'vec4'>, i1 = attribute('i1', 'vec4') as Node<'vec4'>, i2 = attribute('i2', 'vec4') as Node<'vec4'>;

@@ -45,7 +45,7 @@ export const atShed = (x: number, out: number): Pt => toWorld(SHED, x, out);
 export const HOPPER = atShed(0, 13);
 
 /** How many each holds. Between them, more than the whole field can give. */
-export const HOLDS = { truck: 4000, trailer: 7000 };
+export const HOLDS = { truck: 8000, trailer: 14000 };
 /** Move up to `n` across, as many as there is room for. Returns how many went. */
 export function pour(from: Goods, into: Goods, n: number, what: keyof typeof HOLDS): number {
   let left = Math.min(n, HOLDS[what] - total(into)), put = 0;

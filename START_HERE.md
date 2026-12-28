@@ -1,6 +1,8 @@
 # Start here
 
-**Where we left off: Dec 27, 2026, after Contacts (19.7) and the Property app (19.8) on the phone.**
+**Where we left off: Dec 27, 2026, after the El Cajon you can drive (9.15). It is on this laptop only, with two more hunters (19.4), the whole home field (18.10) and sun through the crop leaves (15.9): not committed, not pushed. Next: Chris looks at the El Cajon, then says yes to where the butcher, the smokehouse and the market move (19.10 to 19.12), or to photography (9.20).**
+
+This was a safe place to stop: nothing is half done. All checks pass.
 
 ## If you are Chris
 
@@ -29,14 +31,17 @@ Short plain answers. Do one task, keep the testing light, then stop.
 
 ### What is on GitHub
 
-Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using the hunting shed, the stand-ins for Phase 19, ChatGPT's idea files and names, the faster loading, Owen and Tess as real farmhands, Contacts (19.7), the Property app (19.8), and the notes about more moves (16.13). ChatGPT pushes notes often, so pull before a push, and keep both sides of this file. **Testers are playing the live site, and a push updates it: https://open-most-days.vercel.app. Ask Chris before you commit or push.** If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.**
+Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using the hunting shed, the stand-ins for Phase 19, ChatGPT's idea files and names, the faster loading, Owen and Tess as real farmhands, Contacts (19.7), the Property app (19.8), the notes about more moves (16.13), and the graphics plan (`docs/GRAPHICS.md`). ChatGPT pushes notes often, so pull before a push, and keep both sides of this file. **Testers are playing the live site, and a push updates it: https://open-most-days.vercel.app. Ask Chris before you commit or push.** If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.**
 
 ### Where the work stands
 
 - The chicken coop (18.8) is built, committed and pushed.
 - The first steps for a new player (15.8) are built. Pushed.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then open Property on the phone (J) to buy them. The small wooden signs at Home mark the spots.
-- Checks on the last build: types clean, 626 tests pass, the site builds. The save is version 24 and old saves load.
+- **The El Cajon (9.15) is built, waiting for a look.** It stands beside the drive at Home. Click the driver's door, drive with W A S D, Space to brake, E to get out. A script drove it from Home to the market road and back with real keys. The F9 film has not been run with it: Chris's own Chrome was using the graphics chip. At one spot, showing and hiding it made no difference that could be measured.
+- Checks on the last build: types clean, 644 tests pass, the site builds. The save is version 26 and old saves load.
+- A field full of grown plants is slower than before: 53 fps at its edge against 60, and 41 in the middle of it against 48, on low, before the last trim. The F9 film has not been run since: it uses an empty field, and another program was using the graphics chip.
+- **Still to measure: what the sun in the leaves (15.9) costs.** It should be close to nothing, because it is worked out per corner of a leaf. It could not be timed: a Chrome window of Chris's had been using 98% of the graphics chip. Close other Chrome windows first, then time a full field on low, and run the F9 film before the next push.
 - Loading takes about half as long: 54 and 42 seconds, against 99 and 84 before, on the laptop on low, two loads each of the built site, one after the other.
 - Speed film, Dec 27, on low, on a new farm, with the faster loading: 66.2 fps on average, slowest 1% 26.3 (65.1 and 26.5 with the old loading, filmed right after). Under 60: Big Woods 57. Home 63, the garden 70, East Field 65, the Lake 66, the Crossroads 65, Home after dark 61. The picture stayed at 86 to 100% sharpness. It has not been run with Owen and Tess hired, the bunkhouse, or every home base building up.
 
@@ -44,12 +49,25 @@ Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using th
 
 Chris gave Claude the wheel on the order: build one thing, stop for a look and a compact, then go on.
 
-1. **Growing the business (Phase 19).** The hunter uses your hunting shed (19.1) and the crew page (19.2): built, waiting for a look. So is the bunkhouse (19.3). Owen and Tess can be hired in Contacts once the bunkhouse is up (16.11), and you pick which strips of the field each farmhand works (18.9): built, waiting for a look. The other new workers and the Millers' markets are still stand-ins that do nothing. Their names, lines and signs are ChatGPT's, in `game/src/farm/cast.ts`. You call people in Contacts (19.7) and buy buildings in Property (19.8), both on the phone: built, waiting for a look. Next is more hunters (19.4).
+1. **Growing the business (Phase 19).** The hunter uses your hunting shed (19.1) and the crew page (19.2): built, waiting for a look. So is the bunkhouse (19.3). Owen and Tess can be hired in Contacts once the bunkhouse is up (16.11), and you pick which strips of the field each farmhand works (18.9): built, waiting for a look. The other new workers and the Millers' markets are still stand-ins that do nothing. Their names, lines and signs are ChatGPT's, in `game/src/farm/cast.ts`. You call people in Contacts (19.7) and buy buildings in Property (19.8), both on the phone: built, waiting for a look. Reed and Mae the hunters (19.4) and the whole home field (18.10): built, waiting for a look.
 2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18). Chris approved Stage 1 driving and selected his existing Salvage Road El Cajon (optimize source geometry first); see [PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) for scope, source files and tests. Cargo and optional add-ons follow review; no Meshy.
 3. Fishing: the boat, more fish, somebody to fish for you (8.2 to 8.5).
 4. Then talking up close (16.12), the stores (Phase 17) and vehicles for the workers (17.5).
 
-Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits itself to the browser and computer it is opened on (15.7)**, and **more moves for the people (16.13)**, with the sources in `docs/PARTS_LIST.md`. ChatGPT's list of 17 hobbies is `docs/HOBBIES_AND_REUSE.md`: a plan only, for after the current work.
+**The order right now** (Chris said yes to Claude's order, Dec 27):
+
+1. The El Cajon, step one: get in, drive, park, get out (9.15). Built, waiting for a look.
+2. Photography and a wildlife journal (9.20), together with photo mode (15.5)
+3. Camping (9.19), which needs the El Cajon
+4. More equipment for the workers (19.9), with dust behind the machines (15.10). Suggested first: a truck for the hunters, a boat for fishing, a delivery van for the market. Chris has not picked.
+5. Bumps on the people you stand next to (15.11), judged on the gaming PC
+6. Later: your own fields (18.11)
+
+**New from Chris, Dec 27, spot in the order not picked yet:** move the butcher shop (19.10) and the smokehouse (19.11) into proper buildings somewhere else, and move the farmers market to its own large site (19.12), with room for furniture making and more trades (19.13).
+
+**Least Concern was checked for graphics worth reusing.** The list is at the end of [docs/GRAPHICS.md](docs/GRAPHICS.md). The best two are rain and cheaper light on the grass. Chris has not said yes to either.
+
+Also asked for, spot in the order not picked yet: **the game fits itself to the browser and computer it is opened on (15.7)**, and **more moves for the people (16.13)**, with the sources in `docs/PARTS_LIST.md`. ChatGPT's list of 17 hobbies is `docs/HOBBIES_AND_REUSE.md`: a plan only, for after the current work.
 
 **What matters now:** the game works from start to finish, and everything you make can be sold. Finer detail and extra features come later.
 
@@ -59,10 +77,10 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 - Owen and Tess look like Eli, in clothes of a slightly different colour, until they have bodies of their own. Their names are not on the bunkhouse doors yet.
 - ChatGPT's people, lines, hiring prices and market names are in the game as stand-ins (`game/src/farm/cast.ts`). Tess, Mae, Leah and Marlene still have the man's body. The new woman worker is on hold until Chris picks her for Meshy. The two market signs are lettering for now, not painted pictures.
 - The Meshy bunkhouse is on this laptop only, in `assets-library/incoming`. It is 186 MB and 5.9 million triangles in one piece, so it cannot go in the game or on GitHub as it is. The doors are not separate.
-- Chris approved the first step of driving and selected his existing Salvage Road El Cajon as the player model: `docs/PLAYER_PICKUP.md`, task 9.15. No new Meshy.
+- Loading the El Cajon's bed (9.16) and its add-ons wait for Chris's look at the driving: `docs/PLAYER_PICKUP.md`.
 - Suggested prices for machines and vehicles are in `docs/DECISIONS.md`, not in the game. ChatGPT's full list is `docs/STORE_PRICES.md`.
 - The store's truck that collects crates, from the storage and the hydroponic house, is not shown.
-- Buildings at Home are not on the M map. Machines have no engine sound.
+- Buildings at Home are not on the M map. Machines and the El Cajon have no engine sound, and its headlights do not light the road.
 - The trailer video stutters while the game loads. "Save the video" has not been tried.
 - The hens make no sound yet.
 - At normal speed the first money takes about 30 minutes, even with the farmhand on every job. The guide tells new players to speed time up.

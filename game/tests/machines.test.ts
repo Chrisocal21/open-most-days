@@ -73,8 +73,8 @@ describe('the harvester, the truck and the trailer', () => {
   }, 60_000);
   it('hold more than the field can grow, and settle what was in the tank', () => {
     expect(HOLDS.truck + HOLDS.trailer).toBeGreaterThan(FIELD_BEDS * 10);
-    const grain = { tank: { ...none(), corn: 5000, potato: 10 }, truck: none(), trailer: none() }; settle(grain);
-    expect(grain).toEqual({ tank: none(), truck: { ...none(), corn: 4000 }, trailer: { ...none(), corn: 1000, potato: 10 } });
+    const grain = { tank: { ...none(), corn: 9000, potato: 10 }, truck: none(), trailer: none() }; settle(grain);
+    expect(grain).toEqual({ tank: none(), truck: { ...none(), corn: 8000 }, trailer: { ...none(), corn: 1000, potato: 10 } });
   });
   it('came to older saves switched on for whoever picks', () => {
     const { grain: _g, ...hand } = pack(newGarden(), new Date()).hand, old = (pick: boolean) => unpack({ ...pack(newGarden(), new Date()), version: 14, hand: { ...hand, jobs: { ...hand.jobs, pick } } } as unknown as SaveFile).hand;

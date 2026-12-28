@@ -16,7 +16,7 @@ const play = (g: Garden, all: Farmhand[], minutes: number, each?: () => void) =>
 const sown = (crop: CropId, strips = STRIPS) => { const g = newGarden(); for (const z of strips) for (const s of stripBeds(z)) { dig(g, s.x, s.z); plant(g, s.x, s.z, crop); } return g; };
 
 /** Beds dug by hand, away from the field and its sprinklers. */
-const garden = (n: number) => { const g = newGarden(); for (let i = 0; i < n; i++) dig(g, -250 + (i % 12), -120 + Math.floor(i / 12)); expect(g.beds.size).toBe(n); return g; };
+const garden = (n: number) => { const g = newGarden(); for (let i = 0; i < n; i++) dig(g, -238 + (i % 12), -119 + Math.floor(i / 12)); expect(g.beds.size).toBe(n); return g; };
 
 describe('Owen and Tess', () => {
   it('need the bunkhouse, then cost once', () => {

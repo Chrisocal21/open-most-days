@@ -3,7 +3,7 @@ import { Vector3, type Object3D } from 'three/webgpu';
 import type { Valley } from '../land/valley/valley';
 import { pushOutOf } from '../world/farmyard';
 import type { Buildings } from '../world/buildings';
-import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, PICKUP, VEG_BIN, WORKBENCH, has } from './base';
+import { BENCH, BUILDS, BUILD_IDS, GARAGE, HATCH, PALLETS, VEG_BIN, WORKBENCH, has } from './base';
 import { createBaseView, type Produce } from './baseView';
 import { TUNES, TUNE_IDS, nextTune, tune } from './garage';
 import { BASKET, CROP_NAME, carried } from './garden';
@@ -20,8 +20,8 @@ const PACKING = 1.4;
 /** And to do one job at the workbench. */
 const TUNING = 3;
 
-export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce, pickup: Object3D): HomeBase {
-  const view = createBaseView(valley.heightAt, farm, produce, pickup), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
+export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'garden' | 'sounds' | 'changed'>, valley: Valley, farm: Pick<Buildings, 'mesh' | 'model'>, produce: Produce): HomeBase {
+  const view = createBaseView(valley.heightAt, farm, produce), local = new Vector3(), look = new Vector3(), up = new Vector3(0, 1, 0);
   let knock = 0, packed = 0, worked = 0;
   view.update(garden);
   /** The hatch at the foot of the silos' lift. */
@@ -57,7 +57,7 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
     if (PALLETS.x.some((x) => seen(PALLETS, x, 1.5))) { const w = waiting(garden), h = Math.max(1, Math.ceil(s.next)); return { hint: w ? `${n(w)} crate${w === 1 ? '' : 's'}, worth $${n(crateMoney(garden))}. The store picks up in ${h} hour${h === 1 ? '' : 's'}` : 'Packed crates wait here for the store in town', ok: false }; }
     return null;
   };
-  /** In the garage: the workbench, and your pickup. */
+  /** In the garage: the workbench. */
   const atGarage = (eye: Vector3, ahead: Vector3, dt: number): Special | null => {
     if (!has(garden, 'garage') || Math.abs(eye.x - GARAGE.x) > 9 || Math.abs(eye.z - GARAGE.z) > 9) { worked = 0; return null; }
     local.set(eye.x - GARAGE.x, eye.y - valley.heightAt(GARAGE.x, GARAGE.z), eye.z - GARAGE.z).applyAxisAngle(up, -GARAGE.yaw); look.copy(ahead).applyAxisAngle(up, -GARAGE.yaw);
@@ -74,7 +74,7 @@ export function createHomeBase({ garden, sounds, changed }: Pick<Gardening, 'gar
       } };
     }
     worked = 0;
-    return boxAhead(local, look, REACH, PICKUP.x, 0.95, PICKUP.out + (PICKUP.front + PICKUP.back) / 2, PICKUP.wide, 1.9, PICKUP.front - PICKUP.back) === null ? null : { hint: 'Your old pickup. You cannot drive it yet', ok: false };
+    return null;
   };
   return {
     object: view.object,

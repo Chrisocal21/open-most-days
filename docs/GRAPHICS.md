@@ -4,7 +4,7 @@ What would make the game look better, in what order, and what to leave alone. Pa
 
 **Written:** Dec 27, 2026, by the Forge, from Chris's list of twelve graphics techniques
 **Checked against:** the code at commit `b36059c`. The code was read, not run.
-**Status:** ideas. Nothing here is a task until Chris says yes.
+**Status:** Chris said yes to the order on Dec 27. 15.9 is built and waits for his look. 15.5 goes with photography (9.20), 15.10 with the worker equipment (19.9), and 15.11 comes last. The part about Least Concern at the end is ideas only.
 **File names:** anything starting with `land/`, `farm/` or `world/` is inside `game/src/`
 
 ## The short version
@@ -36,6 +36,8 @@ Almost none on Low, which is what the laptop runs.
 | Slowest place, Big Woods | 57 fps |
 | Slowest 1% | 26 fps |
 
+**Since then the home field got twice as big (18.10).** Full of grown crops it runs at 41 to 53 fps on Low, so the field is now the place to test anything new.
+
 That was a new farm, without the bunkhouse, Owen and Tess, or every home base building. So on Low, anything new has to be close to free.
 
 ---
@@ -46,7 +48,9 @@ Numbers continue from Phase 15 in [TASKS.md](TASKS.md).
 
 ### 15.9 Sun through the crop leaves
 
-**Do this one first.** Late in the day, look toward the sun. The trees and grass light up. The corn next to them does not.
+**Built Dec 27, waiting for Chris to look.** The garden glows at 0.22 and the neighbors' fields at 0.18, less than the grass at 0.3: at full strength the whole home field went yellow. Checked in pictures at sunset, in the morning by the barn, and in the hydroponic house. It ignores shadows, so a neighbor's corn in the shade of a mountain still glows a little. **Its speed is not timed:** another program was using the graphics chip.
+
+Late in the day, look toward the sun. The trees and grass light up. The corn next to them does not.
 
 - **Who:** Claude Code
 - **Copy the idea from:** `shine` in `land/plants/grass.ts`
@@ -129,7 +133,27 @@ These are already in [RULES.md](RULES.md). They matter most here.
 
 ---
 
+## What Least Concern has that we could use
+
+Checked Dec 27 at its commit `f1d23b3`, by reading the code. Nothing was run. Our land, sky, water and shadows are already better than what is there, and it has no code for 15.5, 15.9, 15.10 or 15.11. Its own last logged run was 44 to 52 fps on the laptop, so nothing in it is proven at 60. File names are inside `leastconcern/game/src/`.
+
+**Ideas only. Chris has not said yes to any of these.**
+
+| | What | Where | Cost | Watch out for |
+|---|---|---|---|---|
+| 1 | **Rain,** with a gray sky and closer fog. Goes with 3.4, rain waters the beds | `world/weather.ts`, `core/daynight.ts` | Its log says no change in rain. Not measured here | Its roof check needs a physics library. The sky part has to be rewritten for ours |
+| 2 | **Cheaper light on the grass,** for more speed | `world/groundCover.ts`, line 99 | There, plants went from about 30 to 38 fps | Our sky lights the grass in a way the cheap light may ignore, so the grass could go dark. Compare pictures, and time it |
+| 3 | **The fisherman:** he fishes, walks, and turns to talk to you. Goes with 8.3 | `world/fisherman.ts` | Not known | Take out the physics |
+| 4 | **A heron and circling birds** | `world/birds.ts` | Not known, probably small | The shapes are placeholders |
+| 5 | **Flickering firelight.** Goes with camping, 9.19 | `building/structures.ts`, line 337 | Not known | Adding or removing a light makes every material rebuild. Keep it, and turn it down to 0 |
+
+**Leave there:** the sea, the island, the raiders, and its trees and ground, which would be a step back. **Before copying any model or picture,** check that its source is written down. Several in its credits are not.
+
+---
+
 ## To paste
+
+Parts 1 and 2 are done. They stay here as a record.
 
 **1. Into `docs/TASKS.md`, at the end of Phase 15, once Chris says yes.** Then run `node tools/tracker.mjs`.
 

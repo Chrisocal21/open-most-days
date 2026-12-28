@@ -17,10 +17,12 @@ export const HATCH = { ...yard(LIFT.west, LIFT.south - 0.58), high: 1.15 };
 /** In front of the farm storage, in its own metres: the packing bench under its little roof, the bin you empty your basket into, and the two pallets the crates wait on. */
 export const BENCH = { x: 5, out: 9.2, wide: 2.4, deep: 0.85, tall: 0.92 }, AWNING = { x0: 2.95, x1: 7.05, out: 10.7, tall: 2.45, back: 3.05 }, VEG_BIN = { x: -0.6, out: 8.95, wide: 1.9, deep: 0.95, tall: 1 }, PALLETS = { x: [-6, -4.35], out: 9.35, wide: 1.4, deep: 1.1 };
 const spot = ({ x, out, wide, deep }: { x: number; out: number; wide: number; deep: number }) => ({ ...atShed(x, out), yaw: SHED.yaw, solid: { box: [-wide / 2, -deep / 2, wide / 2, deep / 2] as [number, number, number, number] } });
-/** The garage, off the drive behind the house, looking west at it. In its own metres, to the south and out from its middle: the walls, the two doors, the bay the pickup is backed into and the workbench at the back of the other. */
+/** The garage, off the drive behind the house, looking west at it. In its own metres, to the south and out from its middle: the walls, the two doors, the bay your El Cajon is backed into and the workbench at the back of the other. */
 export const GARAGE = { x: -168.4, z: -105.5, yaw: -Math.PI / 2, half: 4.2, deep: 3.8, wall: 0.16, eaves: 2.95, rise: 1.7, doors: [-2.02, 2.02], door: { wide: 3.4, tall: 2.45 } };
 export const atGarage = (x: number, out: number) => toWorld(GARAGE, x, out);
-export const PICKUP = { x: -2.02, out: -0.3, wide: 2, back: -2.95, front: 3.44 }, WORKBENCH = { x: 1.95, out: -3.25, wide: 2.9, deep: 0.75, tall: 0.92 }, TIRES = { x: 3.62, out: 0.4, r: 0.36 };
+export const BAY = { x: -2.02, out: -0.3 }, WORKBENCH = { x: 1.95, out: -3.25, wide: 2.9, deep: 0.75, tall: 0.92 }, TIRES = { x: 3.62, out: 0.4, r: 0.36 };
+/** Your El Cajon, backed in with its nose to the drive. */
+export const IN_GARAGE = { ...atGarage(BAY.x, BAY.out), yaw: GARAGE.yaw };
 const { half: GW, deep: GD, wall: GT } = GARAGE, inGarage = (...box: [number, number, number, number]) => ({ x: GARAGE.x, z: GARAGE.z, yaw: GARAGE.yaw, solid: { box } }), JAMB = GARAGE.doors[1] + GARAGE.door.wide / 2;
 /** The hunting shed, between the barn and the woods, looking east at the hay lane. The table, the rail and the cooler stand in it the way they do in the butcher shop (stand.ts), with a hide rack at each side. */
 export const HUNT_SHED: CutPlace & { half: number; back: number; front: number; lane: number } = { x: -189, z: -158, yaw: Math.PI / 2, floor: 0.05, half: 3, back: -3.6, front: 0.6, /** How far out the gravel runs to the lane. */ lane: 7.4, racks: [{ x: -4.35, z: -1.6 }, { x: 4.35, z: -1.6 }] };
@@ -65,11 +67,11 @@ export const BUILDS: Record<BuildId, Build> = {
     walls: [{ ...SHED, solid: { box: [-7.4, -8, 7.4, 8] } }, spot(BENCH), spot(VEG_BIN), ...PALLETS.x.map((x) => spot({ ...PALLETS, x }))],
   },
   garage: {
-    name: 'Garage', price: 750, about: 'A roof for your old pickup, and a workbench where you make your hoe, watering can and knife work faster', where: 'Off the drive, behind the house',
+    name: 'Garage', price: 750, about: 'A roof for your El Cajon, and a workbench where you make your hoe, watering can and knife work faster', where: 'Off the drive, behind the house',
     sign: { ...atGarage(0, 6), yaw: GARAGE.yaw }, corners: [atGarage(-GW, -GD), atGarage(GW, -GD), atGarage(-GW, GD), atGarage(GW, GD)],
     posts: [], thick: 0, yaw: GARAGE.yaw, round: [{ ...atGarage(TIRES.x, TIRES.out), r: TIRES.r }],
     walls: [inGarage(-GW, -GD, GW, -GD + GT), inGarage(-GW, -GD, -GW + GT, GD), inGarage(GW - GT, -GD, GW, GD), inGarage(-GW, GD - GT, -JAMB, GD), inGarage(JAMB, GD - GT, GW, GD), inGarage(GARAGE.door.wide - JAMB, GD - GT, JAMB - GARAGE.door.wide, GD),
-      inGarage(PICKUP.x - PICKUP.wide / 2, PICKUP.out + PICKUP.back, PICKUP.x + PICKUP.wide / 2, PICKUP.out + PICKUP.front), inGarage(WORKBENCH.x - WORKBENCH.wide / 2, WORKBENCH.out - WORKBENCH.deep / 2, WORKBENCH.x + WORKBENCH.wide / 2, WORKBENCH.out + WORKBENCH.deep / 2)],
+      inGarage(WORKBENCH.x - WORKBENCH.wide / 2, WORKBENCH.out - WORKBENCH.deep / 2, WORKBENCH.x + WORKBENCH.wide / 2, WORKBENCH.out + WORKBENCH.deep / 2)],
   },
   hunting: {
     name: 'Hunting shed', price: 600, about: 'Your hunter brings what he shoots here, and skins and cuts it. You can too. Six more hooks to dry hides. If you hire the butcher, he comes by for the cuts and the dry hides', where: 'Behind the red barn, by the hay lane',
