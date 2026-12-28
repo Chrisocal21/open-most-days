@@ -1,6 +1,6 @@
 # Hobby, vehicle and cross-game reuse roadmap
 
-**Dec 27, 2026 — design exploration for Chris.** The goal is a relaxing rural-life game, not another survival or mechanic simulator. Chris requested looking through his other games for hobbies, modular cars with zero new asset cost and a shop. The El Cajon remains the approved player starter. This file proposes optional expansions and selection order; it does not change the main task order, authorize implementation of new hobbies, import external models or spend Meshy credits.
+**Dec 27, 2026 — Chris approved planning the full rural-life expansion on GitHub.** The following is the canonical optional hobby roadmap. The goal is a relaxing rural-life game, not another survival or mechanic simulator. Chris requested looking through his other games for hobbies, modular cars with zero new asset cost and a shop. The El Cajon remains the approved player starter. This file plans optional expansions and their proposed sequence; approval to plan is not blanket implementation, model import or Meshy spending permission. The main task order remains unchanged.
 
 ## Five strongest next activities
 
@@ -58,6 +58,123 @@ Do not make a second auto dealership for the same concept. Add an **optional use
 | Existing shop integration | Field & Fence Supply sells farm/wood/bee supplies; market handles produce and crafted goods; proposed outdoor gear counter can sell equipment later, no extra shop building until needed |
 
 Use Baja `viewer/bug_viewer/src/game/{shopStock,classifiedCars,market,benchRules,cajonParts}.js` and tests as reference, not wholesale imports. Reuse the original El Cajon instance adapter already in Baja `viewer/bug_viewer/src/cajon/{model,instance}.js`, where geometry is shared across instances and removable slots and hinges are tagged. Model comment confirms port from Salvage Road with geometry unchanged, so optimization still required. No React/R3F dependency needed when adapting pure Three.js pieces. Use stable ownership IDs, buy/sell atomic operations and saved installed/accessory state. Repaint always free (no real money). Preserve relaxed optional economy, no surprise mandatory fees, no real brands.
+
+## The rural-life expansion: design direction
+
+**Chris approved planning all of these activities on GitHub.** The working farm remains the foundation. Hobbies are deliberately optional and respected as recreation, not just an income grind.
+
+> Grow the farm. Go somewhere. Do something because you want to. Come back whenever.
+
+| Play style | What the player can do |
+|---|---|
+| Relax | Drive, camp, photograph wildlife, watch birds or stars, walk trails |
+| Make things | Woodwork, decorate, preserve food, process dairy/honey, leather and other byproducts |
+| Collect | Old cars, antiques, roadside finds, photo journal, metal-detected items |
+| Earn | Farm sales, restaurant orders, deliveries, optional crafted goods and restoration |
+| Automate | Hire workers and leave existing production/delivery loops running while out exploring |
+
+No hunger/thirst/survival meter, mandatory vehicle breakdowns, compulsory daily chores, timed loss of ordinary goods or forced hobby progression. Existing bear behavior and the current save/automation rules remain unchanged. No real money for cars, cosmetics, parts, tools, hobbies or content. Free repainting. No real brands. Humor belongs in believable NPC reactions and store signs, not mandatory comedy quests.
+
+## Proposed expansion sequence (does not override TRACKER.md)
+
+Each row is a small vertical slice, not a commitment to build the whole category at once. Current farming/crew/market tasks remain the primary build order. The only vehicle implementation already approved is El Cajon Stage 1 as specified in PLAYER_PICKUP. Chris chooses when the subsequent slices are authorized.
+
+| Slice | Minimum scope | Depends on | Done when Chris can play it |
+|---|---|---|---|
+| A — Mobility | El Cajon from Salvage Road: optimize model, open/close panels, enter/drive/park/exit, then actual cargo transfers | Existing approved Stage 1, next stages reviewed individually | Drive from Home to market, carry/load/unload one crate, park and reload without losing or duplicating it |
+| B — Garage hobby | Still Runs Auto lot with one optional additional modular car, compatible hitch/rack, free repaint and a saved ownership record | A, display model inspected, price/part compatibility approved | Browse/test-drive/buy one car with game money, install/remove an accessory, repaint for free, save and find it parked |
+| C — Explore | Photo journal, 3–5 discoverable viewpoints, trail hints, one ambient bird or existing wildlife species | A or existing walking routes; existing phone/map | Take a photo, discover a location, reread the journal after reload; no income required |
+| D — Gather and find | One foraging spot type, one roadside collectible, one accepted shop item or recipe | Existing item/collection rules and goods catalog | Find an item, keep/sell/cook it, refill at controlled later time, never collect twice from one spot |
+| E — Woodshop / home | One small workbench loop: wood -> one sellable/usable item, place one furnishing | Inventory, placement/clearance, usable room module or safe outdoor bench | Make one planter/wooden crate, move/remove it or sell once, persist ownership and placement |
+| F — Weekend away | One accessible campsite, placeable tent, optional cookware, camper rack or existing trailer | Cargo and movable accessory contract; existing food/cooking rules | Pack reusable gear, drive/walk to site, set up tent, enjoy meal/fish/photo, pack up without losing gear |
+| G — Farm value chains | One byproduct at a time; prioritize current bones/fat/hides, then approved dairy/wheat and proposed beekeeping/preserves | Existing sources/recipes; PRODUCT_BLOCKERS, GOODS_AND_DISTRIBUTION | Turn actual stored goods into a useful new sellable product exactly once; save/reload |
+| H — Local trade | One market-to-diner delivery, then optional route expansion and distribution company | Cargo/logistics, one existing walk-in diner, Stock reservations | Accept, reserve, actually load/unload order and receive one payment; incomplete jobs may wait or cancel safely |
+| I — Collecting and leisure variety | Optional barn-find restoration, antiques, detector, cycling, boating, stargazing, expanded orchard | Earlier discovery/ownership/vehicles and user-selected one activity | Each feature passes a distinct activity-specific playtest before adding the next |
+
+Start with the smallest slice and favor reuse that removes barriers for several activities. A beautiful asset alone is not a working activity.
+
+## Hobby and activity specifications
+
+**Read across each row.** Items/rewards, locations and buyer names here are proposals, not live code, prices or mandatory quests. Use existing buildings/roads/trails and verified item IDs before making new assets. Mark every new implementation as planned, built awaiting playtest, or approved; do not introduce duplicate products/meshes.
+
+### H01–H04: cars, exploration, gathering
+
+| Activity | First playable action | Tools / visual needs | Progression / outcome |
+|---|---|---|---|
+| H01 Car collecting/restoration | View a used car at Still Runs Auto, test drive, buy or leave; install a compatible part | Existing El Cajon; one audited local car body; original modular parts, showroom/garage props | Add one optional restoration project and personal collection; not required to drive starter. Repair limited to chosen project cars, sell/trade with no debt; no timer. |
+| H02 Photography | Open phone camera, aim at a landmark or animal, save photo | Baja photo logic and render thumbnail, existing UI/map; no new physical camera needed | Discovery journal, personal albums, optional local photo commissions/postcards, clear photos/delete function. No score needed. |
+| H03 Birdwatching and wildlife journal | Observe one bird/animal safely from a trail; record sighting | Existing animals and ambient Least Concern bird shapes, photo sightings | Checklist with location/day, broad hints, not a hunting requirement. Optional binocular accessory later. |
+| H04 Foraging | Collect a marked in-game berry/herb/mushroom spot | Existing crop interaction; 1–2 reuse/code plant models; basket or bag | Keep, cook or sell validated *game* items; saved refill state. No real edible mushroom-identification guide. Eventually orchard/seasonal variants. |
+
+### H05–H08: making and outdoor trips
+
+| Activity | First playable action | Tools / visual needs | Progression / outcome |
+|---|---|---|---|
+| H05 Woodworking | Buy/collect permitted wood, use existing bench to make one crate or planter | Owned logs, bench, basic tools; modular furniture reused/code shapes | Birdhouses, shelves, tables, stools; use at Home or sell at Field & Fence/market. Optional creative placement, no mandatory crafting tree. |
+| H06 Home decoration | Place a single shelf/chair/planter in a usable room or outside | Existing furnished room modules and movable objects; named mounting points | Rearrange, move into storage, reclaim, freely customize eligible finishes; NPC navigation must remain clear. |
+| H07 Camping / road trips | Load tent/cooler, travel to designated scenic stop, deploy and stow | Owned Least Concern tent/campfire; approved El Cajon removable camper rack; existing fishing/cooking | Relax and cook optional meals, fish, view the night sky, take pictures. No survival penalty or obligation to sleep. |
+| H08 Boating/fishing excursions | Launch existing fishing boat and visit one reachable lake spot | OMD boat, trailer and fishing rod/fish; no new fish assets | Explore shores, camp, bring fish home or market; boats remain in the world with saved cargo/ownership. Optional hireable fishing worker already planned. |
+
+### H09–H12: production and trade
+
+| Activity | First playable action | Tools / visual needs | Progression / outcome |
+|---|---|---|---|
+| H09 Beekeeping | Place one hive and collect a bowl/jar of honey once ready | Original simple box hive + sparse bee visual; existing coop-style production. No complete bee system verified. | Honey -> market/recipes; wax -> candles or woodworking finish as proposed. Optional worker harvesting, no punishing swarm/disease simulation. |
+| H10 Dairy | Feed/milk one cow with saved stock count | Supply Line code cow, approved milk collection and dairy-processing references; reuse props | Milk -> market, cream/butter/cheese -> dairy fridge or restaurant orders. No additional paid cow model implied. |
+| H11 Orchard and preserves | Harvest one fruit or existing strawberry batch, make one jar of preserves | Existing crops first, generic jar/label; orchard model only after crop review | Jam/juice, diner/bakery buyers. Apple orchard trees and new produce remain held until selected. |
+| H12 Mobile butcher and tannery | Park and deploy one approved removable workshop kit, process actual input and store output | Existing butcher/hide logistics; separate bench, covered bin, dry-work station | Choice: at-home/market processing, field handling or mobile module; exact yields and recipes approved separately. No graphic cutting or real-life how-to. Transport/storage must conserve inventory. |
+
+### H13–H17: collecting, leisure, distribution
+
+| Activity | First playable action | Tools / visual needs | Progression / outcome |
+|---|---|---|---|
+| H13 Antiques and roadside finds | Visit a marked accessible roadside find or opt-in barn sale | Existing loot/refill/discovery logic; original or licensed spare objects | Display collectibles, refurbish or sell; confirm property permissions, no stealing. Reuse one shop counter before opening a new building. |
+| H14 Metal detecting | Sweep an abstract detection zone, recover one collectible | Simple code detector prop, quiet beep/haptic equivalent, cached spot IDs; new detector interaction | Old coins, tokens, small scrap (fictional items), journal or sell. No real excavation instructions. |
+| H15 Cycling / trail walking | Follow one marked path to a scenic viewpoint | Walker, map/discovery; generic bicycle candidate not yet approved for import | Scenic route log, no speed competition or required distance. Optional bike rack only after bike geometry is verified. |
+| H16 Stargazing | Open a night-view journal from a campsite or overlook | Existing sky/day-night, simple view markers; optional telescope later | Descriptive discoveries, optional photo album; no precise astronomical simulation needed. |
+| H17 Local deliveries / farmers' market routes | Select one restaurant order, reserve stock, load goods, drive and unload | Existing player vehicle/cargo, crates, route board and one receiving counter | Recurring buyers, expanded routes and optional driver. Preserve actual supply; never duplicate goods or payment. Follow GOODS_AND_DISTRIBUTION. |
+
+H09–H12 tie directly to production-chain dependencies. Make manual hobby gear reusable when a hired worker can later take over a repeatable farm task. Do not turn personal collecting, camping or photos into mandatory automated jobs.
+
+## A world that connects the hobbies
+
+| Existing/approved place | Proposed shared purpose | Avoid |
+|---|---|---|
+| Home farm / garage | Park/store owned vehicles, craft, deploy/pack hobby kits, display furniture | Another home building or duplicate farm market |
+| Back Forty Farm Market / Miller's Corner Market | Retail and existing farm/market schedules; receipt for hobby products only if configured buyer accepts them | Inventing competing market inventories |
+| Still Runs Auto | Used cars, parts, accessory counter, garage, free paint, optional trade-ins; same approved name/sign | Separate dealership, mandated repairs, real purchases |
+| Field & Fence Supply | Wood/bench supplies, bee gear, gardening supplies, optional outdoor equipment counter | New shop until existing store can serve these items |
+| Existing woods, trails, lakes and fishing area | Defined safe/legal camp spots, scenic viewpoints, observation and discoveries | Procedurally filling every acre with pickups or markers |
+| Existing diner/buyers (when available) | Natural reason for crop, preserves, dairy, meat and fish deliveries | New menus with unavailable ingredients, forced schedules |
+| Optional used-goods / outdoor shop counter | Antiques, camping equipment, detector accessories; expand only if demand justifies | Additional full buildings/paid models before content works |
+
+### Optional NPC interactions
+
+Existing cast names and behaviors stay canonical in NPC_ROSTER; no new NPC required for the MVP. Give hobby locations a few dry, affectionate lines or tip requests, never forced quests. Examples for review: a dealer notes an old car “starts most days”; a shop worker asks whether the player is buying wood or accidentally acquiring a shed; a birdwatcher recommends a quiet overlook. No borrowed character/dialogue. NPCs may wander, drive and react while the player relaxes; avoid infinite scripted pressure.
+
+## Player progression and economy
+
+- Own one usable El Cajon; optional earned-money shopping for another car, rack or camper module. No monetization and no required car upgrade.
+- Keep one wallet, inventory and supply ledger; gear exists physically or in a documented storage slot. Parked vehicles remain locatable. Carry capacity and attachment compatibility are validated by measured dimensions, not arbitrary infinite stacks.
+- Discovery journal can progress with **no income**. A quiet walk, scenic photo, picnic, birdsong or campsite can be satisfying on its own.
+- Saleable hobbies have a buyer and reason for an input/output; personal activities do not require invented currencies. Prices and exact unlock costs remain proposals in STORE_PRICES or GOODS_AND_DISTRIBUTION; Chris reviews balance.
+- Restoring, cooking, decorating, farming and selling can be stopped mid-task. No expiration on ordinary jobs or permanent loss from waiting (retain existing explicit bear behavior).
+- For shop/accessory ownership, a transaction is atomic: cash minus approved game price exactly once; one unique owned item/vehicle; fitted parts move out of storage; detached parts return to storage; reject swaps when capacity or compatibility fails without deleting items.
+
+## Implementation and playtest contract
+
+Before a hobby is eligible to build: select one slice with Chris, check the registry/credits, inspect actual reusable source and model, define inputs/outputs and persistence, and make the smallest playable loop. Every item or prop is movable/attachable only where functionality requires; static details may remain batched. Keep textures ≤1K and vehicle ordinary LOD around ≤15k triangles (or explicitly review measured LOD), never raw heavy imports. No unnecessary dependencies, Meshy or external paid generation.
+
+| Test | Required result |
+|---|---|
+| Persistence | Relevant gear, photos/discoveries, ownership, planted/placed things and stock survive reload; old saves migrate without losing them |
+| Conservation | Transfers, recipes, finds and sale/delivery payouts consume/credit exactly once; failed and canceled actions restore their reservations |
+| Relaxation | No new mandatory survival, clock-pressure, vehicle breakdown or repetitive chores; the player can stop and return |
+| Input & environment | First-person controls consistent; nearby interactions clearly prompted, parked vehicle/accessories and room geometry actually usable |
+| Performance and source | Verify exact license/credit, inspect triangle count, pivots, mount sockets/collision, build and relevant tests; compare F9 and user playtest |
+| Approval | Record planned vs built vs Chris-playtested; only mark complete after his in-game approval |
+
+**What to do next:** stick to current tracker priorities. When the vehicle task starts, use the El Cajon source and Baja existing instance adapter first. After the car/actual cargo proof, review one optional hobby slice; the top choices are garage, photo journal and foraging. This is a roadmap, not an instruction to build 17 features immediately. New asset decisions remain governed by ASSET_TRACKER, with no paid Meshy task unless Chris selects the specific scope and budget.
 
 ## Read before implementation
 
