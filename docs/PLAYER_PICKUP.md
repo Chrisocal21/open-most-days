@@ -36,6 +36,25 @@ OMD currently uses Three.js and IndexedDB; no Rapier/Cannon in local game packag
 
 **Acceptance:** use measured geometry, separate interactive meshes/pivots, no baked cargo; under 15k triangles truck, 1K texture set, meter scale and +Z forward. Keep driving easy. Existing tests + new OMD tests, build check, FPS comparison, Chris playtest. No gameplay approval based on a mockup.
 
+## Dec 27: player vehicle visual/geometry review
+
+Chris asked to return to the player truck and consider a Meshy upgrade only after visual review. Keep one V01-P canon and preserve the previously approved navy/cream 1980s–90s extended-cab appearance. No official Meshy job has been authorized. The existing local GLBs were inspected, not modified:
+
+| Candidate | Actual triangles | Useful named parts | Decision |
+|---|---:|---|---|
+| OMD `vehicles/improved/farmhand-pickup.glb` | 3,646 | 4 wheels, tailgate, toolbox, driver, bed and hitch sockets; 1 embedded image | Preferred existing base and source of truth for code. No independent named doors/cab controls; actual hollow cab not verified. Remove toolbox from default player variant. |
+| OMD hunter pickup | 3,742 | Four wheels, tailgate, front rack, cooler, front and bed cargo sockets | Reuse modular accessory and hunter variant pattern, not another player base. |
+| Baja `VEH_OldPickup_Drive.glb` | 13,692 | 4 named wheels and wheel liners, no named doors/tailgate | Candidate/reference only; provenance, hatch/cab geometry and three embedded images must be checked before public import. |
+| Baja `VEH_M_BlueRustPickup_Drive.glb` | 44,464 | Wheels and liners; no named doors/tailgate | Too heavy for the 15k budget; provenance unresolved. Do not import as-is. |
+| Salvage Road `unfinished_pickup.glb` | 3,236 | Many separate wreck body/bed pieces | Wreck reference, not a drivable replacement. Reuse the driving and storage rules instead. |
+
+### Recommended V01-P functional target (for Chris review)
+
+- One affordable, unbranded midsize workhorse 4x4. Low step-in height, clear sightlines through actual cab windows; basic interior shell, floor, seat, dashboard and steering wheel. Door hinges, tailgate, steering/wheel axles and optional parts must remain independent. Dark navy body and cream lower paint panel; all paint can be changed for free.
+- Empty usable bed from day one. Cargo items are visible, individually attachable and removed one-for-one. Trial a simple six-standard-crate layout (two across, three along) only if measured bed dimensions/clearance fit; larger goods reserve multiple positions. Test crates, whole game, a cooler, feed sacks, milk cans, lumber, packages and trailers. Exact capacity and Stage 2 behavior remain subject to Chris's review; no over-promised simulation.
+- For relaxed driving: W/S or arrows for throttle/brake/reverse, A/D or arrows for steering, interactions for open/close and enter/exit while stopped; camera seated at driver eye level. Keep keyboard controls consistent with current game. No compulsory fuel, breakdowns or repairs. Reuse current inventory/save IDs and test atomic transfers once Stage 2 is authorized.
+- If Chris selects Meshy later, use an isolated unbranded truck exterior only (single image per view, no cargo or objects). Meshy is not expected to create usable separate doors, pivots, cab or cargo mounts automatically; those require manual/code assembly and verification. Do not spend on replacing already usable components. Keep the complete assembled in-game model under 15k triangles and one 1K texture set/appropriate simple materials. Quote the exact paid job and wait for Chris's explicit approval.
+
 ## Hobbies (proposals, not implementation approval)
 
 | Priority suggestion | Hobby | Reusable system |
