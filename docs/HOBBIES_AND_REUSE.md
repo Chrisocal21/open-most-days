@@ -185,4 +185,41 @@ Before a hobby is eligible to build: select one slice with Chris, check the regi
 - [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) — current and planned products/buyers.
 - [TRACKER.md](../TRACKER.md) — unchanged build order. Chris decides which expansion is built.
  
-Source files and assets were inspected in local checkouts: Salvage Road `18193a4`, Project Baja `2b138dd`, Least Concern `f1d23b3`, Supply Line `df65272`, OMD `c298f54` locally, and local threejs-worldgen `625146f`. Tests were not run and no game behavior was changed. Confirm each reused asset's source/licensing and preserve notices before publishing. 
+Source files and assets were inspected in local checkouts: Salvage Road `18193a4`, Project Baja `2b138dd`, Least Concern `f1d23b3`, Supply Line `df65272`, OMD `c298f54` locally, and local threejs-worldgen `625146f`. Tests were not run and no game behavior was changed. Confirm each reused asset's source/licensing and preserve notices before publishing.
+
+## Outside-the-box reuse: town life and non-farming apps (Dec 28, 2026)
+
+**PROPOSED — Chris review only.** These are additional opportunities, not new build authorizations or changes to the current 17-hobby roadmap. Reuse first-party logic and design patterns, not entire applications, external service integrations, third-party media or unverified guest content. The point is to give the player a life outside work, not another daily checklist.
+
+| Candidate | What already exists in the source | What it could become in Open Most Days |
+|---|---|---|
+| Back in the Day | `src/scene/Seats.tsx`, `SeatedFocus.tsx`, `TV.tsx`, `Remote.tsx`, `GameScreen.tsx`, `RecordPlayer.tsx` and `docs/01-feature-map.md` | Sit on a porch, bench, diner stool or dock; watch a fictional local TV program; operate a radio or computer in the farmhouse/bunkhouse. Adapt seat/camera and interaction patterns to OMD's existing Three.js controller. |
+| Artcade / Ourcade | `games/registry.js`, house-game implementations under `games/solitaire`, `games/mahjong`, and `games/sketchpad` | Optional cards, puzzles and drawing on an in-world computer or community-center table. A player could design a postcard or display a sketch. Audit ownership/dependencies; no guest games by default. |
+| CookbookVerse (cbv) | `src/lib/pantry-match.ts`, `src/lib/ingredients.ts`, ingredient/fridge and grocery checklist UI | "What can I cook with what I have?" recipe suggestions from actual game inventory, recipe cards, a diner specials board. Extend the existing cooking system; use only canonical ingredients and recipes, one inventory ledger. |
+| WX / Weather98 | WX forecast and weather-detail components in `src/components` and `src/utils/weather.ts`; Weather98 weather/map views | Improve the existing in-game phone weather app; fictional county weather report on radio or a farmhouse terminal. Use the game's clock and simulated weather, not real weather, location, or APIs. |
+| Peace | `docs/FEATURE_MAP.md`, `src/catalog.js`, `src/fabrication.js`, `src/main.js`, `src/saves.js`: snapping, placement preview and rotation | Build a dock, fence, porch, raised bed, display shelf, picnic spot or greenhouse add-on from small modular pieces. Reuse placement/undo ideas, not the entire builder or its asset palette. |
+| Wandr / WanderLog | Wandr `docs/02-feature-map.md`, `app/MapView.tsx`; WanderLog `components/blocks/PhotoBlock.tsx`, `MapBlock.tsx` and product overview | A local visitor guide, scenic stops, captioned photo album, home photo frames, custom postcards and seasonal scrapbook. Extend OMD's map/photo journal; hidden discoveries stay hidden until found. No real accounts, map service or GPS. |
+| Gridlock | README documents grid placement, adjacency checks and undo | Optional town beautification: contribute a bench, garden or picnic table and actually see neighbors use it. Use lightweight placement validation, not a second city-management game. |
+| Ruckus Live | `web/README.md` and game/content handoffs describe party-game rounds and a shared screen | County fair, casual trivia, garden/photography exhibitions, community game nights. Start with original local-only activities; no multiplayer services, imported questions or mandatory prizes. Inspect round code before reuse. |
+| FieldKit | README describes operations PWA; document view in `components/documents/DocumentView.tsx` | Farm office computer for manifests, receipts, employee schedules and restaurant orders. A design/workflow reference for the same existing jobs, inventory and distribution records; no separate economy, cloud accounts or real work data. |
+| Castle Builder | `docs/feature-map.md`, `src/flycam.js`, `src/world.js`, `src/save.js` | Review camera framing and save patterns for scenic game photos; photo effects must not change actual world weather or gameplay state. This is an extension of the existing planned photography hobby, not another hobby system. |
+
+### Original small-town layer (new ideas, not existing source features)
+
+- **The Open Most Days Gazette:** a fictional weekly paper with weather, odd classified ads, farm reports, NPC gossip and event notices. Occasional subtle clues about the garage conspiracy character; no explicit location spoilers. Generate from existing in-game events and authored text, not a news feed or external AI.
+- **A real social calendar:** a seasonal county fair, community-center game night, roadside coffee, porch visits, and local gatherings. Attend, leave or ignore freely; NPCs follow their ordinary schedules and no essential unlock is gated by attendance.
+- **Mail and keepsakes:** a physical mailbox with original notes from residents, optional local delivery errands, a photo/recipe album and a shelf for discoveries. Reuse existing delivery and journal data rather than adding another currency or inventory.
+
+### Suggested first experiments (after current blockers; not authorized)
+
+1. **Sit and settle:** one usable porch chair with camera transition and look-around, then reuse the same interaction on benches, docks and diner seats. One small interior with a fictional local TV/weather screen is enough for the next test.
+2. **Kitchen helper:** surface pantry-matched recipes using existing item IDs, quantities and cooking rules; a suggestion is not a craft transaction.
+3. **Gazette and community life:** one bulletin board or newspaper, a handful of original recurring lines and one optional gathering. Existing shops and NPCs suffice.
+4. **A playable evening:** one first-party puzzle or sketchpad at an existing computer; release input correctly on exit and persist only game-local progress.
+
+### Guardrails and source status
+
+- Local inspection snapshots: Back in the Day `859d408`; Artcade `cc221c7`; CookbookVerse `e24ab43`; WX `3a63cf4`; Peace `ec149ae`; Wandr `8779b4f`; WanderLog `40ad958`; Gridlock `1a4687a`; Ruckus Live `b173d76`; FieldKit `412a507`; Castle Builder `8901948`. Weather98 was inspected locally, no Git revision verified. Some candidates are documentation/design references rather than proven drop-in code; confirm behavior, dependencies and ownership at integration.
+- Keep everything local to the fictional game world: no real APIs, accounts, locations, private data or imported copyrighted broadcasts, recordings, logos or questions. Use original or individually verified licensed content; preserve required notices.
+- One game clock, inventory, economy, map and save. No copied app running a parallel simulation. Suspend movement/gameplay controls during seated screens/mini-games and restore them reliably on exit.
+- These are reuse candidates, not new GLBs, not Meshy orders, and not live features. Track new props through ASSET_TRACKER before creating anything. No code changed or tested during this audit; current priorities and approvals remain unchanged.
