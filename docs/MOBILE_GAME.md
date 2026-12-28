@@ -1,5 +1,9 @@
 # Open Most Days — full tablet/mobile game + companion
 
+## Latest scope gate — Dec 28 (Chris)
+
+This full tablet/mobile direction stays planned, **not started as a new workstream until Farming, Fishing, Hunting and Cooking are complete and Chris approves the core**. Refer to [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md). Continue current approved work/core-required fixes only. Do not begin a broad input/renderer rewrite or mobile backend solely for future expansion before the gate. All three input modes (touch, keyboard + mouse, physical controller) remain required when mobile work starts. Chris chooses the smallest feasible milestone with Claude after the core gate. No paid services or new art.
+
 **Dec 28, 2026; Chris requested examining a full tablet/mobile game in addition to the real-phone companion.** Design/feasibility handoff, no new build order or implementation/deployment/spend authorization. Keep one game, one simulation and one source of gameplay rules. Read [COMPANION_APP.md](COMPANION_APP.md) for the independent remote control feature.
 
 ## Product decision
