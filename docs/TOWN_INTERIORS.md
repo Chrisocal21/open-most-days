@@ -20,6 +20,12 @@ Every important NPC has a consistent sleeping/home location, work location, door
 | 3 | Distribution depot | Reuse suitable empty depot/warehouse or a designated farm outbuilding; don't reopen a story-blocked building or replace the boarded-up depot without approval. Receiving, staging, chilled goods area, mixed-order shelves, small office, marked loading dock and van parking. |
 | Later | General store, lumber yard, fire station, other houses/shops | Hollow only when needed; use the same shell/fixture system. Leave fire station/general store staffing for later character approval. |
 
+## Farmhand bunkhouse — canonical exterior
+
+Chris confirmed the original two-story eight-unit reference (see [ASSET_TRACKER.md](ASSET_TRACKER.md)). Four private units per floor, cream horizontal siding, navy trim and alternating cream/navy entry doors, barn-red corrugated gable roof, covered full-width lower porch and upper balcony, wooden guardrails, external right-side stairs. Do not use the later single-story concept or commission a second bunkhouse.
+
+For later implementation: eight hollow rooms with separating walls and floors; independent hinged doors with actual openings, simple interior furniture reused where suitable, a walkable upper balcony/stair with colliders and NPC doorway/room anchors. Room assignments and access rules remain to be implemented/approved. No Meshy or new GLB authorized.
+
 ## Hollowing workflow (for Claude Code/build team when approved)
 
 1. Inventory actual GLBs, scene instances, materials, origin, vertex counts, current collision and door/window meshes. Existing exterior buildings are derived from threejs-worldgen (AskAlice, Apache-2.0, project already has license). Inspect original editable source/generator and current tools/buildings before changing geometry. No downloading unknown models; check registry and existing credited files.
