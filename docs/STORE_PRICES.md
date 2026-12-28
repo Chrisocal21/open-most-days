@@ -1,6 +1,6 @@
 # Open Most Days — Equipment, vehicles and worker wages
 
-**Approved store names (Chris, Dec 27):** **Field & Fence Supply** — farm supply store; **Still Runs Auto** — used vehicle lot. Both original isolated sign mockups generated with ChatGPT ImageGen on Dec 27, 2026: weathered cream wooden boards, Field & Fence dark green lettering with red trim, Still Runs navy lettering with weathered barn-red trim. Sign images await Chris's visual approval and are not in GitHub; final 2048 × 512 texture dimensions should be verified on import. No Meshy.
+**Approved store names (Chris, Dec 27):** **Field & Fence Supply** — farm supply store; **Still Runs Auto** — used vehicle lot. Both original isolated sign mockups generated with ChatGPT ImageGen on Dec 27, 2026: weathered cream wooden boards, Field & Fence dark green lettering with red trim, Still Runs navy lettering with weathered barn-red trim. Sign visuals were approved by Chris and are not in GitHub; final 2048 × 512 texture dimensions should be verified on import. No Meshy.
 
 **December 27, 2026 — Job 7, Phase 17.1.** Suggested in-game prices, not real-world purchases or live code. Chris reviews before implementation. Existing starter saves and purchased equipment are grandfathered; do not charge twice for anything already owned. Use the existing tractor, plow and the models in [vehicles/improved](../vehicles/improved/) per [vehicle inventory](../vehicles/README.md). No new Meshy or unapproved models.
 
@@ -43,3 +43,7 @@ Anchor to existing values: hand crops $1–2, whole fish $4–12, fresh cuts $4�
 **Proposed wage rule:** the once-only hiring prices in NEW_WORKERS and existing butcher/smoker hires stay unchanged. Workers' personal savings are simulated job earnings, tracked separately from the player's cash and inventory, credited once per active worked game day; no automatic recurring withdrawal from player cash, no debt, no penalty for choosing to relax, and no free player money. Their own vehicles are purchased from their savings once, assigned a matching owned vehicle and parking spot; existing vehicles remain available. Do not invent vehicle models; use the fifteen model variants already made, and review their appearance. Vehicle purchases are in-game currency only. The estimated days assume zero starting savings and one full wage per active day; these are proposals, not scheduling guarantees. Do not change saving/ownership logic until Chris says yes.
 
 **Next:** review the two store sign mockups, then move to MORE_FISH.md per the handoff. No Meshy approval implied.
+
+## Still Runs Auto expansion — proposed, Dec 27
+
+Chris asked for additional zero-new-asset-cost cars and a shop. Use this already named used-car lot rather than add a duplicate business. Optional modular extra vehicles, compatible parts, restoration projects, test drives, sell/trade and free paint; buy with game currency only. See [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) for inspected candidate sources and scope. No prices or extra asset imports approved by this proposal. El Cajon remains the starter; test it before adding extra vehicles.

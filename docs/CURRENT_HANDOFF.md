@@ -6,7 +6,7 @@
 
 | Order within the vehicle work | Scope | Status |
 |---|---|---|
-| 1 | Reuse the navy/cream pickup. Working door/tailgate, enter/exit, first-person cab view, forward/reverse, braking and safe collision | **APPROVED to implement; not built/tested by this handoff** |
+| 1 | Reuse Chris's existing Salvage Road El Cajon (original procedural model, 143,706 triangles; optimize first). Working two doors/hood/tailgate, enter/exit, first-person cab view, forward/reverse, braking and safe collision | **APPROVED to implement; not built/tested by this handoff** |
 | 2 | Visible cargo: crops, crates, fish/cooler, whole game. Carry home or to the butcher, load/unload once, save/reload | Queued; review after Stage 1 |
 | 3 | Removable racks, optional cargo kits, trailers, paint customization | Queued; review after Stage 2 |
 
@@ -23,7 +23,7 @@
 | Tess/Mae female worker | Visual approved; **no official Meshy order** | One shared body, recolor; Chris selects/prices the job |
 | Eight-room bunkhouse | Meshy raw GLB created (30 credits); **not game-ready** | Existing local incoming GLB needs hollow rooms, separate doors and optimization. No duplicate generation |
 | Dairy cow, wheat, processing stations, packaging | Visual approved, parked | Inspect owned/free/procedural candidates first |
-| Player pickup | Visual and reuse plan approved | Existing original vehicle geometry; no new Meshy |
+| Player vehicle — El Cajon | Chris selected existing Salvage Road model; prior generic pickup silhouette superseded | Optimize procedural source, retain opening panels; fit/remap hitch and accessory sockets. No new Meshy |
 | Trout, bass, catfish | Visual approved, low-priority hold | No official jobs |
 | Other NPCs | Existing or placeholder models first | No paid cosmetic variants |
 | Existing crops, machinery, chickens, hunting, fishing and market models | Already recorded | Do not regenerate |
@@ -37,11 +37,16 @@
 | Asset inventory, reference filenames, origin/license, approvals | [ASSET_TRACKER.md](ASSET_TRACKER.md) |
 | Five major asset blockers and complete known backlog | [PRODUCT_BLOCKERS.md](PRODUCT_BLOCKERS.md) |
 | Vehicle reuse, tests and later hobby ideas | [PLAYER_PICKUP.md](PLAYER_PICKUP.md) |
+| Cross-game reuse, optional hobbies and used-car/parts shop candidates | [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) |
 | Hunter's cargo, quick field processing vs. home/butcher | [HUNTING_AND_CARGO.md](HUNTING_AND_CARGO.md) |
 | NPC personalities, vehicles and visual prompts | [NPC_ROSTER.md](NPC_ROSTER.md), [NPC_CHARACTER_PROMPTS.md](NPC_CHARACTER_PROMPTS.md) |
 | Open buildings, cabin, Vern's unusual garage | [TOWN_INTERIORS.md](TOWN_INTERIORS.md) |
 | Farm/hunting/fishing goods, restaurants and distribution | [GOODS_AND_DISTRIBUTION.md](GOODS_AND_DISTRIBUTION.md) |
 | Current work order, task status and testing | [TRACKER.md](../TRACKER.md), [TASKS.md](TASKS.md) |
+
+## Full rural-life expansion roadmap
+
+Chris asked to plan all hobby ideas in GitHub. [HOBBIES_AND_REUSE.md](HOBBIES_AND_REUSE.md) is the canonical roadmap: 17 optional activities, nine dependency slices, locations/buyers, tools and reuse paths, Still Runs Auto expansion, persistence/performance and playtest gates. This is planning approval, not a new build order or blanket implementation authorization. El Cajon remains the selected player model; keep current TRACKER priorities. Pick one expansion with Chris after the preceding playable systems work. No new Meshy or model import by this planning approval.
 
 ## Continue from here
 

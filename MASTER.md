@@ -43,6 +43,7 @@ Written by ChatGPT with Chris. Something here is only an idea until it has a tas
 | [docs/ASSET_TRACKER.md](docs/ASSET_TRACKER.md) | Every model and picture: what we have, where it came from, what is blocked. Look here before asking for anything new. |
 | [docs/PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) | Approved Stage 1 driving, exact reuse sources and modular cargo milestones |
 | [docs/PRODUCT_BLOCKERS.md](docs/PRODUCT_BLOCKERS.md) | Five major asset needs and complete known production-chain backlog |
+| [docs/HOBBIES_AND_REUSE.md](docs/HOBBIES_AND_REUSE.md) | Full rural-life expansion roadmap: 17 hobbies, nine implementation slices, optional auto shop, verified cross-game source paths, and approval/playtest gates |
 | [docs/NPC_ROSTER.md](docs/NPC_ROSTER.md) | The people: names, looks, personalities, sample lines, and a vehicle for each |
 | [docs/NPC_CHARACTER_PROMPTS.md](docs/NPC_CHARACTER_PROMPTS.md) | Picture prompts for ten people, for reference pictures only |
 | [docs/HUNTING_AND_CARGO.md](docs/HUNTING_AND_CARGO.md) | The hunter's truck, loading animals, and quick or full butchering |
