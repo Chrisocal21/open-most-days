@@ -119,12 +119,12 @@ describe('the hunter', () => {
     g.hunt.hunter.jobs.deer = g.hunt.hunter.jobs.rabbit = true; g.stand.cash = 1000; expect(hire(BUTCHERY, g.butcher, g.stand)).toBe(true);
     let sold = 0, fastest = 0;
     for (let i = 0; i < 30 * 60 * 20; i++) {
-      const x = man.x, z = man.z;
+      const x = man.x, z = man.z, cab = /^(Driving|Unloading)/.test(man.doing);
       pass(g, 1 / 1200); h.update(0.05, 17, AWAY, null); man.update(0.05);
-      fastest = Math.max(fastest, Math.hypot(man.x - x, man.z - z) / 0.05); sold += g.stand.box; g.stand.box = 0;
+      if (!cab && !man.riding) fastest = Math.max(fastest, Math.hypot(man.x - x, man.z - z) / 0.05); sold += g.stand.box; g.stand.box = 0;
     }
     const n = (w: string) => did.filter((d) => d.what === w).length;
-    expect(n('delivered')).toBeGreaterThan(2); expect(n('skinned')).toBe(n('shot')); expect(sold).toBeGreaterThan(60); expect(fastest).toBeLessThan(4);
+    expect(n('delivered')).toBeGreaterThan(1); expect(n('loaded')).toBeGreaterThan(n('delivered')); expect(n('skinned')).toBe(n('shot')); expect(sold).toBeGreaterThan(60); expect(fastest).toBeLessThan(4);
     expect(g.hunt.furs.deer).toBeGreaterThan(2); expect(g.hunt.furs.boar).toBe(0);
     console.info(`half an hour: ${n('shot')} shot, ${n('delivered')} trips, $${sold}`);
   });
@@ -144,8 +144,8 @@ describe('the hunter', () => {
       g.hunt.hunter.jobs.deer = g.hunt.hunter.jobs.rabbit = g.hunt.hunter.jobs.boar = true;
       for (let i = 0; i < 30 * 60 * 20; i++) { pass(g, 1 / 1200); h.update(0.05, 17, AWAY, null); man.update(0.05); all.sold += g.stand.box; g.stand.box = 0; }
       const skinned = did.filter((d) => d.what === 'skinned').length;
-      expect(did.filter((d) => d.what === 'delivered').length).toBeGreaterThan(2); expect(sum(g.butcher.used) + sum(g.butcher.in)).toBe(0);
-      expect(sum(g.shed.used) + uncut(g) + sum(g.hunt.hunter.game)).toBe(skinned); expect(sum(g.shed.used)).toBeGreaterThan(5);
+      expect(did.filter((d) => d.what === 'delivered').length).toBeGreaterThan(1); expect(sum(g.butcher.used) + sum(g.butcher.in)).toBe(0);
+      expect(sum(g.shed.used) + uncut(g) + sum(g.hunt.hunter.game) + g.cargo.hunters.length).toBe(skinned); expect(sum(g.shed.used)).toBeGreaterThan(5);
       for (const c of CUT_IDS) expect(g.shed.out[c] + g.kitchen.out[c] + g.kitchen.sold[c]).toBe(g.shed.made[c]);
       const hung = [...g.shed.rack, ...g.butcher.rack].filter(Boolean).length; expect(sum(g.hunt.furs) + hung + g.shed.cured + g.butcher.cured).toBe(g.shed.made.hide);
       if (walt) expect(all.sold).toBeGreaterThan(60); else expect(all.sold).toBe(0);
@@ -159,7 +159,7 @@ describe('the hunter', () => {
     g.hunt.hunter.jobs.deer = true; expect(supplyLine(g).next.tone).toBe('going');
     for (let i = 0; i < 4000; i++) man.update(0.05); expect(uncut(g)).toBe(0); expect(g.shed.used.deer).toBe(1); expect(man.doing).toBe('Waiting for the woods to settle');
     const s = set(2); for (const a of s.h.animals) { a.state = 'dead'; a.taken = true; } // the shed goes up while he is on his way to the butcher shop
-    s.g.hunt.hunter.game.deer = 2; for (let i = 0; i < 200; i++) s.man.update(0.05); s.g.stand.cash = 5000; raise(s.g, 'hunting');
+    s.g.hunt.hunter.game.deer = 2; for (let i = 0; i < 6000 && !s.man.doing.startsWith('Driving the hunt'); i++) s.man.update(0.05); expect(s.g.cargo.hunters.length).toBe(2); s.g.stand.cash = 5000; raise(s.g, 'hunting');
     for (let i = 0; i < 6000; i++) s.man.update(0.05); expect(s.g.butcher.in.deer).toBe(2); expect(s.g.hunt.hunter.game.deer).toBe(0);
     s.g.hunt.hunter.game.deer = 1; for (let i = 0; i < 6000; i++) s.man.update(0.05); expect(s.g.butcher.in.deer).toBe(2); expect(s.g.shed.used.deer).toBe(1);
   });
@@ -180,7 +180,7 @@ describe('the hunter', () => {
       }
       const n = (w: string) => did2.filter((d) => d.what === w).length, shop = shed ? g.shed : g.butcher;
       expect(n('shot') - n('skinned')).toBeGreaterThanOrEqual(0); expect(n('shot') - n('skinned')).toBeLessThanOrEqual(3); expect(n('shot')).toBeGreaterThan(10); expect(out).toBeGreaterThan(1); expect(two).toBe(Number(shed));
-      expect(sum(shop.in) + sum(shop.used) + Number(!!shop.on) + party.reduce((a, m) => a + sum(m.work.game), 0)).toBe(n('skinned'));
+      expect(g.cargo.hunters.length + sum(shop.in) + sum(shop.used) + Number(!!shop.on) + party.reduce((a, m) => a + sum(m.work.game), 0)).toBe(n('skinned'));
       console.info(`three hunters${shed ? ' with the shed' : ''}: ${n('shot')} shot in half an hour`);
     }
   });

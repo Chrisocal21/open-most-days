@@ -1,6 +1,8 @@
 # Start here
 
-**Where we left off: Dec 27, 2026, after the butcher shop and the smokehouse moved into buildings of their own on the highway (19.10, 19.11). Before that, the crew learned to keep the market stocked (19.14) and every placeholder sound came out. All of it is on GitHub and live, with the El Cajon (9.15), two more hunters (19.4), the whole home field (18.10) and sun through the crop leaves (15.9). Chris looks later: he asked to keep building, with little testing, in the order Claude suggests. Next: the farmers market on its own large site (19.12).**
+**Where we left off: Dec 28, 2026.** Built and tested: the farmers market on its own gravel lot (19.12), a pickup each for the farmhands and the hunters (19.9), loading your El Cajon by hand (9.16), Hal cooking (19.15), and fewer, quieter sounds (15.12). If `git status` shows changes, they are not on GitHub yet, and the live site does not have them: ask Chris before committing or pushing.
+
+**Next:** Chris answers the five questions at the end of [docs/PEOPLE_PLAN.md](docs/PEOPLE_PLAN.md). Then build 19.19, the one button that runs the farm.
 
 This was a safe place to stop: nothing is half done. All checks pass.
 

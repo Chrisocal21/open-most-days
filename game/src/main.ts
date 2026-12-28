@@ -13,7 +13,7 @@ import { list } from './farm/needs';
 import { createCrew, type Crew } from './farm/crew';
 import { Pace } from './farm/time';
 import { dropHalf, worn } from './farm/hunt';
-import { MARKET_YARD, SHOP_YARD, SMOKE_YARD } from './farm/stand';
+import { MARKET_LOTS, MARKET_SITE, MARKET_YARD, SHOP_YARD, SMOKE_YARD } from './farm/stand';
 import { createDriving, type Driving } from './farm/driving';
 import { createHunting, type Hunting } from './farm/hunting';
 import { createFishing } from './farm/fishingView';
@@ -103,7 +103,7 @@ async function main() {
   if (!navigator.gpu) throw new Error('This needs WebGPU. Try a recent Chrome or Edge.');
   const tier = (known.tier = await chooseTier());
   if (choice === 'auto') quality.options[0].textContent = `Automatic (${tier})`;
-  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [MARKET_YARD, SHOP_YARD, SMOKE_YARD, ...CLEARED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
+  const land = await createLandscape({ canvas, tier, layout: SQUARE_0_0, bare: [{ ...MARKET_SITE, grass: true }, ...MARKET_LOTS, MARKET_YARD, SHOP_YARD, SMOKE_YARD, ...CLEARED], onProgress: (stage, frac) => { if (!frac) doing(STAGES[stage]); } });
   known.renderer = land.renderer;
   known.landRemembered = land.cached;
   const { camera, renderer, valley } = land;
@@ -144,10 +144,10 @@ async function main() {
   const fishing = await createFishing(gardening, { levelAt: valley.waterLevelAt, depthAt: (x, z) => (onDeck(x, z) ? 0 : valley.waterDepthAt(x, z)) });
   land.scene.add(fishing.object);
   const hunting: Hunting = await createHunting(gardening, herds, { heightAt: (x, z) => Math.max(valley.heightAt(x, z), farm.deckAt(x, z)), // he walks on the market's floor, not under it
-    trunksNear: valley.trunksNear, wallPush }, help.view.twin, help.view.another);
+    trunksNear: valley.trunksNear, wallPush }, help.view.twin, help.view.another, help.hand.yard.road);
   help.hunter = hunting.hunter; help.hunters = hunting.more;
   land.scene.add(hunting.object);
-  const drive: Driving = (driving = createDriving(gardening, ground));
+  const drive: Driving = (driving = createDriving(gardening, ground, help.cargo.car));
   land.scene.add(drive.object);
   known.farm = async () => {
     const beds = [...gardening.garden.beds.values()];
@@ -284,6 +284,7 @@ async function main() {
     if (e.code === 'BracketLeft') time.step(-1);
     if (e.code === 'BracketRight') time.step(1);
     if (e.code === 'KeyQ' && !fly) gardening.turn(1);
+    if (e.code === 'KeyR' && !fly) drive.toggle();
     if (e.code === 'KeyT') land.setHour((land.clock.hour + 3) % 24);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));

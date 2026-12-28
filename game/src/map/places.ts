@@ -1,7 +1,7 @@
 /** The named places on the M map. No drawing in here. Metres, x east, z south. */
 import type { Viewpoint } from '../land';
 import { MARKETS, atMarket } from '../farm/cast';
-import { SHOP, SMOKE } from '../farm/stand';
+import { SHOP, SMOKE, STAND } from '../farm/stand';
 import { SQUARE_0_0 } from '../world/square_0_0';
 
 export type Place = { name: string; about: string; yours?: boolean; /** Where its pin stands. */ x: number; z: number; /** Where you stand, and look, when you go there. */ view: Viewpoint };
@@ -15,6 +15,7 @@ const at = (name: string, x: number, z: number, about: string, more: Partial<Pla
 
 export const PLACES: readonly Place[] = [
   at('Home', -180, -118, 'Your farmhouse, barn and garden.', { yours: true }),
+  at('Farm Market', STAND.x, STAND.z, 'Where everything you grow, catch and cook is sold.', { yours: true, view: { name: 'Farm Market', pos: { x: STAND.x + 8, z: STAND.z + 13, h: 1.7 }, look: { x: STAND.x, z: STAND.z, h: 1.8 } } }),
   ...[{ name: 'Butcher Shop', p: SHOP, about: 'Bring what you hunt. It is cut and packed here.' }, { name: 'Smokehouse', p: SMOKE, about: 'Meat and fish, smoked and dried over a wood fire.' }].map(({ name, p, about }) => at(name, p.x, p.z, about, { yours: true, view: { name, pos: { x: p.x - 1.3, z: p.z + 6, h: 1.7 }, look: { x: p.x, z: p.z, h: 1.8 } } })),
   at('The Lake', -500, -605, 'Docks, a boat ramp and a cabin on the shore.'),
   at('The Creek', 200, -396, 'Runs in from the east, along the foot of the Big Woods.'),

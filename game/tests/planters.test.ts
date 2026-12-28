@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { crops } from '../src/farm/cargo';
 import { Farmhand } from '../src/farm/farmhand';
 import { PARK, onTrack } from '../src/farm/machines';
 import { BASKET, bedKey, dig, newGarden, pass, pick, plant, ripeCount, total, water, type Garden } from '../src/farm/garden';
@@ -67,7 +68,7 @@ describe('planters', () => {
     for (const j of ['plant', 'water', 'pick', 'stand'] as const) g.hand.jobs[j] = true;
     for (let i = 0; i < 30 * 1200; i++) { pass(g, 1 / 1200); h.update(0.05); }
     expect(needs(g).planted).toBe(4); expect(picked).toBeGreaterThan(40);
-    expect(g.stand.box + g.stand.cash + g.stand.shelf.tomato + g.hand.load.tomato).toBe(picked);
+    expect(g.stand.box + g.stand.cash + g.stand.shelf.tomato + g.hand.load.tomato + crops(g.cargo.pickup)).toBe(picked);
     expect(report(g).water.text).toBe('Every plant has water');
   }, 30_000);
   it('stay off the tractor\'s way, and leave room by the barn', () => {

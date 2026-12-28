@@ -35,7 +35,7 @@ export function notes(g: Garden): Note[] {
   if (line.tone === 'stuck') stuck(line.at === 'smoke' ? 'smoke' : 'supply', line.title, line.detail);
   if (carried(g) >= BASKET * 0.75) stuck('jobs', 'Your basket is nearly full', g.clerk.works ? `Hand it to ${CLERK_NAME} at the market.` : 'Put it out at the market.');
   if (box >= WORTH_IT && !jobs.stand) stuck('money', `${dollars(box)} is in the cash box`, g.clerk.works ? `Ask ${CLERK_NAME} for it at the market.` : 'It is at the end of the market, by the grill.');
-  if (grill && !jobs.cook) stuck('jobs', 'Food is done cooking', 'Take it off at the kitchen, or turn on Cook meals.');
+  if (grill && !(g.clerk.works && g.clerk.cooks)) stuck('jobs', 'Food is done cooking', `Take it off at the kitchen, or let ${CLERK_NAME} cook.`);
   if (n.dry.length && !jobs.water) stuck('jobs', `${n.dry.length} ${n.dry.length === 1 ? 'plant is' : 'plants are'} dry`, 'Water them, or turn on Water.');
   if ((n.ripe.length || n.crated) && !jobs.pick) stuck('jobs', `${ripe + n.crated} ready to pick`, 'Pick them, or turn on Pick what is ripe.');
   if (has(g, 'silos') && g.silos.keep && !roomInSilos(g)) stuck('base', 'The silos are full', 'Sell some corn to the grain buyer. Until then it goes to the market.');

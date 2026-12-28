@@ -14,7 +14,7 @@ import { calls } from '../farm/huntShed';
 import type { Hunter } from '../farm/hunter';
 import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
 import { inStock, nameOf, sellFur } from '../farm/market';
-import { JOBS, MATE_IDS, needs, report, workers, type Job, type MateId, type Worker } from '../farm/needs';
+import { JOBS, MATE_IDS, kitchenReport, needs, report, workers, type Job, type MateId, type Worker } from '../farm/needs';
 import { STRIPS } from '../farm/field';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
 import { CRATE_HOLDS, ROWS, crateValue, crated } from '../farm/hydro';
@@ -28,7 +28,7 @@ import { SUNRISE, SUNSET, clockText, dollars, sales, weather, type AppId } from 
 import { MOON, SUN } from './icons';
 import { button, make, set, type App } from './phone';
 
-const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', pack: 'Pack crates', cook: 'Cook meals', hens: 'Look after the hens' };
+const NAMES: Record<Job, string> = { dig: 'Dig beds', plow: 'Plow the field', plant: 'Plant tomatoes', corn: 'Plant corn', carrot: 'Plant carrots', potato: 'Plant potatoes', onion: 'Plant onions', lettuce: 'Plant lettuce', strawberry: 'Plant strawberries', water: 'Water', harvest: 'Harvest the field', pick: 'Pick what is ripe', stand: 'Run the stand', pack: 'Pack crates', hens: 'Look after the hens' };
 const HUNTS: Record<HuntJob, string> = { deer: 'Hunt deer', rabbit: 'Hunt rabbits', boar: 'Hunt boar', sell: 'Sell spare furs' };
 /** Ears in one lot for the grain buyer. */
 const LOT = 1000;
@@ -44,8 +44,8 @@ const call = (into: Element) => { const box = make('div', into, 'call'), i = fac
 /** A strip of numbers. */
 const numbers = (into: Element, names: string[]) => { const box = make('div', into, 'sum'), all = names.map((n) => { const c = make('div', box), b = make('b', c); c.append(n); return b; }); return (...now: string[]) => now.forEach((t, i) => set(all[i], t)); };
 
-export type FarmApps = { gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
-export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, openMap }: FarmApps): Record<AppId, App> {
+export type FarmApps = { /** What Hal is doing. */ keeper(): string; gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; hunters(): Map<HunterId, Hunter>; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
+export function farmApps({ keeper, gardening, hand, mates, hunter, hunters, sky, go, openMap }: FarmApps): Record<AppId, App> {
   const { garden } = gardening;
   /** One switch for each farmhand you have, for a job that belongs to a building. Returns what brings them up to date. */
   const crewToggles = (into: Element, does: string, job: Job, did: () => void) => {
@@ -64,14 +64,14 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
         set(need, job === 'sell' ? `Keeps ${SPARE} of each for clothes${n ? `. ${n} to sell on the next trip` : ''}` : n ? `${n} in the woods behind the farm` : 'None about just now. They come back');
         tick.checked = jobs[job]; row.classList.toggle('now', job !== 'sell' && man?.hunting === job);
       }
-      set(where, `${them} waits at the camp at the edge of the woods, behind the garden. ${!has(garden, 'hunting') ? 'What is shot goes to the butcher shop, on the highway east of the market. Build the hunting shed and it goes there instead.' : `What is shot goes to your hunting shed, and is skinned and cut there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
+      set(where, `${them} waits at the camp at the edge of the woods, behind the garden. ${!has(garden, 'hunting') ? 'What is shot goes to the butcher shop, on the highway east of your drive. Build the hunting shed and it goes there instead.' : `What is shot goes to your hunting shed, and is skinned and cut there. ${calls(garden) ? 'Walt comes by for the cuts and the dry hides.' : 'The cuts and dry hides wait there for you, until Walt the butcher is hired and working.'}`}`);
       set(says, `Right now: ${man?.doing ?? 'on the way over'}${sum(game) ? `. Carrying ${named(game)}` : ''}`);
     }
     return { fill };
   };
   const apps: Record<AppId, App> = {
     jobs: { page(into, turned) {
-      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, owen: mates.get('owen')?.doing, tess: mates.get('tess')?.doing, hunter: hunter()?.doing, reed: hunters().get('reed')?.doing, mae: hunters().get('mae')?.doing });
+      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, clerk: keeper(), owen: mates.get('owen')?.doing, tess: mates.get('tess')?.doing, hunter: hunter()?.doing, reed: hunters().get('reed')?.doing, mae: hunters().get('mae')?.doing });
       let who: PersonId | null = null;
       const list = make('div', into);
       make('p', list, 'small', 'Call somebody to give them jobs or to hire them. You pay to hire once, and never again.');
@@ -136,8 +136,8 @@ export function farmApps({ gardening, hand, mates, hunter, hunters, sky, go, ope
           } };
         },
         clerk: (box) => {
-          const man = toggle(box, `${CLERK_NAME} works at the market`, (on) => { putToWork(garden, 'clerk', on); did(); });
-          return { fill() { set(man.need, garden.clerk.works ? `Everything sells ${Math.round((HELP - 1) * 100)}% faster. Hand him what you carry and he gives you the cash` : 'Turned off. The market still sells by itself'); man.tick.checked = garden.clerk.works; } };
+          const man = toggle(box, `${CLERK_NAME} works at the market`, (on) => { putToWork(garden, 'clerk', on); did(); }), chef = toggle(box, `${CLERK_NAME} cooks`, (on) => { garden.clerk.cooks = on; did(); });
+          return { fill() { set(man.need, garden.clerk.works ? `Everything sells ${Math.round((HELP - 1) * 100)}% faster. Hand him what you carry and he gives you the cash` : 'Turned off. The market still sells by itself'); man.tick.checked = garden.clerk.works; chef.row.hidden = !garden.clerk.works; chef.tick.checked = garden.clerk.cooks; set(chef.need, garden.clerk.cooks ? kitchenReport(garden) : 'Turned off. You can still cook by hand'); } };
         },
       };
       function fill() {

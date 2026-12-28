@@ -6,6 +6,7 @@ import { ROADS } from '../world/plan';
 import { STRIPS, WEST, eastOf, short, stripBeds } from './field';
 import { CROP_IDS, bedKey, total, type Goods } from './garden';
 import type { Grain } from './needs';
+import { STAND } from './spots';
 
 type Pose = Pt & { yaw: number };
 const EAST = Math.PI / 2;
@@ -32,8 +33,8 @@ export const TRUCK: Pose = { ...yard(TRUCK_AT, LANE), yaw: WESTWARD }, TRAILER: 
 export const GAP: Pt = yard(10, 10.2), CLIMB = { harvester: yard(LAST + 1, 10.2), truck: yard(TRUCK_AT + 1.4, 10.2), trailer: yard(TRAILER_AT, 10) };
 /** From the tractor's middle back to its bar, and from the trailer's middle on to its eye (m). */
 export const BAR = 1.9, EYE = 3.36;
-/** The grate by the market that the harvest is poured into (m). */
-export const GRATE = { x: -177.8, z: 1, wide: 2.8, deep: 1.7 };
+/** The grate at the west end of the market that the harvest is poured into (m). */
+export const GRATE = { x: STAND.x - 8.4, z: STAND.z + 3.6, wide: 2.8, deep: 1.7 };
 
 /** The two pits the silos fill from: one the truck backs up to, outside the east end, and one under the parked trailer. */
 export const PITS = [yard(3.2, LANE), yard(TRAILER_AT, LANE - 0.5)];
@@ -57,16 +58,28 @@ export function settle(g: Grain): void { pour(g.tank, g.truck, Infinity, 'truck'
 
 /** What happens at the end of a leg. */
 export type Flow = 'pipe' | 'tip' | 'chute';
-export type Leg = { path: Pt[]; /** The fastest it goes (m/s). */ top: number; back?: true; stop?: Flow | 'hitch' | 'unhitch' | 'load' };
+export type Leg = { path: Pt[]; /** The fastest it goes (m/s). */ top: number; back?: true; stop?: Flow | 'hitch' | 'unhitch' | 'load' | 'sell' | 'drop' };
 
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 /** A way through these points, a hand's width apart and smooth in the turns. */
-function smooth(at: Pt[]): Pt[] {
+export function smooth(at: Pt[]): Pt[] {
   const out: Pt[] = [], end = at[at.length - 1];
   for (let i = 0; i < at.length - 1; i++) { const n = Math.max(1, Math.ceil(far(at[i], at[i + 1]) / 0.05)); for (let k = 0; k < n; k++) { const p = catmullRomAt(at, i + k / n); if (!out.length || far(p, out[out.length - 1]) >= 0.25) out.push(p); } }
   return [...out, { x: end.x, z: end.z }];
 }
 const P = (x: number, z: number): Pt => ({ x, z });
+type Moving = Pose & { speed: number };
+/** Drive on for `dt` along a leg from `at`, a place in its path. Slower round a bend, and gently to a stop. Returns the new place. */
+export function follow(m: Moving, leg: Leg, at: number, dt: number, fast = leg.top): number {
+  const { path } = leg, end = path.length - 1, i = Math.min(end - 1, Math.floor(at)), a = path[i], b = path[i + 1], ahead = path[Math.min(end, i + 6)], back = path[Math.max(0, i - 6)];
+  const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), top = Math.min(fast, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - at) * 0.25) : Infinity);
+  m.speed = Math.min(top, m.speed + (fast - m.speed) * Math.min(1, dt * 1.2));
+  at = Math.min(end, at + (m.speed * dt) / 0.25); // the points are about a quarter metre apart
+  const j = Math.min(end - 1, Math.floor(at)), p = path[j], q = path[j + 1], k = at - j, turn = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) + (leg.back ? Math.PI : 0) : m.yaw;
+  m.x = p.x + (q.x - p.x) * k; m.z = p.z + (q.z - p.z) * k;
+  m.yaw += Math.atan2(Math.sin(turn - m.yaw), Math.cos(turn - m.yaw)) * Math.min(1, dt * Math.max(5, m.speed * 2.5));
+  return at;
+}
 
 /** The order he drives strips in. The long ones reach across behind your corner, so he goes to and from them round the west end: an even number of them, after a short one. Now and then that means a trip with nothing to do. */
 function round(wanted: number[]): number[] {
@@ -101,12 +114,16 @@ export const cutLegs = (wanted: number[]): Leg[] => [
   { path: smooth([yard(FIRST, ROW), yard(28, ROW), HARVESTER]), top: 2.5, stop: 'pipe' },
 ];
 
-/** From the farm lane down the drive, round on the highway, and up beside the market with the grate behind. `ends` is where the front of the pull stops. */
-const DOWN = [P(-236, -64.4), P(-215, -64), P(-194, -63.6), P(-185.5, -60), P(-182.4, -50), P(-182.4, -28), P(-182.6, -8), P(-184.6, 1), P(-185.4, 7), P(-181.6, 11.4), P(-177.8, 8), P(-177.6, 3)];
-const up = (z: number) => [P(-178, z), P(-179.3, z - 6), P(-181.6, z - 14), P(-182, -34), P(-182, -52), P(-185.6, -60.6), P(-194, -63.8), P(-215, -64), P(-236, -64.4)];
+/** Down the drive, west along the highway on its own side of the road, and in at the market. */
+export const TO_HIGHWAY = [P(-182.4, -50), P(-182.4, -28), P(-182.4, -8), P(-182.6, 0), P(-184.4, 5.4), P(-190, 7), P(-198, 6.2), P(-222, 6.1)];
+/** Out of the market, back east, and up the drive. */
+export const FROM_MARKET = [P(-247, 9.9), P(-225, 9.9), P(-200, 9.9), P(-190, 9), P(-184.4, 5.4), P(-182, -1), P(-181.8, -10), P(-181.8, -28), P(-182, -52)];
+/** From the farm lane to the market, with the grate behind. `ends` is where the front of the pull stops. Then on round behind the market, and home. */
+const DOWN = [P(-236, -64.4), P(-215, -64), P(-194, -63.6), P(-185.5, -60), ...TO_HIGHWAY, P(-238, 6), P(-246, 4.4), P(-251.6, -0.5), P(GRATE.x + 0.1, -6.5)];
+const up = (z: number) => [P(GRATE.x, z), P(GRATE.x, z - 3), P(GRATE.x - 1.8, z - 7.2), P(GRATE.x - 6, z - 9), P(GRATE.x - 10.2, z - 7.2), P(GRATE.x - 12, z - 3), P(GRATE.x - 12, -8), P(-265.4, 0), P(-262, 6.5), P(-255.5, 9.6), ...FROM_MARKET, P(-185.6, -60.6), P(-194, -63.8), P(-215, -64), P(-236, -64.4)];
 const TIPS = GRATE.z - 4.3, CHUTES = GRATE.z - BAR - EYE;
 export const truckLegs = (): Leg[] => [
-  { path: smooth([TRUCK, yard(24.5, 7), yard(31, 1.8), yard(38, -1), yard(46, -2.5), yard(51, -7.5), yard(48.5, -13), yard(41.5, -13.5), yard(32, -7), yard(23, -1.2), yard(14, 0), ...DOWN, P(-178, TIPS)]), top: 8, stop: 'tip' },
+  { path: smooth([TRUCK, yard(24.5, 7), yard(31, 1.8), yard(38, -1), yard(46, -2.5), yard(51, -7.5), yard(48.5, -13), yard(41.5, -13.5), yard(32, -7), yard(23, -1.2), yard(14, 0), ...DOWN, P(GRATE.x, TIPS)]), top: 8, stop: 'tip' },
   { path: smooth([...up(TIPS), yard(5, 3.4), yard(11, LANE - 0.6), yard(15, LANE), TRUCK]), top: 8 },
 ];
 /** The tractor goes along the lane past the trailer and backs up to it, takes it down and back, and goes home without it. */
@@ -114,7 +131,7 @@ const BEFORE = TRAILER_AT + EYE + BAR, PAST = BEFORE + 9;
 export const towLegs = (): Leg[] => [
   { path: smooth([PARK, P(-236, -87), P(-231, -81.5), P(-231, -72), yard(1, -0.6), yard(12, 0), yard(28, 0), yard(40, 0.2), yard(46, 3), yard(50, LANE - 0.8), yard(PAST, LANE)]), top: 3 },
   { path: smooth([yard(PAST, LANE), yard(BEFORE, LANE)]), top: 1.2, back: true, stop: 'hitch' },
-  { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...DOWN, P(-178, CHUTES)]), top: 6, stop: 'chute' },
+  { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 2.5), yard(52.3, -4), yard(48.5, -9.5), yard(42, -11.5), yard(33, -7.5), yard(23, -1.2), yard(14, 0), ...DOWN, P(GRATE.x, CHUTES)]), top: 6, stop: 'chute' },
   { path: smooth([...up(CHUTES), yard(12, 0), yard(20, 0.2), yard(27, 4), yard(33, LANE), yard(38, LANE + 0.2), yard(BEFORE, LANE)]), top: 6, stop: 'unhitch' },
   { path: smooth([yard(BEFORE, LANE), yard(49, 7), yard(52, 1.5), yard(51, -7), P(-272, -86.5), P(-262, PARK.z), P(-252, PARK.z), PARK]), top: 3 },
 ];
@@ -135,7 +152,7 @@ export const bringLegs = (): Leg[] => [
 /** From the storage to the market: backed up to the grate for a load, down the drive to tip it, and home. */
 export const deliverLegs = (): Leg[] => {
   const [there, back] = bringLegs(), [, home] = truckLegs();
-  return [there, { ...back, stop: 'load' }, { path: smooth([TIPPED, P(-178.6, -127), P(-181.4, -122), P(-182, -112), P(-182, -90), P(-182.4, -72), ...DOWN.slice(4), P(-178, TIPS)]), top: 8, stop: 'tip' }, home];
+  return [there, { ...back, stop: 'load' }, { path: smooth([TIPPED, P(-178.6, -127), P(-181.4, -122), P(-182, -112), P(-182, -90), P(-182.4, -72), ...DOWN.slice(4), P(GRATE.x, TIPS)]), top: 8, stop: 'tip' }, home];
 };
 /** The trailer goes round in a ring, over the grate. */
 const OVER = P(HOPPER.x, HOPPER.z - BAR - EYE);

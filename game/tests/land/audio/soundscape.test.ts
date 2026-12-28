@@ -63,7 +63,7 @@ describe('ducking the layers for a voice-over', () => {
     const master = nodes.find((n) => n.to.includes(destination))!;
     const ducker = nodes.find((n) => n !== master && n.to.includes(master))!;
     const layers = nodes.filter((n) => n.to.includes(ducker));
-    expect(layers).toHaveLength(6);
+    expect(layers).toHaveLength(2); // birds and crickets
     expect(layers.some((n) => n.to.includes(master))).toBe(false);
     s.duck(true);
     const [name, [target, at, tau]] = ducker.calls.at(-1)!;

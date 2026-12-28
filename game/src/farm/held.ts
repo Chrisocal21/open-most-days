@@ -185,7 +185,7 @@ export function createHoe(): Group {
 }
 
 /** Where the tomatoes lie in the basket, from the bottom up. */
-function heap(): Vector3[] {
+export function heap(): Vector3[] {
   const at: Vector3[] = [], r = (i: number) => Math.abs(Math.sin(i * 91.7) * 43758.5) % 1;
   for (const [layer, nx, nz] of [[0, 4, 3], [1, 4, 3], [2, 4, 3], [3, 3, 2]]) for (let i = 0; i < nx * nz; i++) {
     const x = (i % nx) - (nx - 1) / 2 + (layer % 2) * 0.16, z = Math.floor(i / nx) - (nz - 1) / 2, k = at.length;

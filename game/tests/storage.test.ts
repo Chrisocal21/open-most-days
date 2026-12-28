@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AWNING, BUILDS, raise } from '../src/farm/base';
-import { Farmhand, HOME, WAY, walkTo } from '../src/farm/farmhand';
+import { Farmhand, HOME, TO_MARKET, walkTo } from '../src/farm/farmhand';
 import { STRIPS, stripBeds } from '../src/farm/field';
 import { BASKET, CROP_IDS, away, bedKey, dig, newGarden, pass, plant, total, type CropId, type Garden } from '../src/farm/garden';
 import { HOPPER, SHED, TRAILER, TRUCK, bringLegs, deliverLegs, haulLegs } from '../src/farm/machines';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
-import { CRATEFUL, KEPT, LOW, STOCKED, STORAGE_HOLDS, VISITS, bin, crateMoney, crateWorth, held, nextCrate, packCrate, putAway, runningOut, saving, waiting, wantsTruck } from '../src/farm/storage';
+import { CRATEFUL, KEPT, LOW, STOCKED, STORAGE_HOLDS, VISITS, bin, crateMoney, crateWorth, held, nextCrate, packCrate, putAway, saving, waiting, wantsTruck } from '../src/farm/storage';
 import { sales } from '../src/phone/home';
 import { FARMYARD, pushOutOf } from '../src/world/farmyard';
 
@@ -54,11 +54,10 @@ describe('the farm storage', () => {
       expect(g.storage.loose.carrot).toBe(full ? 120 : 0); expect(g.stand.shelf.carrot + g.stand.sold.carrot - 2000).toBe(full ? 180 : 300);
     }
   }, 30_000);
-  it('keeps the market from running out, and does not carry the same thing back and forth', () => {
-    const g = farm(), h = new Farmhand(g, () => {}); g.hand.jobs.stand = true; g.storage.loose.potato = 100; expect(runningOut(g)).toEqual(['potato']);
-    g.storage.loose.potato = 50; run(g, h, 300, () => g.stand.shelf.potato >= 10); expect(g.stand.shelf.potato + g.stand.sold.potato).toBe(CRATEFUL); expect(g.storage.loose.potato).toBe(30); expect(runningOut(g)).toEqual([]);
+  it('puts away what the market has plenty of', () => {
+    const g = farm(), h = new Farmhand(g, () => {}); g.hand.jobs.stand = true;
     // the market has plenty, so what he has in hand is put away
-    g.stand.shelf.onion = 400; g.hand.load.onion = 30; g.stand.shelf.potato = 400; run(g, h, 200, () => !g.hand.load.onion); expect(g.storage.loose.onion).toBe(30); expect(all(g, 'potato')).toBeGreaterThan(400);
+    g.stand.shelf.onion = 400; g.hand.load.onion = 30; g.stand.shelf.potato = 400; run(g, h, 200, () => !g.hand.load.onion); expect(g.storage.loose.onion).toBe(30); expect(all(g, 'potato')).toBe(400);
   });
   it('fills the market up by the truckload before it runs out, loses nothing, and does not go for a handful', () => {
     const g = farm(), h = new Farmhand(g, () => {}), had = { potato: 2000, carrot: 900, tomato: 30 }, crops = Object.keys(had) as (keyof typeof had)[], did = new Set<string>(); g.hand.jobs.stand = true; Object.assign(g.storage.loose, had); g.stand.shelf.onion = 500;
@@ -92,7 +91,7 @@ describe('the farm storage', () => {
     const clear = (path: { x: number; z: number }[], r: number) => { for (const p of path) for (const w of solid) expect(pushOutOf(w, p.x, p.z, r)).toBeNull(); };
     clear(bringLegs().flatMap((l) => l.path), 1.75); clear(deliverLegs().flatMap((l) => l.path), 1.75); clear(haulLegs().flatMap((l) => l.path), 1.75);
     const walk = (at: { x: number; z: number }[]) => at.slice(1).flatMap((b, i) => Array.from({ length: 40 }, (_, k) => ({ x: at[i].x + ((b.x - at[i].x) * k) / 40, z: at[i].z + ((b.z - at[i].z) * k) / 40 })));
-    for (const from of [HOME, WAY[4], { x: -225, z: -150 }, { x: -216, z: -96 }, { x: -243, z: -87 }, TRUCK]) for (const to of [{ x: HOPPER.x + 2.2, z: -128.6 }, { x: HOPPER.x + 2.85, z: -123 }]) { clear(walk([from, ...walkTo(from, to)]), 0.3); clear(walk([to, ...walkTo(to, from)]), 0.3); }
+    for (const from of [HOME, TO_MARKET[1], { x: -225, z: -150 }, { x: -216, z: -96 }, { x: -243, z: -87 }, TRUCK]) for (const to of [{ x: HOPPER.x + 2.2, z: -128.6 }, { x: HOPPER.x + 2.85, z: -123 }]) { clear(walk([from, ...walkTo(from, to)]), 0.3); clear(walk([to, ...walkTo(to, from)]), 0.3); }
     expect(AWNING.out).toBeLessThan(11.4); // the trailer goes by in front of it
     // the truck's tail is at the grate, and the trailer is over it
     const [, back] = bringLegs(), tail = back.path.at(-1)!; expect(Math.abs(tail.x + 4 - HOPPER.x)).toBeLessThan(1); expect(Math.abs(tail.z - HOPPER.z)).toBeLessThan(0.1);

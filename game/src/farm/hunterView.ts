@@ -102,7 +102,7 @@ export async function createHunterView(heightAt: (x: number, z: number) => numbe
         post.visible = hunt.made.includes('suit') && !hunt.wear.includes('suit');
       }
       const away = Math.hypot(hunter.x - camera.position.x, hunter.z - camera.position.z), { move } = hunter;
-      body.visible = away < SEEN;
+      body.visible = !hunter.riding && away < SEEN;
       if (!body.visible) return;
       for (const m of shapes) m.castShadow = away < SHADOW;
       his[0].visible = his[1].visible = true;

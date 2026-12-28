@@ -5,6 +5,9 @@ import { pushOutOf } from '../world/farmyard';
 import type { Gardening, Special } from './gardening';
 import { Car, SIZE, STOPPED, onCar, panelAt, stepOut, tilt, type Panel, type Pedals } from './car';
 import { createCarModel } from './carModel';
+import { NATURE } from '../animals/kinds';
+import { cannot, choices, handle, sameHold, type Hold } from './cargo';
+import type { BedView } from './cargoView';
 
 export type Driving = {
   object: Object3D; readonly car: Car;
@@ -19,6 +22,8 @@ export type Driving = {
   ease(dt: number, camera: PerspectiveCamera): void;
   /** Climb out where there is room, and say where you stand and which way you look. Null if you cannot. */
   out(): { x: number; z: number; yaw: number } | null;
+  /** The next thing to set down or take out, at the open tailgate. False if you are not there. */
+  toggle(): boolean;
   /** You were taken somewhere else: the car stays where it is. */
   leave(): void;
   /** Where to stand to find it. */
@@ -34,7 +39,7 @@ const SEAT = new Vector3(0.415, 1.47, 0.08), SEEN = 450, SHADOW = 110;
 const NAME: Record<Panel, string> = { hood: 'the hood', driver: 'the door', passenger: 'the door', tailgate: 'the tailgate' };
 
 /** `ground` is what the car bumps into and stands on. It must not have the car itself in it. */
-export function createDriving(gardening: Gardening, ground: Ground): Driving {
+export function createDriving(gardening: Gardening, ground: Ground, bed: BedView): Driving {
   const model = createCarModel(), { object } = model, car = new Car(gardening.garden.car, ground), { at } = car;
   const open: Record<Panel, number> = { hood: 0, driver: 0, passenger: 0, tailgate: 0 }, wants = { ...open };
   const eye = new Vector3(), way = new Vector3(), up = new Vector3(0, 1, 0), face = new Quaternion(), turn = new Euler(0, 0, 0, 'YXZ'), from = { p: new Vector3(), q: new Quaternion() }, last = { p: new Vector3(), q: new Quaternion() };
@@ -46,6 +51,12 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
     sits.y += (y - sits.y) * k; sits.ahead += (pitch - sits.ahead) * k; sits.across += (roll - sits.across) * k;
     object.position.set(at.x, sits.y - 0.015, at.z); object.rotation.set(sits.ahead, at.yaw, sits.across, 'YXZ');
   };
+  object.add(bed.object);
+  let hold: Hold | 'shut' | undefined, offered = 0;
+  const { garden } = gardening, same = (a: Hold | 'shut' | undefined, b: Hold | 'shut') => a === b || (typeof a === 'object' && b !== 'shut' && sameHold(a, b)), offers = (): (Hold | 'shut')[] => [...choices(garden), 'shut'];
+  /** What a click at the open tailgate does now: what you went to with R for as long as you can, or else setting down what you carry, or else shutting it. */
+  const chosen = () => { const all = offers(); return all.find((h) => same(hold, h)) ?? all.find((h) => h !== 'shut' && 'put' in h && !cannot(garden, h)) ?? 'shut'; };
+  const name = (h: Hold) => { const what = 'put' in h ? h.put : h.take, them = what === 'basket' ? 'basket' : NATURE[what].name; return 'put' in h ? `set ${what === 'basket' ? 'your' : 'the'} ${them} in the bed` : `take ${what === 'basket' ? 'a' : 'the'} ${them} out`; };
   object.traverse((o) => { o.userData.casts = o.castShadow; });
   settle(1);
   const swing = () => { model.hood(open.hood); model.door(1, open.driver); model.door(-1, open.passenger); model.tailgate(open.tailgate); };
@@ -61,6 +72,17 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
         on = true; home.yaw = home.pitch = 0; shown = SHOWN; car.speed = car.steer = 0;
         wants.hood = wants.passenger = wants.tailgate = 0; door();
       } };
+      // with the tailgate down, a click there loads or unloads, and R goes through what there is to do
+      if (wants.tailgate && !on && (part === 'tailgate' || part === 'side')) {
+        if (offered < -1) hold = undefined; // you went away and came back
+        offered = 0.2;
+        const pick = chosen(), more = offers().length > 1 ? '. R for something else' : '';
+        if (pick !== 'shut') {
+          const no = cannot(garden, pick);
+          return { hint: (no ?? `Click to ${name(pick)}`) + more, ok: !no, act: () => { hold = pick; if (!handle(garden, pick)) return; if ('take' in pick && !offers().some((h) => same(pick, h))) hold = 'shut'; bed.show(garden.cargo.car); gardening.changed(); } };
+        }
+        return { hint: `Click to shut the tailgate${more}`, ok: true, act: () => { wants.tailgate = 0; hold = undefined; } };
+      }
       if (part && part !== 'side') return { hint: `Click to ${wants[part] ? 'shut' : 'open'} ${NAME[part]}`, ok: true, act: () => { wants[part] = 1 - wants[part]; } };
     }
     return before?.(e, ahead, dt) ?? null;
@@ -80,7 +102,8 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
       let moved = false;
       for (const k of Object.keys(open) as Panel[]) if (open[k] !== wants[k]) { open[k] += Math.max(-dt * 2.6, Math.min(dt * 2.6, wants[k] - open[k])); moved = true; }
       if (moved) swing();
-      shown -= dt; sayFor -= dt;
+      shown -= dt; sayFor -= dt; offered -= dt;
+      if (!warming) bed.show(garden.cargo.car);
       const still = Math.abs(car.speed) < STOPPED;
       gardening.away = !on ? '' : sayFor > 0 ? saying : shown > 0 ? 'W to go, S to brake and back up, A and D to steer. E to get out' : still ? 'Press E to get out' : '';
       if (warming) return;
@@ -109,6 +132,7 @@ export function createDriving(gardening: Gardening, ground: Ground): Driving {
       on = false; car.speed = 0; door(); gardening.changed();
       return { ...spot, yaw: at.yaw + Math.PI + home.yaw };
     },
+    toggle() { if (offered <= 0) return false; const all = offers(), now = chosen(); hold = all[(all.findIndex((h) => same(now, h)) + 1) % all.length]; return true; },
     leave() { if (!on) return; on = false; car.speed = 0; gardening.changed(); },
     beside: () => stepOut(at, ground) ?? onCar(at, SIZE.half + 1, 0),
     push: (x, z, r) => (on ? null : pushOutOf({ ...at, solid: { box: [-SIZE.half, SIZE.back, SIZE.half, SIZE.front] } }, x, z, r)),

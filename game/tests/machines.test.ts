@@ -5,7 +5,7 @@ import { FIELD_BEDS, HEADS, STRIPS, stripBeds, stripOf } from '../src/farm/field
 import { CLIMB, EYE, GAP, HARVESTER, HOLDS, PARK, TRAILER, TRUCK, cutLegs, deliverLegs, onTrack, settle, towLegs, truckLegs, type Leg } from '../src/farm/machines';
 import { needs, report } from '../src/farm/needs';
 import { pack, unpack, type SaveFile } from '../src/farm/save';
-import { PRICE, STAND, HALF, STORE } from '../src/farm/stand';
+import { BACK, PRICE, STAND, HALF, STORE } from '../src/farm/stand';
 import { FARMYARD, pushOutOf } from '../src/world/farmyard';
 import { TREE_LINES } from '../src/world/plan';
 
@@ -25,7 +25,7 @@ describe('the harvester, the truck and the trailer', () => {
     expect(total(due)).toBeGreaterThan(HOLDS.truck);
     g.hand.jobs.harvest = true;
     expect(needs(g)).toMatchObject({ cut: STRIPS, standing: total(due), ripe: [] });
-    played(g, h, 10, () => { if (h.flow?.on) seen.add(h.flow.how); for (const c of CROP_IDS) if (everywhere(g, c) > due[c]) throw new Error(`more ${c} than there was`); });
+    played(g, h, 13, () => { if (h.flow?.on) seen.add(h.flow.how); for (const c of CROP_IDS) if (everywhere(g, c) > due[c]) throw new Error(`more ${c} than there was`); });
     for (const c of CROP_IDS) expect(everywhere(g, c)).toBe(due[c]);
     expect(total(g.stand.shelf) + total(g.stand.sold)).toBe(total(due));
     expect(g.stand.box).toBe(CROP_IDS.reduce((n, c) => n + g.stand.sold[c] * PRICE[c], 0));
@@ -95,7 +95,7 @@ describe('the harvester, the truck and the trailer', () => {
           for (const o of others) expect(pushOutOf(parked[o], p.x, p.z, half) && `${name} hits the ${o} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeNull();
           for (const t of trunks) expect(Math.hypot(t.x - p.x, t.z - p.z)).toBeGreaterThan(half + 0.5);
           expect(Math.hypot(OAK.x - p.x, OAK.z - p.z)).toBeGreaterThan(half + 1.7);
-          if (p.x < STAND.x && p.z > -60) expect(p.x).toBeLessThan(STAND.x - HALF - half - 1.2);
+          if (p.z > -30) expect(pushOutOf({ ...STAND, solid: { box: [-HALF, BACK - 1, HALF + 5, 0.6] } }, p.x, p.z, half + 0.6)).toBeNull(); // the market
           expect(p.x).toBeGreaterThan(-291); expect(onTrack(Math.floor(p.x), Math.floor(p.z))).toBe(true);
         }
       }

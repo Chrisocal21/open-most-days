@@ -12,7 +12,7 @@ import { HOPPER, PITS, SHED, atShed, yard } from './machines';
 import { COOLER, RAIL, TABLE } from './cutPlace';
 import { KEPT, held } from './storage';
 
-const gray: Look = { layer: 'wood', tint: [0.86, 0.84, 0.8] }, frame: Look = { layer: 'wood', tint: [0.68, 0.62, 0.54] }, tin: Look = { layer: 'tin' }, red: Look = { layer: 'red' }, plank: Look = { layer: 'planks' }, ribbon: Look = { layer: 'plain', tint: [0.85, 0.24, 0.06], rough: 0.8 }, concrete: Look = { layer: 'concrete' }, gravel: Look = { layer: 'concrete', tint: [1, 0.66, 0.38], rough: 1 };
+const gray: Look = { layer: 'wood', tint: [0.86, 0.84, 0.8] }, frame: Look = { layer: 'wood', tint: [0.68, 0.62, 0.54] }, tin: Look = { layer: 'tin' }, red: Look = { layer: 'red' }, plank: Look = { layer: 'planks' }, ribbon: Look = { layer: 'plain', tint: [0.85, 0.24, 0.06], rough: 0.8 }, concrete: Look = { layer: 'concrete' }, gravel: Look = { layer: 'concrete', tint: [0.96, 0.93, 0.88], rough: 1 };
 type Height = (x: number, z: number) => number;
 
 /** A pole barn with no walls: posts on footings, a beam along each side, a truss at each pair of posts, a tin roof and red gable ends. */

@@ -20,7 +20,7 @@ export function firstStep(g: Garden, you: { x: number; z: number; tool: Tool }):
   if (g.stand.box) return 'You made your first sale. Click Hal, the store worker at the market, to get your cash';
   if (total(g.stand.shelf)) return 'It is out for sale, and it sells by itself. Wait a moment for the first buyer';
   const beds = [...g.beds.values()], planted = beds.filter((b) => b.plant), ripe = planted.some((b) => ripeCount(b.plant!) > 0), here = onSoil(you.x, you.z);
-  if (carried(g) && (!here || !ripe || carried(g) >= 10)) return 'Take what you picked to the market, by the highway in front of the house. Click Hal to hand it over. M opens a map';
+  if (carried(g) && (!here || !ripe || carried(g) >= 10)) return 'Take what you picked to the market, on the highway west of your drive. Click Hal to hand it over. M opens a map';
   if (!here) return planted.length ? (ripe ? 'Something is ripe. Go back to your garden and pick it' : null) : 'Walk with W A S D to the dark soil by the red barn. Hold Shift to run';
   if (ripe) return you.tool === 'hands' || you.tool === 'basket' ? 'Something is ripe. Point at it and click to pick it' : 'Something is ripe. Press Q until your hands are empty, then click to pick it';
   if (planted.some((b) => b.wet <= 0)) return pick('can', 'watering can', 'Point at the dry bed and hold the left mouse button');

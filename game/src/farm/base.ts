@@ -107,14 +107,14 @@ export const BUILDS: Record<BuildId, Build> = {
 };
 export const BUILD_IDS = Object.keys(BUILDS) as BuildId[];
 /** The ground under each, cleared before it is built: nothing grows or lies there. */
-export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(x: number, z: number): boolean }[] = [COVER, { west0: -0.8, west1: 12.6, south0: 18, south1: 25 }].map(({ west0, west1, south0, south1 }) => {
+export const CLEARED: { x0: number; z0: number; x1: number; z1: number; inside?(x: number, z: number): boolean; /** The outline of its gravel, if not the whole box, or none at all. */ gravel?: Spot[] | false }[] = [COVER, { west0: -0.8, west1: 12.6, south0: 18, south1: 25 }].map(({ west0, west1, south0, south1 }) => {
   const at = [yard(west0, south0), yard(west0, south1), yard(west1, south0), yard(west1, south1)], xs = at.map((p) => p.x), zs = at.map((p) => p.z);
-  return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
+  return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), gravel: [at[0], at[1], at[3], at[2]], inside: (x: number, z: number) => { const { west, south } = inYard({ x, z }); return west > west0 && west < west1 && south > south0 && south < south1; } };
 });
 CLEARED.push({ x0: -171.6, x1: -149.8, z0: -134.8, z1: -121.2 }, { x0: -179.4, x1: -165.2, z0: -109.1, z1: -101.9 }, { x0: -192.8, x1: -182.4, z0: -161.1, z1: -154.9 }, { x0: -180, x1: -168.9, z0: -77.1, z1: -70.9 }, { x0: -143.4, x1: -130.6, z0: -95, z1: -87 }, { x0: -147.4, x1: -138.8, z0: -74.8, z1: -55 });
 { // the hens have scratched their yard bare
   const at = [atCoop(-YW, YB - 1), atCoop(YW, YB - 1), atCoop(-YW, YF), atCoop(YW, YF)], xs = at.map((p) => p.x), zs = at.map((p) => p.z), c = Math.cos(COOP.yaw), s = Math.sin(COOP.yaw);
-  CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });
+  CLEARED.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), gravel: false, inside: (x, z) => { const dx = x - COOP.x, dz = z - COOP.z, out = dx * s + dz * c; return Math.abs(dx * c - dz * s) < YW && out > YB - 1 && out < YF; } });
 }
 /** How much faster the machines run once they are kept under the cover. */
 export const DRY = 1.15;

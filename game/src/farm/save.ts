@@ -7,6 +7,7 @@ import { COLUMNS, COOK, CUT_IDS, DEEP, FILLET_IDS, FISH, FOOD_IDS, SMOKABLE, SMO
 import { KINDS } from '../animals/kinds';
 import { BUILD_IDS, IN_GARAGE, type BuildId } from './base';
 import { newCar, type Pose } from './car';
+import { BEDS, newCargo, restow, type Cargo } from './cargo';
 import { BUTCHERY, DRYING, HOOKS, PARTS, newButcher, type ButcherShop } from './butcher';
 import { EGG_BASKET, FEEDER_HOLDS, NESTS_HOLD, PER_CORN, EVERY, SACK, newCoop, type Coop } from './coop';
 import { ICE_HOLDS, TRAYS, newFishShed, type FishShed } from './fishShed';
@@ -24,7 +25,7 @@ import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 26, SQUARE = '0,0';
+export const VERSION = 27, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -65,6 +66,8 @@ export type SaveFile = {
   coop: Coop;
   /** Since version 26: where your El Cajon stands. */
   car: Pose;
+  /** Since version 27: what stands in the beds of the car and the two pickups. */
+  cargo: Cargo;
   /** By square mile, positions inside it. */
   squares: Record<string, { beds: SavedBed[]; /** Since version 4. */ barrels: Barrel[] }>;
 };
@@ -79,7 +82,7 @@ export const pack = (g: Garden, now: Date): SaveFile => ({
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
   hydro: { ...g.hydro, crate: { ...g.hydro.crate }, next: round(g.hydro.next), rows: g.hydro.rows.map((r) => r.map((p) => ({ crop: p.crop, planted: round(p.planted), grown: round(p.grown), set: p.set.map(round) }))) },
-  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
+  coop: { ...g.coop, part: round(g.coop.part) }, built: [...g.built], car: { x: round(g.car.x), z: round(g.car.z), yaw: round(g.car.yaw) }, cargo: structuredClone(g.cargo), silos: { ...g.silos }, storage: { ...structuredClone(g.storage), next: round(g.storage.next) }, tuned: [...g.tuned],
   squares: { [SQUARE]: { beds: [...g.beds.values()].map((b) => ({ x: b.x, z: b.z, wet: round(b.wet), plant: b.plant && { crop: b.plant.crop, planted: round(b.plant.planted), grown: round(b.plant.grown), set: b.plant.set.map(round) }, ...(b.box && { box: true as const }) })), barrels: [...g.barrels.values()].map((b) => ({ x: b.x, z: b.z, crate: { ...b.crate } })) } },
 });
 
@@ -120,6 +123,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 24) f = { ...f, version: 24, hand: { ...f.hand, strips: newHand().strips }, mates: newMates() }; // Owen and Tess came in, and strips of the field for each
   if (f.version < 25) f = { ...f, version: 25, hunt: { ...f.hunt, more: newHunt().more } }; // Reed and Mae came in. The field's strips grew too: the beds in them stay as they are
   if (f.version < 26) f = { ...f, version: 26, car: Array.isArray(f.built) && f.built.includes('garage') ? { ...IN_GARAGE } : newCar() }; // the El Cajon came in: in the garage if you have one
+  if (f.version < 27) f = { ...f, version: 27, cargo: newCargo() }; // the pickups came in
   return f;
 };
 
@@ -129,6 +133,7 @@ export function unpack(file: SaveFile): Garden {
   g.hours = num(f.hours, 0, 1e9, 0);
   const c = f.car; // one it cannot make sense of is back on the drive
   if (c && [c.x, c.z, c.yaw].every(Number.isFinite) && Math.max(Math.abs(c.x), Math.abs(c.z)) < 800) g.car = { x: c.x, z: c.z, yaw: c.yaw % (Math.PI * 2) };
+  for (const t of ['car', 'pickup', 'hunters'] as const) g.cargo[t] = restow(BEDS[t], f.cargo?.[t]);
   const whole = (v: unknown, hi: number) => Math.round(num(v, 0, hi, 0));
   g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none(), sold: none(), held: PRODUCT_IDS.filter((p) => f.stand?.held?.includes?.(p)) };
   for (const c of CROP_IDS) {
@@ -181,7 +186,7 @@ export function unpack(file: SaveFile): Garden {
   Object.assign(g.storage, { keep: store?.keep !== false, next: num(store?.next, 0, VISITS, VISITS), sold: whole(store?.sold, 1e9), earned: whole(store?.earned, 1e9) });
   let left = STORAGE_HOLDS;
   for (const c of KEPT) { left -= g.storage.loose[c] = whole(store?.loose?.[c], left); g.storage.crates[c] = whole(store?.crates?.[c], ROOM); }
-  g.clerk.works = f.clerk?.works !== false;
+  g.clerk.works = f.clerk?.works !== false; g.clerk.cooks = f.clerk?.cooks !== false; // older saves do not say: he cooks
   for (const [w, from, most] of [[g.hand, f.hand, BASKET], ...MATE_IDS.map((id) => [g.mates[id], f.mates?.[id], GOOD_AT[id].holds] as const)] as const) {
     for (const j of JOBS) w.jobs[j] = from?.jobs?.[j] === true;
     w.strips = w.strips.map((_, i) => from?.strips?.[i] !== false);

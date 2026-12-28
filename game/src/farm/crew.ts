@@ -4,7 +4,7 @@ import type { Valley } from '../land/valley/valley';
 import type { Buildings } from '../world/buildings';
 import { pushOutOf } from '../world/farmyard';
 import { createCrewView, type CrewView } from './crewView';
-import { CLERK_NAME, POST, ROUND, carrying, handOver, hello, lookingAtClerk, thanks } from './clerk';
+import { CLERK_NAME, Keeper, ROUND, carrying, handOver, hello, lookingAtClerk, thanks } from './clerk';
 import { createPersonView } from './clerkView';
 import { createHomeBase } from './building';
 import { createCleaning } from './cleaning';
@@ -27,6 +27,8 @@ import { onYou, sectionAt } from './market';
 import { createMarketMenu } from './marketMenu';
 import { createMarketView } from './marketView';
 import { createMachineView } from './machineView';
+import { createCargoView, type CargoView } from './cargoView';
+import { sellBasket, crops } from './cargo';
 import { loadMeats } from './meatView';
 import { BOARD, CASH, FLOOR, GRILL, HALF, KITCHEN, POT, STAND, collect } from './stand';
 import { farmApps, type FarmApps } from '../phone/apps';
@@ -35,7 +37,7 @@ import { createPhone, type Phone } from '../phone/phone';
 import { rateName, type Pace } from './time';
 
 export type Crew = {
-  view: CrewView; hand: Farmhand; /** The farmhands you hired. */ mates: Map<MateId, Farmhand>;
+  /** What Hal is doing. */ readonly keeper: string; view: CrewView; /** What stands in your car's bed, and the two pickups. */ cargo: CargoView; hand: Farmhand; /** The farmhands you hired. */ mates: Map<MateId, Farmhand>;
   /** The hunter, once he is here, for his app. */
   hunter: Hunter | null; /** The hunters you hired. */ hunters: Map<HunterId, Hunter>;
   /** Takes out your phone, and puts away whichever is open: the phone or the market's menu. */
@@ -45,15 +47,17 @@ export type Crew = {
   push(x: number, z: number, r: number): { x: number; z: number } | null;
 };
 
+/** Parked this near the market, he unloads your car for you (m). */
+const LOT = 24;
 export async function createCrew(gardening: Gardening, valley: Valley, clock: () => number, ui: { phone: HTMLDialogElement; market: HTMLDialogElement; purse: HTMLElement; steps: HTMLElement; time: HTMLElement; pace: Pace; closed: () => void; openMap: () => void; sky: FarmApps['sky']; farm: Pick<Buildings, 'mesh' | 'model'> }): Promise<Crew> {
   const { garden, sounds } = gardening, view = await createCrewView(valley.heightAt, gardening.view.fruit, gardening.view.loose), eye = new Vector3(), from = new Vector3(), to = new Vector3();
   const [food, meats] = await Promise.all([loadFoods(), loadMeats()]), kitchen = await createKitchenView(valley.heightAt, gardening.view.loose, food, meats), market = createMarketView(valley.heightAt, gardening.view.fruit, gardening.view.loose, food, meats);
-  const clerk = await createPersonView('clerk', new Vector3(STAND.x + POST.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z + POST.z)), [butchery, smokehouse, machines] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt)]);
+  const clerk = await createPersonView('clerk', new Vector3(STAND.x, valley.heightAt(STAND.x, STAND.z) + FLOOR, STAND.z)), hal = new Keeper(garden, () => gardening.changed()), [butchery, smokehouse, machines, cargo] = await Promise.all([createButchering(gardening, valley, meats), createSmoking(gardening, valley, meats, food, ui.sky().wind), createMachineView(valley.heightAt), createCargoView(valley.heightAt, gardening.view.fruit, gardening.view.loose, meats)]);
   const base = createHomeBase(gardening, valley, ui.farm, { fruit: gardening.view.fruit, loose: gardening.view.loose });
   const cleaning = createCleaning(gardening, valley.heightAt, food, meats), growing = await createGrowing(gardening, valley.heightAt), hens = createHenkeeping(gardening, valley.heightAt), mockups = createMockups(garden, valley.heightAt, ui.farm, view.twin);
-  view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, kitchen.object, market.object, clerk.object, machines.object, ...butchery.objects, ...smokehouse.objects);
+  view.object.add(cleaning.object, growing.object, hens.object, base.object, mockups.object, kitchen.object, market.object, clerk.object, machines.object, cargo.object, ...butchery.objects, ...smokehouse.objects);
   const people = view.ready;
-  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
+  view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); cargo.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   const did = (d: Did) => {
     const loud = near(d.x, d.z);
@@ -119,10 +123,11 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     if (b < 0.32) return s.box ? { hint: `Click to take $${s.box}`, ok: true, act: () => { collect(s); gardening.changed(); } } : { hint: 'The cash box is empty', ok: false };
     if (e.x > KITCHEN.x - 2.4) { const c = cooking(off); if (c) return servedFor > 0 && off(servedAt) < 0.42 ? { ...c, hint: served } : c; }
     const spot = { x: e.x - STAND.x, y: e.y - floor, z: e.z - STAND.z }, spoken: Special | null = wordsFor > 0 ? { hint: words, ok: false, speech: true } : null;
-    if (garden.clerk.works && lookingAtClerk(spot, ahead)) {
-      const goods = carrying(garden), pay = s.box ? `take $${s.box.toLocaleString('en-US')}` : '', give = goods ? `hand ${CLERK_NAME} what you are carrying` : '';
+    if (garden.clerk.works && lookingAtClerk(spot, ahead, undefined, hal)) {
+      const parked = Math.hypot(garden.car.x - STAND.x, garden.car.z - STAND.z) < LOT, goods = carrying(garden) + (parked ? crops(garden.cargo.car) : 0), pay = s.box ? `take $${s.box.toLocaleString('en-US')}` : '', give = goods ? `hand ${CLERK_NAME} what you ${carrying(garden) ? `are carrying${parked && crops(garden.cargo.car) ? ' and what is in your car' : ''}` : 'have in your car'}` : '';
       return { hint: spoken?.hint ?? `Click to ${[give, pay].filter(Boolean).join(' and ') || `talk to ${CLERK_NAME}`}`, ok: true, speech: spoken !== null, act: () => {
         const got = handOver(garden);
+        if (parked) for (let n = sellBasket(garden, garden.cargo.car); n; n = sellBasket(garden, garden.cargo.car)) got.goods += n; // he fetches the baskets in himself
         if (got.goods || got.cash) { say(thanks(got)); gardening.changed(); } else say(hello(garden, clock(), chat++));
       } };
     }
@@ -134,21 +139,22 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
 
   // ---------- the phone ----------
   const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden), pace: ui.pace },
-    farmApps({ gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
+    farmApps({ keeper: () => hal.doing, gardening, hand, mates, hunter: () => self.hunter, hunters: () => self.hunters, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
   let refresh = 0, real = Date.now(), said = '', told = '', step = '', drops = 0;
 
   /** You cannot walk through the store worker. */
   const hold = (x: number, z: number, r: number) => {
-    const dx = x - STAND.x - POST.x, dz = z - STAND.z - POST.z, d = Math.hypot(dx, dz), far = ROUND + r;
-    return !garden.clerk.works || d >= far ? null : { x: STAND.x + POST.x + (d > 1e-6 ? dx / d : 1) * far, z: STAND.z + POST.z + (d > 1e-6 ? dz / d : 0) * far };
+    const dx = x - STAND.x - hal.x, dz = z - STAND.z - hal.z, d = Math.hypot(dx, dz), far = ROUND + r;
+    return !garden.clerk.works || d >= far ? null : { x: STAND.x + hal.x + (d > 1e-6 ? dx / d : 1) * far, z: STAND.z + hal.z + (d > 1e-6 ? dz / d : 0) * far };
   };
 
   /** Nor through a machine, parked or moving. */
-  const BODIES: [{ x: number; z: number; yaw: number }, [number, number, number, number]][] = [[hand.tractor, [-1.5, -4.6, 1.5, 2.3]], [hand.harvester, [-2.4, -3.5, 2.4, 4.1]], [hand.truck, [-1.36, -4, 1.36, 3.5]], [hand.trailer, [-1.24, -1.9, 1.24, 3.4]]];
+  const BODIES: [{ x: number; z: number; yaw: number }, [number, number, number, number]][] = [[hand.tractor, [-1.5, -4.6, 1.5, 2.3]], [hand.harvester, [-2.4, -3.5, 2.4, 4.1]], [hand.truck, [-1.36, -4, 1.36, 3.5]], [hand.trailer, [-1.24, -1.9, 1.24, 3.4]], [hand.yard.road.pickup, [-1.1, -2.95, 1.1, 2.8]], [hand.yard.road.hunters, [-1.1, -2.95, 1.1, 3.45]]];
   const solid = (x: number, z: number, r: number) => { for (const [at, box] of BODIES) { const p = pushOutOf({ x: at.x, z: at.z, yaw: at.yaw, solid: { box } }, x, z, r); if (p) return p; } return null; };
 
   const self: Crew = {
-    view, hand, mates, hunter: null, hunters: new Map(),
+    get keeper() { return hal.doing; },
+    view, cargo, hand, mates, hunter: null, hunters: new Map(),
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },
@@ -163,14 +169,15 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       if (dt > 0) for (const h of all) h.update(dt);
       view.update(hand, camera);
       all.forEach((h, i) => view.people[i].update(dt, h, loads[i], camera));
-      machines.update(dt, hand, garden, camera);
+      machines.update(dt, hand, garden, camera); cargo.update(dt, hand.yard.road, garden, camera);
       market.update(garden, camera);
       wordsFor -= dt; talks -= dt; servedFor -= dt;
-      const off = Math.hypot(eye.x - STAND.x - POST.x, eye.z - STAND.z - POST.z);
+      const off = Math.hypot(eye.x - STAND.x - hal.x, eye.z - STAND.z - hal.z);
       // he says hello when you come up, once each visit
       if (off > 12) met = false;
       else if (off < 4.2 && !met && garden.clerk.works && dt > 0) { met = true; say(hello(garden, clock(), chat++)); }
-      clerk.update(dt, garden.clerk.works, talks > 0, camera);
+      hal.update(dt, talks > 0);
+      { const x = STAND.x + hal.x, z = STAND.z + hal.z; clerk.update(dt, garden.clerk.works, talks > 0, camera, { ...hal, x, z, y: Math.abs(hal.x) < HALF + 0.2 && hal.z < 0.35 ? floor : valley.heightAt(x, z) }); }
       kitchen.update(dt, garden.kitchen, cuts, camera);
       base.update();
       cleaning.update(dt, camera);

@@ -20,36 +20,9 @@ describe('mixAt', () => {
     expect(mixAt(base()).night).toBe(0);
   });
 
-  it('makes the river louder close up and on steep stretches', () => {
-    const near = mixAt(base({ riverDistance: 3 })).river, far = mixAt(base({ riverDistance: 60 })).river;
-    expect(near).toBeGreaterThan(far);
-    expect(far).toBeGreaterThan(0);
-    expect(mixAt(base({ riverDistance: 20, riverSlope: 0.1 })).river).toBeGreaterThan(mixAt(base({ riverDistance: 20, riverSlope: 0.01 })).river);
-    expect(mixAt(base({ riverDistance: 120 })).river).toBe(0);
-  });
-
-  it('silences the lake beyond 80 m and has it full at the shore', () => {
-    expect(mixAt(base({ lakeDistance: 81 })).lake).toBe(0);
-    expect(mixAt(base({ lakeDistance: 200 })).lake).toBe(0);
-    expect(mixAt(base({ lakeDistance: 2 })).lake).toBe(1);
-    expect(mixAt(base({ lakeDistance: 40 })).lake).toBeGreaterThan(0);
-  });
-
-  it('makes the wind grow with height, and the forest rustle fade with it', () => {
-    const heights = [0, 10, 40, 80, 150];
-    const wind = heights.map((h) => mixAt(base({ heightAboveGround: h })).wind);
-    for (let i = 1; i < wind.length; i++) expect(wind[i]).toBeGreaterThanOrEqual(wind[i - 1]);
-    expect(wind[4]).toBeGreaterThan(wind[0]);
-    expect(mixAt(base({ heightAboveGround: 50 })).forest).toBe(0);
-    expect(mixAt(base({ heightAboveGround: 1 })).forest).toBeGreaterThan(0);
-  });
-
-  it('follows the brief formulas exactly', () => {
-    const m = mixAt(base({ gust: 0.5, strength: 0.4, heightAboveGround: 200, forestAround: 0.5 }));
-    expect(m.wind).toBeCloseTo(Math.min(1, 0.15 + 0.2 + 0.175), 10);
-    expect(m.forest).toBe(0);
-    expect(mixAt(base({ forestAround: 0 })).birds).toBeCloseTo(0.4, 10);
-    expect(mixAt(base({ forestAround: 0.5, strength: 0.5, heightAboveGround: 0 })).forest).toBeCloseTo(0.5 * 0.65, 10);
+  it('is only birds and crickets, and never both at full', () => {
+    expect([...LAYERS]).toEqual(['birds', 'night']);
+    for (let hour = 0; hour < 24; hour += 0.25) { const m = mixAt(base({ hour, sunElevation: elevationDeg(sunDirection(hour)) })); expect(m.birds * m.night).toBeLessThan(0.1); }
   });
 
   it('keeps every gain in [0, 1] over a sweep of listeners', () => {

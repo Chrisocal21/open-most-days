@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { FULL_LOAD, crops } from '../src/farm/cargo';
+import { PICKUP } from '../src/farm/trucks';
 import { Farmhand, HOME, walkTo } from '../src/farm/farmhand';
 import { PARK, drivePath } from '../src/farm/machines';
 import { BASKET, BY_HAND, CROP_IDS, MOST_BEDS, dig, newGarden, none, pass, plant, total, type CropId, type Garden } from '../src/farm/garden';
@@ -55,6 +57,14 @@ const play = (g: Garden, h: Farmhand, hours: number, each?: () => void) => { for
 const all = (g: Garden, ...jobs: (typeof JOBS)[number][]) => { for (const j of jobs) g.hand.jobs[j] = true; };
 
 describe('the farmhand', () => {
+  it('takes only full loads to the market, and the last of it once nothing is left growing', () => {
+    const g = newGarden(), loads: number[] = []; let was = '', most = 0; const h = new Farmhand(g, () => {});
+    for (const b of PATCH.slice(0, 52)) { dig(g, b.x, b.z); plant(g, b.x, b.z, 'potato'); g.beds.get(`${b.x},${b.z}`)!.plant!.grown = 20; }
+    const due = needs(g).count.potato; expect(due).toBeGreaterThan(FULL_LOAD); all(g, 'pick', 'stand');
+    play(g, h, 24, () => { if (h.doing !== was) { was = h.doing; if (was.startsWith('Driving')) loads.push(crops(g.cargo.pickup)); } most = Math.max(most, g.cargo.pickup.length); expect(g.stand.shelf.potato + g.stand.sold.potato + g.hand.load.potato + crops(g.cargo.pickup) + [...g.beds.values()].reduce((n, b) => n + (b.plant ? b.plant.set.filter((s) => s < 1e8).length : 0), 0)).toBe(due); });
+    expect(most).toBe(6); expect(loads.length).toBeGreaterThan(1); for (const n of loads.slice(0, -1)) expect(n).toBe(FULL_LOAD);
+    expect(g.stand.shelf.potato + g.stand.sold.potato).toBe(due); expect(h.yard.road.pickup).toMatchObject({ ...PICKUP, open: false });
+  });
   it('does nothing until he is told to', () => {
     const g = newGarden(), h = new Farmhand(g, () => {});
     play(g, h, 1);
@@ -69,7 +79,7 @@ describe('the farmhand', () => {
     expect(g.beds.size).toBeGreaterThan(PATCH.length * 0.8); // alone, he digs the last of the corner between picking and selling
     expect(g.beds.size - needs(g).planted).toBeLessThanOrEqual(2);
     expect(picked).toBeGreaterThan(60);
-    expect(picked).toBe(stocked + g.hand.load.tomato);
+    expect(picked).toBe(stocked + g.hand.load.tomato + crops(g.cargo.pickup));
     expect(stocked * PRICE.tomato).toBe((g.stand.shelf.tomato * PRICE.tomato) + g.stand.box + g.stand.cash);
     expect(got).toBe(g.stand.cash);
     expect(g.stand.cash).toBeGreaterThan(20);
@@ -123,7 +133,7 @@ describe('the farmhand', () => {
     const g = newGarden(), h = new Farmhand(g, () => {}), old = STRIPS.flatMap((z) => [z - 2, z, z + 2].filter((r) => r <= -97).flatMap((r) => Array.from({ length: (z > -120 ? -239 : -225) + 276 }, (_, i) => ({ x: -275 + i, z: r }))));
     for (const s of old) { dig(g, s.x, s.z); plant(g, s.x, s.z, 'corn'); }
     pass(g, 0.1); expect(g.sprinklers).toHaveLength(8); for (let i = 0; i < 40; i++) pass(g, 0.5); expect(needs(g).dry).toEqual([]); expect(needs(g).cut).toEqual(STRIPS); // still watered, still cut
-    all(g, 'plow', 'corn', 'harvest'); play(g, h, 14);
+    all(g, 'plow', 'corn', 'harvest'); play(g, h, 17);
     expect([...g.beds.values()].filter((b) => stripOf(b) >= 0 && b.plant).length).toBe(FIELD_BEDS); expect(g.stand.shelf.corn + g.stand.sold.corn).toBe(old.length * 6);
   }, 60_000);
   it('lets you dig, plant and pick every square of the home field by hand', () => {
@@ -144,7 +154,7 @@ describe('the farmhand', () => {
     play(g, h, 26);
     expect(picked).toBe(beds.length * 6);
     expect(sown).toBe(beds.length * 2);
-    expect(picked * PRICE.corn).toBe((g.stand.shelf.corn + g.hand.load.corn) * PRICE.corn + g.stand.box + g.stand.cash);
+    expect(picked * PRICE.corn).toBe((g.stand.shelf.corn + g.hand.load.corn + crops(g.cargo.pickup)) * PRICE.corn + g.stand.box + g.stand.cash);
     expect(g.stand.shelf.tomato).toBe(0);
   }, 30_000);
   it('has room for every crop at once: a strip each in the field, side by side in the garden, and all of them reach the stand', () => {
@@ -165,7 +175,7 @@ describe('the farmhand', () => {
     all(g, 'carrot', 'potato', 'water', 'pick', 'stand');
     expect(['corn', 'carrot', 'potato'].map((c) => needs(g).empty[c as 'corn'].length)).toEqual([4, 4, 4]);
     play(g, h, 20);
-    const { shelf, box, cash } = g.stand, { load } = g.hand, sum = (c: CropId) => shelf[c] + load[c];
+    const { shelf, box, cash } = g.stand, { load } = g.hand, sum = (c: CropId) => shelf[c] + load[c] + g.cargo.pickup.reduce((n, s) => n + s.basket![c], 0);
     expect(picked).toBeGreaterThan(4 * 6 + 4 * 10);
     const left = CROP_IDS.reduce((n, c) => n + sum(c), 0);
     expect(box + cash).toBeGreaterThanOrEqual(picked - left); // everything not here was sold, and nothing sells for less than a dollar
@@ -215,7 +225,7 @@ describe('the farmhand', () => {
       squares: { '0,0': { beds: [{ x: -270, z: -120, wet: 0.5, plant: { crop: 'tomato', planted: 2, grown: 13, set: [7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 11] } }] } } };
     const g = unpack(old as unknown as SaveFile);
     expect(g.stand).toEqual({ shelf: { ...none(), tomato: 22, corn: 0 }, box: 9, cash: 140, since: { ...none(), tomato: 0.04, corn: 0 }, sold: none(), held: [] });
-    expect(g.hand).toEqual({ grain: { tank: none(), truck: none(), trailer: none() }, load: { ...none(), tomato: 11, corn: 0 }, jobs: { water: true, harvest: false, pick: false, plant: true, corn: true, carrot: false, potato: false, onion: false, lettuce: false, strawberry: false, cook: false, dig: false, plow: false, stand: true, pack: false, hens: false }, strips: STRIPS.map(() => true) });
+    expect(g.hand).toEqual({ grain: { tank: none(), truck: none(), trailer: none() }, load: { ...none(), tomato: 11, corn: 0 }, jobs: { water: true, harvest: false, pick: false, plant: true, corn: true, carrot: false, potato: false, onion: false, lettuce: false, strawberry: false, dig: false, plow: false, stand: true, pack: false, hens: false }, strips: STRIPS.map(() => true) });
     expect(g.basket).toEqual({ ...none(), tomato: 3, corn: 0 });
     expect(g.beds.get('-270,-120')!.plant).toMatchObject({ crop: 'tomato', grown: 13 }); // tomatoes already in the field stay
   });

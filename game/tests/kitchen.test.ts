@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Farmhand } from '../src/farm/farmhand';
+import { Keeper, POST } from '../src/farm/clerk';
+import { HALF } from '../src/farm/stand';
 import { FAR, Fishing, KINDS, NEAR, type Heard } from '../src/farm/fishing';
 import { newGarden, none, pass } from '../src/farm/garden';
 import { BOWLS, COOK, FOOD, KEEP, MEALS, SALAD, canLay, cook, ladle, lay, makeSalad, missing, ready, sellFood, serve, startStew, takeOff } from '../src/farm/kitchen';
@@ -47,18 +48,33 @@ describe('the kitchen', () => {
     const { kitchen: _, ...old } = file;
     expect(unpack({ ...old, version: 6 } as SaveFile).kitchen).toEqual(newGarden().kitchen);
   });
-  it('is run by the farmhand, who leaves some of each crop to sell raw and never takes from your hands', () => {
-    const g = newGarden(), hand = new Farmhand(g, () => {});
-    g.hand.jobs.cook = true; g.basket.corn = 9; g.kitchen.fish.pike = 1;
+  it('is run by Hal, who leaves some of each crop to sell raw and never takes from your hands', () => {
+    const g = newGarden(), hand = new Keeper(g, () => {});
+    g.basket.corn = 9; g.kitchen.fish.pike = 1;
     Object.assign(g.stand.shelf, { corn: 200, potato: 200, lettuce: 200, tomato: 200, carrot: 200, onion: 200 }); g.kitchen.out.bluegill = 3;
     const seen = new Set<string>();
     for (let t = 0; t < 300; t += 1 / 20) { pass(g, 1 / 1200); hand.update(1 / 20); for (const f of MEALS) if (g.kitchen.out[f]) seen.add(f); }
     expect([...seen].sort()).toEqual(['roastcorn', 'roastpotato', 'salad'].concat(seen.has('grilledbluegill') ? ['grilledbluegill'] : []).sort());
     expect([g.basket.corn, g.kitchen.fish.pike]).toEqual([9, 1]);
-    const low = newGarden(), other = new Farmhand(low, () => {});
-    low.hand.jobs.cook = true; Object.assign(low.stand.shelf, { corn: KEEP, potato: KEEP });
+    const low = newGarden(), other = new Keeper(low, () => {});
+    Object.assign(low.stand.shelf, { corn: KEEP, potato: KEEP });
     for (let t = 0; t < 60; t += 0.05) other.update(0.05);
+    expect([other.x, other.z]).toEqual([POST.x, POST.z]); // nothing to cook: he stays at his counter
+    const off = newGarden(), idle = new Keeper(off, () => {}); off.clerk.cooks = false; Object.assign(off.stand.shelf, { corn: 200 }); for (let t = 0; t < 60; t += 0.05) idle.update(0.05); expect(off.stand.shelf.corn).toBe(200);
+    const cuts = newGarden(), chef = new Keeper(cuts, () => {}); Object.assign(cuts.kitchen.out, { backstrap: 40, meat: 40 }); Object.assign(cuts.stand.shelf, { potato: 50, carrot: 50, onion: 50 }); const seenCuts = new Set<string>(); for (let t = 0; t < 120; t += 0.05) { pass(cuts, 1 / 1200); chef.update(0.05); for (const f of MEALS) if (cuts.kitchen.out[f]) seenCuts.add(f); } expect([...seenCuts]).toEqual(expect.arrayContaining(['steak', 'stew'])); // meat goes on the grill and in the pot
     expect(low.stand.shelf.corn).toBe(KEEP); expect(low.kitchen.grill.every((s) => !s)).toBe(true);
+  });
+  it('has Hal go back to his counter when the cooking is done, and never cut through the counter', () => {
+    const g = newGarden(), hal = new Keeper(g, () => {}), corners = new Set<string>(), step = (s: number, on: () => void = () => {}) => { for (let t = 0; t < s; t += 0.05) { const x = hal.x, z = hal.z; hal.update(0.05); pass(g, 0.05 / 60); on(); if (hal.x !== x || hal.z !== z) corners.add(`${Math.sign(Math.round((hal.x - x) * 1e6))},${Math.sign(Math.round((hal.z - z) * 1e6))}`); } };
+    const behind = () => expect(hal.z > -0.7 && hal.z < 0.35 && Math.abs(hal.x + 0.44) > 0.05 && hal.x < HALF, `${hal.x} ${hal.z}`).toBe(false); // where the counter is
+    const away = () => { expect([hal.x, hal.z]).not.toEqual([POST.x, POST.z]); };
+    Object.assign(g.stand.shelf, { corn: 40 }); step(20, behind); away();
+    g.stand.shelf.corn = 0; g.kitchen.grill.fill(null); step(40, behind);
+    expect([hal.x, hal.z, hal.yaw, hal.doing]).toEqual([POST.x, POST.z, 0, 'Selling at the market']);
+    // he keeps changing his mind on the way
+    for (let i = 0; i < 60; i++) { g.stand.shelf.corn = i % 2 ? 0 : 40; g.kitchen.grill.fill(null); step(1 + (i % 7) * 0.9, behind); }
+    expect(corners.size).toBeGreaterThan(2);
+    g.stand.shelf.corn = 0; g.kitchen.grill.fill(null); step(40, behind); expect([hal.x, hal.z]).toEqual([POST.x, POST.z]);
   });
 });
 

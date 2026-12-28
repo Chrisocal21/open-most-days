@@ -7,33 +7,38 @@ import type { Pt } from '../land/valley/types';
 import { BASKET, CROPS, CROP_IDS, CROP_NAME, POUR_SECONDS, SLOW, bedKey, cut, dig, middleOf, pick, plant, ripeCount, ripeness, total, water, type Bed, type CropId, type Garden, type Goods } from './garden';
 import { BENCH, DRY, FEEDER, NESTS, VEG_BIN, YARD, atCoop, has } from './base';
 import { henWork, tend, trade } from './coop';
-import { kitchenWork, workKitchen } from './kitchen';
 import { STRIPS, WEST, eastOf, stripBeds, stripOf } from './field';
-import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, HOLDS, atShed, bringLegs, cutLegs, deliverLegs, drainLegs, drivePath, haulLegs, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
+import { BAR, CLIMB, CUTTER, DRILL, EYE, GAP, HARVESTER, PARK, TOW, TRAILER, TRUCK, HOLDS, atShed, bringLegs, cutLegs, deliverLegs, drainLegs, drivePath, follow, haulLegs, inYard, pour, storeLegs, towLegs, truckLegs, type Flow, type Leg } from './machines';
 import { FIELD, GARDEN, cropFor, needs, sowing, workers, type FieldCrop, type Job, type Worker } from './needs';
 import { keeping, store } from './silos';
-import { CRATEFUL as CRATE_OF, LOW, loadTruck, marketRoom, marketWants, nextCrate, packCrate, putAway, restock, roomInStorage, runningOut, saving, storable, waiting, wantsTruck } from './storage';
+import { CRATEFUL as CRATE_OF, LOW, loadTruck, marketRoom, marketWants, nextCrate, packCrate, putAway, roomInStorage, saving, storable, waiting, wantsTruck } from './storage';
 import { unload, type Barrel } from './planters';
-import { BOARD, HALF, KITCHEN, STAND, STORE, collect, stock } from './stand';
+import { FULL_LOAD, crops, fillBaskets, sellBasket } from './cargo';
+import { PICKUP, Road, behind, sellLegs } from './trucks';
+import { STAND, STORE, collect, stock } from './stand';
 
 export type Move = 'idle' | 'walk' | 'run' | 'plant' | 'pick' | 'hoe' | 'water' | 'brow';
 /** Something the rest of the game may want to show or play. */
-export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'plowed' | 'cooked' | 'cut' | 'packed' | 'hens'; x: number; z: number; bed?: Bed; n?: number };
+export type Did = { what: 'dug' | 'planted' | 'watered' | 'picked' | 'stocked' | 'collected' | 'loaded' | 'plowed' | 'cut' | 'packed' | 'hens'; x: number; z: number; bed?: Bed; n?: number };
 
 /** Walking with a full basket, and jogging back with it empty (m/s). */
 export const WALK = 2, RUN = 3.6;
-/** He heads for the stand once he has this many, or when nothing else is ripe, and only if this many of them fit. */
+/** He takes his basket to the storage once he has this many, and to the pickup only when it is full, or when nothing else is ripe. Only if there is room for this many of them. */
 const HAUL = 20, ROOM = 10;
 /** He empties a planter crate once it has this many. */
 const CRATEFUL = 10;
 /** The most he takes each time he bends down: some of a plant's tomatoes, or all of a bed's corn. */
 const HANDFUL = 6;
-/** Where he waits, and the way from the garden down the drive to the stand. */
+/** Where he waits, and the way from the garden down the drive to the highway. */
 export const HOME: Pt = { x: -217.5, z: -90 };
-export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }, { x: STAND.x - HALF - 0.6, z: STAND.z + 2.2 }];
+export const WAY: Pt[] = [{ x: -219, z: -92 }, { x: -212, z: -66 }, { x: -183.5, z: -60 }, { x: -181.5, z: -8 }];
+/** And from the farm lane straight over the grass to the front of the market. */
+export const TO_MARKET: Pt[] = [{ x: -216, z: -36 }, { x: -229, z: -9.5 }];
+/** Every turn, and which one comes before it on the way from the garden. */
+const TURNS = [...WAY, ...TO_MARKET], BEFORE = [-1, 0, 1, 2, 1, 4];
+/** Behind the pickup where it is parked, to set a basket in it, and where you climb in. */
+const TAILGATE = behind(PICKUP), CAB: Pt = { x: PICKUP.x + 1.6, z: PICKUP.z + 0.3 };
 const COUNTER: Pt = { x: STAND.x - 2.4, z: STAND.z + 1.1 };
-/** Where he stands to cook, and how near he must be to do it before anything else. */
-const STOVE: Pt = { x: KITCHEN.x, z: KITCHEN.z + 1.1 }, BY = 10;
 /** At the farm storage: where he stands at the bin and at the bench, and the ways in, past the front of the barn or up the drive. */
 const BIN_AT = atShed(VEG_BIN.x, 10.1), BENCH_AT = atShed(BENCH.x, 10.15), BY_BARN: Pt = { x: -199, z: -124 }, UP_DRIVE: Pt[] = [WAY[2], { x: -180.5, z: -108 }];
 /** At the coop: in front of the gate and just inside it, the way round to it past the corner of the fence, and where he stands between the feeder and the nests. */
@@ -52,13 +57,14 @@ export function walkTo(from: Pt, to: Pt): Pt[] {
   const among = (p: Pt) => { const { west, south } = inYard(p); return west > 11 && west < 60 && south > 3 && south < 20; };
   if (among(from) !== among(to)) return among(to) ? [...walkTo(from, GAP), to] : [GAP, ...walkTo(GAP, to)];
   if (among(to)) return [to];
-  const stored = (p: Pt) => p.x > -181 && p.z < -100, walked = (p: Pt) => p.z < -88 || p.x < -236;
+  const stored = (p: Pt) => p.x > -181 && p.z < -100, walked = (p: Pt) => p.z < -88 || (p.x < -236 && p.z < -45);
   if (stored(from) && stored(to)) return [to];
   if (stored(from)) return walked(to) ? [BY_BARN, to] : [...[...UP_DRIVE].reverse(), ...walkTo(UP_DRIVE[0], to)];
   if (stored(to)) return walked(from) ? [BY_BARN, to] : [...walkTo(from, UP_DRIVE[0]), UP_DRIVE[1], to];
-  const spot = (p: Pt) => (p.z < -88 || p.x < -236 ? 0 : WAY.indexOf(nearest(WAY, p, (w) => w)!)), a = spot(from), b = spot(to);
-  if (!a && !b) return [to];
-  return [...(a <= b ? WAY.slice(a, b + 1) : WAY.slice(b, a + 1).reverse()), to];
+  const front = (p: Pt) => p.x < -224 && p.z > -30, spot = (p: Pt) => (walked(p) ? 0 : front(p) ? TURNS.length - 1 : TURNS.indexOf(nearest(TURNS, p, (w) => w)!)), a = spot(from), b = spot(to);
+  if (a === b && (!a || front(from))) return [to];
+  const up = (i: number) => { const all = [i]; while (BEFORE[i] >= 0) all.push((i = BEFORE[i])); return all; }, down = up(b), rise = up(a), meet = rise.findIndex((i) => down.includes(i));
+  return [...rise.slice(0, meet + 1), ...down.slice(0, down.indexOf(rise[meet])).reverse()].map((i) => TURNS[i]).concat(to);
 }
 /** Damp hours the first ripe thing in a bed has hung there. A crop with one harvest gets no more water once it is ripe, so it goes by the clock instead, or it would never look late next to what keeps on growing. */
 const waited = (b: Bed, now: number) => { const { crop, grown, set, planted } = b.plant!, { ripening, last, rest } = CROPS[crop], hung = grown - Math.min(...set) - ripening; return rest === null ? Math.max(hung, (now - planted) / SLOW - last - ripening) : hung; };
@@ -66,11 +72,11 @@ const waited = (b: Bed, now: number) => { const { crop, grown, set, planted } = 
 type Task = { /** What nobody else should start on while this is being done: a bed, the grill. */ key?: string; /** Or the machine he is walking to. */ drive?: Drive; job: Job | 'home'; text: string; path: Pt[]; face: Pt | null; move: Move; seconds: number; /** When in the act it happens, 0 to 1. */ hit: number; act: () => void; /** Still worth doing? */ still: () => boolean };
 
 /** What each drive needs to itself. Two people can be out at once if they need none of the same: one plows while the other drives the truck. The field is on the list so the plow and the harvester are never in it together. */
-type Drive = 'plow' | 'seed' | 'cut' | 'truck' | 'tow' | 'store' | 'drain' | 'bring' | 'haul' | 'deliver';
-const TILLS = ['tractor', 'field'], CUTS = ['truck', 'field'], TRUCKS = ['truck'], TOWS = ['tractor', 'truck'];
-const NEEDS: Record<Drive, string[]> = { plow: TILLS, seed: TILLS, cut: CUTS, truck: TRUCKS, store: TRUCKS, drain: TRUCKS, bring: TRUCKS, deliver: TRUCKS, tow: TOWS, haul: TOWS };
+type Drive = 'plow' | 'seed' | 'cut' | 'truck' | 'tow' | 'store' | 'drain' | 'bring' | 'haul' | 'deliver' | 'sell';
+const TILLS = ['tractor', 'field'], CUTS = ['truck', 'field'], PARKED = ['truck'], TRUCKS = ['truck', 'road'], TOWS = ['tractor', 'truck', 'road'];
+const NEEDS: Record<Drive, string[]> = { plow: TILLS, seed: TILLS, cut: CUTS, truck: TRUCKS, store: PARKED, drain: PARKED, bring: TRUCKS, deliver: TRUCKS, tow: TOWS, haul: TOWS, sell: ['pickup', 'road'] };
 /** The small jobs that must not wait until the whole field is done. */
-const CHORES: Job[] = ['stand', 'hens', 'cook', 'pack'];
+const CHORES: Job[] = ['stand', 'hens', 'pack'];
 /** Somebody packs before the field is done while fewer crates than this are waiting for the store. */
 const FEW = 6;
 
@@ -83,6 +89,9 @@ export class Yard {
   /** The harvest pouring from one thing to another, or about to. */
   flow: { how: Flow; on: boolean } | null = null;
   readonly crew: Farmhand[] = [];
+  /** The pickups, and who may drive out. */
+  readonly road = new Road();
+  constructor() { this.road.farming = () => this.crew.some((o) => o.needs?.includes('road')); }
 }
 /** What sets one of them apart: whose jobs and basket, where they come from in the morning, where they wait, and what they are good at. */
 export type Self = { who(g: Garden): Worker; from?: Pt; home?: Pt; holds?: number; /** How long planting takes, next to Eli. */ sowing?: number; /** How far along the counter they stand, so two do not stand in one spot (m). */ aside?: number };
@@ -101,6 +110,8 @@ export class Farmhand {
   private done = false;
   private drive: { what: Drive; m: { x: number; z: number; yaw: number; speed: number }; legs: Leg[]; at: number; /** Seconds into the stop at the end of this leg. */ stopped: number; strips: number[] } | null = null;
   private rest = 0;
+  /** Out of the cab, emptying the pickup. */
+  private out = false;
 
   constructor(private readonly g: Garden, private readonly did: (d: Did) => void, readonly yard = new Yard(), private readonly self: Self = ELI) {
     if (self.from) { this.x = self.from.x; this.z = self.from.z; }
@@ -116,13 +127,15 @@ export class Farmhand {
   /** Somebody else is on it. */
   private taken(key: string) { return this.yard.crew.some((o) => o !== this && o.task?.key === key); }
   /** Nobody else has what this drive needs. It is theirs from when they walk over until it is parked again. */
-  private free(what: Drive) { return !this.yard.crew.some((o) => { const its = o === this ? undefined : o.drive?.what ?? o.task?.drive; return its !== undefined && NEEDS[its].some((n) => NEEDS[what].includes(n)); }); }
+  private free(what: Drive) { return !(this.yard.road.hunting && NEEDS[what].includes('road')) && !this.yard.crew.some((o) => o !== this && o.needs?.some((n) => NEEDS[what].includes(n))); }
+  /** What they have to themselves just now: a machine, the field, the road. */
+  get needs(): string[] | null { const its = this.drive?.what ?? this.task?.drive; return its ? NEEDS[its] : null; }
   /** With two or more of you, one at least stays in the field and the others see to the small jobs first. */
   private get spare() { const all = this.yard.crew; return all.length > 1 && all.filter((o) => o !== this && CHORES.includes(o.job as Job)).length < all.length - 1; }
 
   /** Up in a cab, out of sight. */
-  get riding() { return this.drive !== null && this.drive.what !== 'drain'; }
-  get job(): Job | null { return this.drive?.what === 'deliver' ? 'stand' : this.drive ? (this.drive.what !== 'plow' && this.drive.what !== 'seed' ? 'harvest' : this.drive.what === 'seed' ? this.me.jobs.corn ? 'corn' : FIELD.find((c) => this.me.jobs[c]) ?? 'plow' : 'plow') : this.task && this.task.job !== 'home' ? this.task.job : null; }
+  get riding() { return this.drive !== null && this.drive.what !== 'drain' && !this.out; }
+  get job(): Job | null { return this.drive?.what === 'deliver' || this.drive?.what === 'sell' ? 'stand' : this.drive ? (this.drive.what !== 'plow' && this.drive.what !== 'seed' ? 'harvest' : this.drive.what === 'seed' ? this.me.jobs.corn ? 'corn' : FIELD.find((c) => this.me.jobs[c]) ?? 'plow' : 'plow') : this.task && this.task.job !== 'home' ? this.task.job : null; }
 
   update(dt: number): void {
     this.pouring = false;
@@ -191,15 +204,13 @@ export class Farmhand {
     const fits = CROP_IDS.reduce((s, c) => s + Math.min(me.load[c], STORE - g.stand.shelf[c]), 0);
     // what is worth keeping goes to the storage, unless the market is short of it
     if (jobs.stand && saving(g) && storable(me.load) && !marketWants(g, me.load) && (load >= haul || !(pickable.length || crates.length))) return set({ job: 'stand', text: 'Taking the harvest to the storage', path: walkTo(this, BIN_AT), face: atShed(VEG_BIN.x, VEG_BIN.out), move: 'plant', seconds: 2, hit: 0.5, still: () => jobs.stand && saving(g), act: () => { const n = putAway(g, me.load); if (n) this.did({ what: 'stocked', ...BIN_AT, n }); } });
-    if (jobs.stand && load && fits >= Math.min(load, ROOM) && (load >= haul || !(pickable.length || crates.length))) return set(visit('Taking the harvest to the stand'));
-    // while he is down at the stand he cooks before he goes; otherwise only when nothing else wants doing
-    const food = jobs.cook && !this.taken('cook') ? kitchenWork(g) : null, by = far(this, STOVE) < BY;
-    const kitchen = (): Task => ({ key: 'cook', job: 'cook', text: 'Cooking at the stand', path: walkTo(this, STOVE), face: { x: STOVE.x + (food!.salads && !food!.off && !food!.on ? BOARD : 0), z: KITCHEN.z }, move: 'plant', seconds: 2.6, hit: 0.6, still: () => me.jobs.cook, act: () => { if (workKitchen(g)) this.did({ what: 'cooked', ...STOVE }); } });
-    if (food && by && food.off + food.on + food.salads) return set(kitchen());
+    // everything else goes in the pickup, and the pickup only goes when it is full, or when nothing is left growing that could fill it
+    const { pickup } = this.yard.road, bed = g.cargo.pickup, aboard = crops(bed), more = workers(g).some((w) => w.jobs.pick) && ([...g.beds.values()].some((b) => b.plant) || n.crates.length > 0);
+    if (jobs.stand && aboard && (aboard >= FULL_LOAD || !(more || load)) && bed.some((s) => s.basket && CROP_IDS.some((c) => s.basket![c] && g.stand.shelf[c] < STORE)) && this.free('sell') && !this.yard.crew.some((o) => o.task?.key === 'tailgate')) return set({ drive: 'sell', job: 'stand', text: 'Walking to the pickup', path: walkTo(this, CAB), face: null, move: 'idle', seconds: 0.5, hit: 1, still: () => jobs.stand, act: () => { pickup.open = false; this.go('sell', sellLegs()); this.doing = aboard >= FULL_LOAD ? 'Driving a full load to the market' : 'Driving the last of it to the market'; } });
+    if (jobs.stand && load && aboard < FULL_LOAD && fits >= Math.min(load, ROOM) && (full || !(pickable.length || crates.length)) && !this.taken('tailgate') && !this.yard.crew.some((o) => o !== this && o.needs?.includes('pickup'))) return set({ key: 'tailgate', job: 'stand', text: 'Putting a basket in the pickup', path: walkTo(this, TAILGATE), face: PICKUP, move: 'plant', seconds: 2, hit: 0.5, still: () => jobs.stand, act: () => { pickup.open = true; fillBaskets(g, me.load); this.did({ what: 'loaded', ...TAILGATE }); } });
     const { grain } = g.hand, sells = (load: Goods) => CROP_IDS.some((c) => load[c] && g.stand.shelf[c] < STORE), climb = (drive: Drive, text: string, to: Pt, act: () => void, job: Job = 'harvest'): Task => ({ drive, job, text, path: walkTo(this, to), face: null, move: 'idle', seconds: 0.5, hit: 1, act, still: () => jobs[job] });
-    // the market is kept stocked before anything else: a truckload at a time from the storage, and on foot only if somebody else has the truck
+    // the market is kept stocked before anything else: a truckload at a time from the storage
     if (jobs.stand && wantsTruck(g) && (!total(grain.truck) || !workers(g).some((w) => w.jobs.harvest)) && !total(grain.tank) && this.free('deliver')) return set(climb('deliver', 'Walking to the grain truck', CLIMB.truck, () => { this.go('deliver', deliverLegs()); this.doing = 'Taking a truckload to the market'; }, 'stand'));
-    const fetching: Task | null = jobs.stand && !load && !this.taken('fetch') && runningOut(g).length ? { key: 'fetch', job: 'stand', text: 'Fetching more for the market', path: walkTo(this, BIN_AT), face: atShed(VEG_BIN.x, VEG_BIN.out), move: 'plant', seconds: 2, hit: 0.5, still: () => jobs.stand && runningOut(g).length > 0, act: () => { const n = restock(g, me.load); if (n) this.did({ what: 'stocked', ...BIN_AT, n }); } } : null;
     // the hens: corn from the market, then in at the gate, the feeder and the nests, and the eggs back to the market
     const hens = (): Task | null => {
       const what = jobs.hens && !this.taken('hens') ? henWork(g) : null;
@@ -210,10 +221,8 @@ export class Farmhand {
     const packing: Task | null = jobs.pack && !load && !this.taken('pack') && nextCrate(g) ? { key: 'pack', job: 'pack', text: 'Packing crates', path: walkTo(this, BENCH_AT), face: atShed(BENCH.x, BENCH.out), move: 'plant', seconds: 3, hit: 0.7, still: () => jobs.pack && nextCrate(g) !== null, act: () => { if (packCrate(g)) this.did({ what: 'packed', ...BENCH_AT }); } } : null;
     const cash = jobs.stand && g.stand.box >= 20 && !load && !this.taken('cash');
     if (spare && !load) {
-      if (fetching) return set(fetching);
       const eggs = hens(); if (eggs) return set(eggs);
       if (cash) return set(visit('Fetching the cash from the stand', 'cash'));
-      if (food && food.off + food.on + food.salads) return set(kitchen());
       if (packing && waiting(g) < FEW) return set(packing);
     }
     let b: Bed | undefined, c: Barrel | undefined, s: Pt | undefined;
@@ -259,12 +268,7 @@ export class Farmhand {
       }, () => ripeCount(p) > 0));
     }
     if (jobs.dig && (s = at(n.patch))) { const d = s; return set(work('dig', 'Digging beds', d, 'hoe', 2, 0.5, () => { if (dig(g, d.x, d.z)) this.did({ what: 'dug', ...middleOf(d) }); }, () => !g.beds.has(bedKey(d.x, d.z)))); }
-    if (fetching) return set(fetching);
     if (cash) return set(visit('Fetching the cash from the stand', 'cash'));
-    if (food && !load) {
-      if (food.off + food.on + food.salads) return set(kitchen());
-      if (by && g.kitchen.grill.some(Boolean)) { this.stand(); this.doing = 'Minding the grill'; return null; }
-    }
     if (packing) return set(packing);
     if (far(this, this.home) > 1) return { job: 'home', text: '', path: walkTo(this, this.home), face: { x: this.home.x + 5, z: this.home.z + 9 }, move: 'brow', seconds: 5, hit: 1, act: () => {}, still: () => true };
     this.stand();
@@ -272,20 +276,13 @@ export class Farmhand {
   }
 
   private go(what: NonNullable<Farmhand['drive']>['what'], legs: Leg[], strips: number[] = []) {
-    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' || what === 'store' || what === 'bring' || what === 'deliver' ? this.truck : what === 'drain' ? { ...CLIMB.trailer, yaw: TRAILER.yaw - Math.PI / 2, speed: 0 } : this.tractor, legs, at: 0, stopped: 0, strips };
+    this.drive = { what, m: what === 'cut' ? this.harvester : what === 'truck' || what === 'store' || what === 'bring' || what === 'deliver' ? this.truck : what === 'sell' ? this.yard.road.pickup : what === 'drain' ? { ...CLIMB.trailer, yaw: TRAILER.yaw - Math.PI / 2, speed: 0 } : this.tractor, legs, at: 0, stopped: 0, strips };
   }
   private driving(dt: number) {
     const d = this.drive!, { m, what } = d, leg = d.legs[0], { path } = leg, end = path.length - 1;
     this.speed = 0; this.move = 'idle';
     if (d.at < end) {
-      const i = Math.min(end - 1, Math.floor(d.at)), a = path[i], b = path[i + 1], ahead = path[Math.min(end, i + 6)], back = path[Math.max(0, i - 6)];
-      // slower round a bend, and gently to a stop
-      const bend = Math.abs(Math.atan2((ahead.x - b.x) * (a.z - back.z) - (ahead.z - b.z) * (a.x - back.x), (ahead.x - b.x) * (a.x - back.x) + (ahead.z - b.z) * (a.z - back.z))), fast = leg.top * (d.what !== 'plow' && d.what !== 'seed' && d.what !== 'tow' && d.what !== 'haul' && has(this.g, 'cover') ? DRY : 1), top = Math.min(fast, Math.sqrt((2.6 * 1.5) / Math.max(1e-3, bend)), leg.stop ? 0.3 + Math.sqrt(2 * (end - d.at) * 0.25) : Infinity);
-      m.speed = Math.min(top, m.speed + (fast - m.speed) * Math.min(1, dt * 1.2));
-      d.at = Math.min(end, d.at + (m.speed * dt) / 0.25); // the points are about a quarter metre apart
-      const j = Math.min(end - 1, Math.floor(d.at)), p = path[j], q = path[j + 1], k = d.at - j, turn = far(ahead, back) > 0.1 ? Math.atan2(ahead.x - back.x, ahead.z - back.z) + (leg.back ? Math.PI : 0) : m.yaw;
-      m.x = p.x + (q.x - p.x) * k; m.z = p.z + (q.z - p.z) * k;
-      m.yaw += Math.atan2(Math.sin(turn - m.yaw), Math.cos(turn - m.yaw)) * Math.min(1, dt * Math.max(5, m.speed * 2.5));
+      d.at = follow(m, leg, d.at, dt, leg.top * (d.what !== 'plow' && d.what !== 'seed' && d.what !== 'tow' && d.what !== 'haul' && has(this.g, 'cover') ? DRY : 1));
       if (this.trailer.hitched) this.pull();
       if (d.strips.length) this.till(dt);
       this.x = m.x; this.z = m.z; this.yaw = m.yaw;
@@ -299,6 +296,7 @@ export class Farmhand {
     if (d.legs.length) return;
     if (what === 'cut') { Object.assign(m, HARVESTER); this.x = CLIMB.harvester.x; this.z = CLIMB.harvester.z; }
     else if (what === 'truck' || what === 'store' || what === 'bring' || what === 'deliver') { Object.assign(m, TRUCK); this.x = CLIMB.truck.x; this.z = CLIMB.truck.z; }
+    else if (what === 'sell') { Object.assign(m, PICKUP); this.x = CAB.x; this.z = CAB.z; }
     else if (what !== 'drain') { Object.assign(this.tractor, PARK, { driving: false, seeding: false, hauling: false, down: 0 }); this.x = PARK.x + 0.4; this.z = PARK.z + 1.9; }
     this.drive = this.task = null; this.acting = -1; this.rest = 0;
   }
@@ -309,11 +307,27 @@ export class Farmhand {
   }
   /** Standing at the end of a leg. True while there is more to do here. */
   private halt(dt: number, what: NonNullable<Leg['stop']>): boolean {
+    if (what === 'drop') return false; // the hunters'
     const d = this.drive!, { g } = this, { grain } = g.hand;
     if (what === 'hitch' || what === 'unhitch') {
       if ((d.stopped += dt) < 1.2) return true;
       this.trailer.hitched = what === 'hitch';
       if (what === 'unhitch') Object.assign(this.trailer, TRAILER);
+      return false;
+    }
+    if (what === 'sell') {
+      // down goes the tailgate, and the baskets are carried in one at a time, with whatever was still in his hands
+      const { pickup } = this.yard.road, was = d.stopped, tail = behind(pickup), EACH = 1.4;
+      this.out = true; pickup.open = true; Object.assign(this, tail, { yaw: pickup.yaw, move: 'plant', seconds: EACH });
+      d.stopped += dt;
+      if (Math.floor(was / EACH) === Math.floor(d.stopped / EACH)) return true;
+      let put = sellBasket(g, g.cargo.pickup);
+      if (put) { this.did({ what: 'stocked', ...tail, n: put }); return true; }
+      for (const c of CROP_IDS) { const k = stock(g.stand, c, this.me.load[c]); this.me.load[c] -= k; put += k; }
+      const got = collect(g.stand);
+      if (put) this.did({ what: 'stocked', ...tail, n: put });
+      if (got) this.did({ what: 'collected', ...tail, n: got });
+      this.out = pickup.open = false;
       return false;
     }
     if (what === 'load') {

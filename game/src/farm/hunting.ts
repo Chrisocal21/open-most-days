@@ -9,6 +9,7 @@ import type { Gardening, Special } from './gardening';
 import { GAME_BAG, HUNTER_IDS, HUNTS_WELL, heft, named, shoulder, worn, type HunterId } from './hunt';
 import { MATES } from './cast';
 import { CAMP, FLIGHT, GROUND, Hunter, underShed, type HunterDid } from './hunter';
+import type { Road } from './trucks';
 import { createArrow, createHunterView, type HunterView, type Person } from './hunterView';
 import { createRoutes } from './route';
 
@@ -24,7 +25,7 @@ type Shot = { mesh: Group; at: Vector3; way: Vector3; life: number; stuck: numbe
 type Ground = { heightAt(x: number, z: number): number; trunksNear(x: number, z: number, r: number): { x: number; z: number; r: number }[]; wallPush(x: number, z: number, r: number): unknown };
 export type Hunting = { object: Group; hunter: Hunter; /** The hunters you hired, once they are here. */ more: Map<HunterId, Hunter>; /** The hunters' day goes on, even when nobody is looking. */ work(dt: number): void; update(dt: number, camera: PerspectiveCamera, walking: boolean): void; ready(on: boolean): void };
 
-export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person, another: () => Person): Promise<Hunting> {
+export async function createHunting(gardening: Gardening, herds: Herds, ground: Ground, person: Person, another: () => Person, road: Road): Promise<Hunting> {
   const { garden, held } = gardening, view = await createHunterView(ground.heightAt, person), object = new Group(), eye = new Vector3(), before = gardening.special;
   object.name = 'hunting'; object.add(view.object);
   const shots: Shot[] = Array.from({ length: 12 }, () => { const mesh = createArrow(); mesh.visible = false; mesh.traverse((o) => { o.castShadow = true; }); object.add(mesh); return { mesh, at: new Vector3(), way: new Vector3(), life: 0, stuck: 0, power: 0, mark: null }; });
@@ -36,12 +37,12 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
       const s = loose(), n = NATURE[d.at.kind], { x, z } = d.at;
       s.mark = { from: new Vector3(d.x, ground.heightAt(d.x, d.z) + 1.4, d.z), to: new Vector3(x, d.at.y + n.high * d.at.size, z) }; s.life = FLIGHT;
     } else gardening.changed();
-  }, party: Hunter[] = [], hunter = new Hunter(garden, herds, routes, did, undefined, party), more = new Map<HunterId, Hunter>(), views = new Map<HunterId, HunterView | null>();
+  }, party: Hunter[] = [], hunter = new Hunter(garden, herds, routes, did, undefined, party, road), more = new Map<HunterId, Hunter>(), views = new Map<HunterId, HunterView | null>();
   /** Whoever is hired and not here yet walks up from the bunkhouse. They work from the start; their body follows once it is made. */
   const arrive = () => {
     for (const [i, id] of HUNTER_IDS.entries()) if (garden.hunt.more[id].hired && !more.has(id)) {
       const { x, z, tint, coat } = MATES[id];
-      more.set(id, new Hunter(garden, herds, routes, did, { who: (g) => g.hunt.more[id], from: { x, z }, camp: CAMPS[i], ...HUNTS_WELL[id] }, party));
+      more.set(id, new Hunter(garden, herds, routes, did, { who: (g) => g.hunt.more[id], from: { x, z }, camp: CAMPS[i], ...HUNTS_WELL[id] }, party, road));
       views.set(id, null);
       void createHunterView(ground.heightAt, another(), { tint, coat: coat! }).then((v) => { views.set(id, v); object.add(v.object); }, (e) => console.warn(`${id} could not be drawn`, e));
     }
@@ -60,7 +61,7 @@ export async function createHunting(gardening: Gardening, herds: Herds, ground: 
         if ((cut += dt * pace(garden, 'knife')) < SKIN[a.kind]) return;
         cutting = null; cut = 0; a.taken = true;
         shoulder(hunt, a.kind);
-        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to ${has(garden, 'hunting') ? 'your hunting shed, or ' : ''}the butcher shop, on the highway east of the market`); gardening.changed();
+        tell(`Carrying ${named(hunt.game)}. Take ${heft(hunt.game) > n.meat ? 'them' : 'it'} to ${has(garden, 'hunting') ? 'your hunting shed, or ' : ''}the butcher shop, on the highway east of your drive`); gardening.changed();
       } };
     }
     if (saidFor > 0 && draw <= 0) return { hint: said, ok: false };

@@ -65,6 +65,12 @@ const MIRROR_PLANTS = 400;
 /** The steps of loading, in order: making the land (skipped when it is in the browser's cache), then the rest. */
 export type LoadStage = GenStage | 'textures' | 'trees' | 'shaders';
 
+/** Ground somebody has built on. It is gravel, unless it says otherwise. */
+export type Bare = {
+  x0: number; z0: number; x1: number; z1: number; /** Which of it, if not the whole box. */ inside?(x: number, z: number): boolean;
+  /** The outline of its gravel, if not the whole box. False: trodden dirt. */ gravel?: { x: number; z: number }[] | false;
+  /** Only the trees and the brush are cleared: the grass stays. */ grass?: true;
+};
 export type LandscapeOptions = {
   canvas: HTMLCanvasElement;
   /** The quality tier (default High). */
@@ -72,7 +78,7 @@ export type LandscapeOptions = {
   /** The valley to make (default `VALLEY`). Its `size` must stay 1600 m. Copy `VALLEY` and change `seed` for different detail on the same shape. */
   layout?: Layout;
   /** Ground somebody has built on since the land was made: no grass or small plants there. The land itself stays as it was. */
-  bare?: { x0: number; z0: number; x1: number; z1: number; /** Which of it, if not the whole box. */ inside?(x: number, z: number): boolean }[];
+  bare?: Bare[];
   /** Height samples along each side (default 2049). */
   grid?: number;
   /** Called with 0 as each step of loading starts, and with 1 as a step of making the land ends. */
@@ -127,11 +133,20 @@ function splitCourses(river: RiverSample[], layout: Layout): RiverSample[][] {
   return out.map((c, i) => (layout.streams?.[i].fromLake ? c.filter((r) => sdPolygon(r, layout.lake.outline) > 26) : c));
 }
 
+/** How far inside the gravel's edge the soil under it ends (m). */
+const IN = 1.2;
 /** The land with these places worn bare. The land that was made, which the browser keeps, is not touched. */
 function trample(d: ValleyData, places: NonNullable<LandscapeOptions['bare']>): ValleyData {
   if (!places.length) return d;
-  const m = d.water.mapGrid, cell = d.size / (m - 1), node = (v: number) => (v + d.size / 2) / cell, cover = d.cover.slice();
-  for (const p of places) for (let j = Math.round(node(p.z0)); j <= Math.round(node(p.z1)); j++) for (let i = Math.round(node(p.x0)); i <= Math.round(node(p.x1)); i++) if (!p.inside || p.inside(i * cell - d.size / 2, j * cell - d.size / 2)) cover[j * m + i] = 0;
+  const m = d.water.mapGrid, cell = d.size / (m - 1), node = (v: number) => (v + d.size / 2) / cell, cover = d.cover.slice(), biomes = d.biomes.slice(), bare = places.filter((p) => !p.grass);
+  const on = (x: number, z: number) => bare.some((p) => x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1 && (!p.inside || p.inside(x, z)));
+  for (const p of places) for (let j = Math.round(node(p.z0)); j <= Math.round(node(p.z1)); j++) for (let i = Math.round(node(p.x0)); i <= Math.round(node(p.x1)); i++) {
+    const x = i * cell - d.size / 2, z = j * cell - d.size / 2, at = j * m + i;
+    if (p.grass) { // a wood that was cleared: grass comes up where the leaves lay, more and more in from its edge
+      const s = at * 6, k = Math.min(1, Math.max(0, Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z) / 6)), was = Math.round(biomes[s] * k);
+      biomes[s] -= was; biomes[s + 1] = Math.min(255, biomes[s + 1] + was);
+    } else if (!p.inside || p.inside(x, z)) if (p.gravel === false || [[IN, 0], [-IN, 0], [0, IN], [0, -IN]].every(([a, b]) => on(x + a, z + b))) cover[at] = 0; // the bare soil stops short of the gravel's edge, so no rim of it shows
+  }
   const tiles = d.tiles.map((t) => {
     const x = t.tx * TILE_SIZE - d.size / 2, z = t.tz * TILE_SIZE - d.size / 2, here = places.filter((p) => p.x0 < x + TILE_SIZE && p.x1 > x && p.z0 < z + TILE_SIZE && p.z1 > z);
     if (!here.length) return t;
@@ -141,7 +156,7 @@ function trample(d: ValleyData, places: NonNullable<LandscapeOptions['bare']>): 
     const trunks = Float32Array.from(Array.from({ length: t.trunks.length / 3 }, (_, k) => t.trunks.subarray(k * 3, k * 3 + 3)).filter((k) => !built(k[0], k[1])).flatMap((k) => [...k]));
     return { ...t, trunks, plants: { ...t.plants, data } };
   });
-  return { ...d, cover, tiles };
+  return { ...d, cover, biomes, tiles };
 }
 
 /** Build the landscape. Needs the textures from `public/assets` served at the site's base URL. One per page. */
@@ -163,7 +178,8 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.1, 8000);
   const post = createPost(renderer, scene, camera, tier);
 
-  const tex = valleyTextures(data, layout);
+  const stones = (o.bare ?? []).flatMap((p) => (p.grass || p.gravel === false ? [] : [p.gravel ?? [{ x: p.x0, z: p.z0 }, { x: p.x1, z: p.z0 }, { x: p.x1, z: p.z1 }, { x: p.x0, z: p.z1 }]]));
+  const tex = valleyTextures(data, { ...layout, lots: [...(layout.lots ?? []), ...stones] });
   const terrain = createTerrain(tex, tier, sets, layout);
   const skyline = await redRock;
   scene.add(terrain.object, createBackdrop(data, layout.seed, tier, skyline));

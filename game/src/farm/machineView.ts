@@ -16,7 +16,7 @@ const SEEN = 450, SHADOW = 110;
 const X = new Vector3(1, 0, 0);
 
 /** A vehicle from the kit. Everything in one part is joined into one mesh, or two if some of it has no picture, so it is cheap to draw. */
-async function loadVehicle(loader: GLTFLoader, file: string, paint?: Color) {
+export async function loadVehicle(loader: GLTFLoader, file: string, paint?: Color) {
   const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/machines/${file}.glb`), meshes: Mesh[] = [], parts = new Map<string, Object3D>();
   let map: Texture | null = null;
   scene.traverse((o) => { if ((o as Mesh).isMesh) { meshes.push(o as Mesh); map ??= ((o as Mesh).material as MeshStandardMaterial).map; } else if (o.name) parts.set(o.name, o); });

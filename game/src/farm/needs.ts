@@ -12,8 +12,8 @@ import { feedLeft, henWork } from './coop';
 export type FieldCrop = 'corn' | 'carrot' | 'potato' | 'onion';
 export const FIELD: FieldCrop[] = ['corn', 'carrot', 'potato', 'onion'];
 export const GARDEN: Exclude<CropId, FieldCrop>[] = ['tomato', 'lettuce', 'strawberry'];
-export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'harvest' | 'stand' | 'pack' | 'cook' | 'hens';
-export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'harvest', 'pick', 'stand', 'pack', 'cook', 'hens'];
+export type Job = 'water' | 'pick' | 'plant' | Exclude<CropId, 'tomato'> | 'dig' | 'plow' | 'harvest' | 'stand' | 'pack' | 'hens';
+export const JOBS: Job[] = ['dig', 'plow', 'plant', 'lettuce', 'strawberry', ...FIELD, 'water', 'harvest', 'pick', 'stand', 'pack', 'hens'];
 /** The job of planting a crop. */
 export const sowing = (c: CropId): Job => (c === 'tomato' ? 'plant' : c);
 /** What is in the harvester's tank, the truck and the trailer. */
@@ -77,6 +77,11 @@ export function needs(g: Garden, who: Worker = g.hand): Needs {
   return n;
 }
 
+/** How the kitchen at the market is doing. */
+export function kitchenReport(g: Garden): string {
+  const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length + Number(!!g.kitchen.pot), food = [...FISH, ...MEALS].filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
+  return [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'Cooks fish, and whatever else the stand has more than 10 of');
+}
 const some = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const list = (g: Goods) => CROP_IDS.filter((c) => g[c]).map((c) => some(g[c], ...CROP_NAME[c])).join(', ').replace(/, ([^,]*)$/, ' and $1');
 /** One line for each job, and whether it wants doing. */
@@ -94,12 +99,10 @@ export function report(g: Garden, n = needs(g), who: Worker = g.hand): Record<Jo
     return { text: beds ? `${some(beds, 'garden bed')} waiting for seed` : 'No garden bed is empty', wants: beds > 0 };
   };
   const { truck, trailer, tank } = g.hand.grain, cut = total(tank) + total(truck) + total(trailer), byHand = total(n.count) - n.standing;
-  const k = kitchenWork(g), grilling = g.kitchen.grill.filter(Boolean).length + Number(!!g.kitchen.pot), food = [...FISH, ...MEALS].filter((f) => g.kitchen.out[f]).map((f) => some(g.kitchen.out[f], ...FOOD[f].name)).join(', ');
   const packs = KEPT.reduce((s, c) => s + Math.floor(g.storage.loose[c] / CRATEFUL), 0), packed = waiting(g);
   return {
     pack: { text: !has(g, 'storage') ? 'Build the farm storage first, by the red barn' : [packs && `Enough stored for ${some(packs, 'crate')}`, packed && `${packed} packed, waiting for the store`].filter(Boolean).join(', ') || `Nothing to pack. A crate takes ${CRATEFUL} of one thing`, wants: packs > 0 },
     hens: { text: !has(g, 'coop') ? 'Build the chicken coop first, by the garden' : `${g.coop.nests ? some(g.coop.nests, 'egg') : 'No eggs'} in the nests, ${feedLeft(g.coop) ? `corn for ${some(g.coop.meals, 'more egg')}` : 'and the feeder is empty'}`, wants: henWork(g) !== null || (has(g, 'coop') && !g.coop.meals) },
-    cook: { text: [k.off && `${k.off} done${stewDone(g.kitchen) ? ', with the stew' : ' on the grill'}`, grilling > k.off && `${grilling - k.off} cooking`, food && `Out: ${food}`].filter(Boolean).join(', ') || (k.on + k.salads ? 'Enough at the stand to start cooking' : 'Cooks fish, and whatever else the stand has more than 10 of'), wants: k.off + k.on + k.salads > 0 },
     dig: { text: n.patch.length ? `${some(n.patch.length, 'bed')} left to dig in the corner by the barn` : 'The corner by the barn is dug', wants: n.patch.length > 0 },
     plow: { text: (n.strips.length ? `${some(n.strips.length, 'strip')} to plow with the tractor` : n.blocked ? 'The rest is plowed' : 'The field is plowed') + (n.blocked ? `. A planter is in the way of ${n.blocked}` : ''), wants: n.strips.length > 0 },
     plant: garden('tomato'), lettuce: garden('lettuce'), strawberry: garden('strawberry'),

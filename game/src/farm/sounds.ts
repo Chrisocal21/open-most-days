@@ -5,8 +5,9 @@
  */
 
 const BASE = `${import.meta.env.BASE_URL}assets/garden/sounds/`;
-const FILES = ['plant', 'pick', 'water'] as const;
-type Name = (typeof FILES)[number];
+type Name = 'plant' | 'pick' | 'water';
+/** Which of them play. None for now: only birds, crickets and an owl, until each new sound has been listened to and kept (Chris, Dec 28). */
+const FILES: Name[] = [];
 
 export class GardenSounds {
   private audio: AudioContext | null = null;

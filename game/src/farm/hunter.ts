@@ -1,6 +1,7 @@
 /**
  * The hunter's day, with nothing about how he looks: he finds the nearest animal he has been told to hunt, creeps up on it, shoots,
- * dresses it, and carries it down to the butcher shop. Once you have a hunting shed he takes it there instead, and does the skinning and cutting too.
+ * dresses it, and lays it in the hunters' pickup by the camp. When the bed is full, or the woods are quiet, one of them drives it to the butcher shop. Once you have
+ * a hunting shed it goes there instead, and he does the skinning and cutting too.
  * He uses the same animals and the same places as you. Everybody who hunts for you is one more of these: no two go after the same animal, and only one cuts at the table at a time.
  */
 import type { Animal, Herds } from '../animals/herds';
@@ -12,29 +13,38 @@ import { HUNT_SHED, atHuntShed, has } from './base';
 import { RAIL, TABLE } from './cutPlace';
 import { hunterCuts, uncut } from './huntShed';
 import { SHOP } from './stand';
+import { animals, hangUp, layIn, packed } from './cargo';
+import { HUNT_TRUCK, Road, behind, shedLegs, shopLegs } from './trucks';
+import { follow, type Leg } from './machines';
 import type { Area, Routes } from './route';
 
 
-/** His camp at the edge of the woods, the ground he hunts, and the way from the camp to the butcher shop. */
+/** His camp at the edge of the woods, the ground he hunts, and the way on foot between the camp and the house. */
 export const CAMP: Pt = { x: -228, z: -157 };
 export const GROUND: Area = { x0: -345, z0: -372, x1: 4, z1: -152 };
-/** Under the rail, past the end of the table. */
+export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY];
+/** Behind the pickup, to lay an animal in it, and where he climbs in. */
+export const TAILGATE = behind(HUNT_TRUCK), CAB: Pt = { x: HUNT_TRUCK.x + 1.7, z: HUNT_TRUCK.z + 0.3 };
+/** The ground the pickup stands on. */
+const underTruck = (x: number, z: number) => Math.abs(x - HUNT_TRUCK.x) < 1.35 && z > HUNT_TRUCK.z - 3.2 && z < HUNT_TRUCK.z + 3.7;
+/** Under the shop's rail, past the end of the table. */
 const COUNTER: Pt = { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + RAIL.z + 0.75 };
-export const HAUL_WAY: Pt[] = [{ x: -213.2, z: -153 }, { x: -212.8, z: -98 }, ...WAY, { x: SHOP.x + RAIL.x + 0.6, z: SHOP.z + 3.4 }, COUNTER];
 /** Where he comes out of the woods by the hunting shed; from there to its rail; from the rail to the table; and from the table back out. */
 export const SHED_GATE: Pt = { x: -186, z: -166 };
 export const SHED_IN: Pt[] = [SHED_GATE, atHuntShed(4, 3), atHuntShed(-1.2, 1), atHuntShed(-1.2, -1.1)], TO_TABLE: Pt[] = [atHuntShed(-1.2, -0.4), atHuntShed(TABLE.x, -0.6)], SHED_OUT: Pt[] = [atHuntShed(TABLE.x, 1), atHuntShed(4, 3), SHED_GATE];
 /** The ground the shed stands on, which he walks round (m). It is kept clear before the shed is built too. */
-export const underShed = (x: number, z: number) => x > HUNT_SHED.x + HUNT_SHED.back - 0.7 && x < HUNT_SHED.x + HUNT_SHED.front + 0.7 && Math.abs(z - HUNT_SHED.z) < 6;
+export const underShed = (x: number, z: number) => underTruck(x, z) || (x > HUNT_SHED.x + HUNT_SHED.back - 0.7 && x < HUNT_SHED.x + HUNT_SHED.front + 0.7 && Math.abs(z - HUNT_SHED.z) < 6);
 export type HunterMove = 'idle' | 'walk' | 'run' | 'sneak' | 'draw' | 'skin' | 'cut' | 'brow';
-export type HunterDid = { what: 'shot' | 'skinned' | 'delivered' | 'cut'; x: number; z: number; at?: Animal };
+export type HunterDid = { what: 'shot' | 'skinned' | 'loaded' | 'delivered' | 'cut'; x: number; z: number; at?: Animal };
 
 const WALK = 2, RUN = 3.6, SNEAK = 1.3;
 /** He starts to creep this far off, and shoots from here; nearer for a rabbit (m). */
 const CREEP = 55, SHOT = 24, SHOT_SMALL = 13;
 /** Seconds to draw, to watch the arrow go, and to skin. */
 export const DRAW = 1.5, FLIGHT = 0.55, SKIN = 4.5;
-/** He heads for the shop with this much on his back, or when there is nothing left to hunt. */
+/** Seconds to lay his load in the bed, and to carry each one in at the other end. */
+const LAY = 2, EACH = 1.8;
+/** He heads for the pickup with this much on his back, or when there is nothing left to hunt. */
 const LOAD = 8;
 const far = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.z - b.z);
 /** What sets one of them apart: whose jobs and load, where they wait at the camp, where they come from the first time, and what they are good at. */
@@ -47,9 +57,11 @@ export class Hunter {
   doing = 'Waiting for a job';
   /** How far the bow is drawn, 0 to 1. */
   drawn = 0;
-  private state: 'camp' | 'stalk' | 'draw' | 'watch' | 'fetch' | 'skin' | 'haul' | 'table' | 'cut' | 'back' = 'camp';
-  /** Taking it to the hunting shed, not the butcher shop. Settled when he sets off. */
+  private state: 'camp' | 'stalk' | 'draw' | 'watch' | 'fetch' | 'skin' | 'load' | 'climb' | 'drive' | 'drop' | 'haul' | 'table' | 'cut' | 'back' = 'camp';
+  /** On his way to the hunting shed to cut. */
   private shed = false;
+  /** Driving the pickup: the legs still to go, how far along this one, and whether it is going to the shed or the shop. Settled when he sets off. */
+  private trip: { legs: Leg[]; at: number; shed: boolean } | null = null;
   private prey: Animal | null = null;
   private path: Pt[] = [];
   private t = 0;
@@ -59,7 +71,7 @@ export class Hunter {
 
   private readonly camp: Pt;
 
-  constructor(private readonly g: Garden, private readonly herds: Herds, private readonly routes: Routes, private readonly did: (d: HunterDid) => void, private readonly self: HunterSelf = DALE, /** Everybody hunting here, with this one. */ private readonly party: Hunter[] = []) {
+  constructor(private readonly g: Garden, private readonly herds: Herds, private readonly routes: Routes, private readonly did: (d: HunterDid) => void, private readonly self: HunterSelf = DALE, /** Everybody hunting here, with this one. */ private readonly party: Hunter[] = [], /** Their pickup, and who has the road. */ private readonly road = new Road()) {
     this.camp = self.camp ?? CAMP; ({ x: this.x, z: this.z } = self.from ?? this.camp);
     party.push(this);
     if (self.from) { // up from the bunkhouse, by the way everybody carries things down
@@ -75,6 +87,10 @@ export class Hunter {
   private get tableTaken() { return this.party.some((o) => o !== this && (o.state === 'table' || o.state === 'cut')); }
 
   get hunting() { return this.prey?.kind ?? null; }
+  /** Up in the cab, out of sight. */
+  get riding() { return this.state === 'drive'; }
+  /** Somebody else has the pickup, or is on the way to it. */
+  private get gone() { return this.party.some((o) => o !== this && (o.state === 'climb' || o.state === 'drive' || o.state === 'drop')); }
   private get wants() { const { jobs } = this.work; return (a: Animal) => a.kind !== 'bear' && jobs[a.kind]; }
   /** How many of what he is after are about, near enough to hunt. */
   about(kind: Animal['kind']) { return this.herds.animals.filter((a) => a.kind === kind && a.state !== 'dead' && this.routes.inside(a)).length; }
@@ -127,22 +143,51 @@ export class Hunter {
         load.game[prey.kind]++;
         this.did({ what: 'skinned', x: prey.x, z: prey.z });
         return this.rest();
+      case 'load': {
+        this.doing = 'Carrying the hunt to the pickup';
+        if (!this.walk(dt, WALK * hauls)) { this.t = 0; return; }
+        if (this.road.hunting) { this.doing = 'Waiting for the pickup'; this.move = 'idle'; this.t = 0; return; }
+        this.move = 'skin'; this.turnTo(HUNT_TRUCK, dt * 9); this.road.hunters.open = true; // lays it in the bed
+        if (this.t < LAY) return;
+        if (layIn(this.g, load.game)) this.did({ what: 'loaded', ...TAILGATE });
+        return this.rest();
+      }
+      case 'climb':
+        this.doing = 'Walking to the pickup';
+        if (!this.walk(dt, WALK)) return;
+        if (this.road.farming() || this.party.some((o) => o !== this && o.state === 'load' && !o.path.length)) { this.doing = 'Waiting for the road to clear'; this.move = 'idle'; return; }
+        this.road.hunting = true; this.road.hunters.open = false;
+        this.trip = { shed: has(this.g, 'hunting'), at: 0, legs: has(this.g, 'hunting') ? shedLegs() : shopLegs() };
+        return this.to('drive');
+      case 'drive': {
+        const d = this.trip!, m = this.road.hunters, leg = d.legs[0];
+        this.move = 'idle'; this.doing = !heft(animals(this.g.cargo.hunters)) ? 'Driving back to camp' : d.shed ? 'Driving the hunt to your hunting shed' : 'Driving the hunt to the butcher shop';
+        d.at = follow(m, leg, d.at, dt); this.x = m.x; this.z = m.z; this.yaw = m.yaw;
+        if (d.at < leg.path.length - 1) return;
+        m.speed = 0; d.legs.shift(); d.at = 0;
+        if (leg.stop) return this.to('drop');
+        if (d.legs.length) return;
+        Object.assign(m, HUNT_TRUCK); this.x = CAB.x; this.z = CAB.z; this.road.hunting = false; this.prey = null;
+        const cuts = d.shed && this.cutting(true); this.trip = null; // straight on to what he hung up there
+        return cuts ? undefined : this.rest();
+      }
+      case 'drop': {
+        // one after another, off the bed and in to the rail
+        const m = this.road.hunters, tail = behind(m), n = this.g.cargo.hunters.length;
+        m.open = true; this.x = tail.x; this.z = tail.z; this.yaw = m.yaw; this.move = 'skin'; this.doing = 'Unloading the hunt';
+        if (this.t < Math.max(1, n) * EACH) return;
+        const to = this.trip!.shed ? this.g.shed : this.g.butcher;
+        hangUp(this.g, to); deliver(this.g, to, load); this.did({ what: 'delivered', ...(this.trip!.shed ? tail : COUNTER) });
+        m.open = false;
+        return this.to('drive');
+      }
       case 'haul':
-        this.doing = !this.shed ? 'Carrying the hunt to the butcher shop' : heft(load.game) ? 'Carrying the hunt to your hunting shed' : 'Going to your hunting shed to cut';
+        this.doing = 'Going to your hunting shed to cut';
         if (!this.walk(dt, WALK * hauls)) return;
-        if (this.shed) this.turnTo(atHuntShed(RAIL.x, RAIL.z), 1); else this.yaw = Math.PI;
-        this.move = 'skin'; // sets it down
-        if (this.t < 1e6) { this.t = 1e6; return; }
-        if (this.t < 1e6 + 2) return;
-        if (this.shed) {
-          if (heft(load.game)) { deliver(this.g, this.g.shed, load); this.did({ what: 'delivered', x: this.x, z: this.z }); }
-          if (this.tableTaken || !uncut(this.g)) { this.path = [...SHED_OUT.slice(1), ...(this.routes.route(SHED_GATE, this.camp) ?? [this.camp])]; return this.to('back'); }
-          this.path = [...TO_TABLE];
-          return this.to('table');
-        }
-        deliver(this.g, this.g.butcher, load); this.did({ what: 'delivered', ...COUNTER });
-        this.path = [...HAUL_WAY].reverse().slice(1).concat(this.camp);
-        return this.to('back');
+        this.turnTo(atHuntShed(RAIL.x, RAIL.z), 1);
+        if (this.tableTaken || !uncut(this.g)) { this.path = [...SHED_OUT.slice(1), ...(this.routes.route(SHED_GATE, this.camp) ?? [this.camp])]; return this.to('back'); }
+        this.path = [...TO_TABLE];
+        return this.to('table');
       case 'table':
         this.doing = 'Getting ready to cut';
         if (this.walk(dt, WALK)) this.to('cut');
@@ -168,13 +213,23 @@ export class Hunter {
       const list = this.herds.animals.filter((a) => a.state !== 'dead' && a.state !== 'flee' && !this.skip.has(a) && !this.taken(a) && this.wants(a) && this.routes.inside(a)).sort((a, b) => far(this, a) - far(this, b));
       for (const a of list.slice(0, 3)) { if (this.go(a)) { this.prey = a; this.doing = `Tracking a ${a.kind}`; this.to('stalk'); return true; } this.skip.set(a, 60); }
     }
-    const shed = has(this.g, 'hunting');
-    if (!heft(load.game) && !(shed && HUNT_JOBS.some((j) => j !== 'sell' && load.jobs[j]) && uncut(this.g) && !this.party.some((o) => o !== this && o.shed && (o.state === 'haul' || o.state === 'table' || o.state === 'cut')))) return false;
+    // what he has goes in the pickup, and it goes when it is full, or when nobody is after anything
+    const full = packed(this.g), aboard = this.g.cargo.hunters.length > 0;
+    if (heft(load.game) && !full && !this.gone) { this.prey = null; this.path = this.way(TAILGATE); this.to('load'); return true; }
+    if (aboard && !this.gone && (full || !this.party.some((o) => o !== this && (o.prey || heft(o.work.game))))) { this.prey = null; this.path = this.way(CAB); this.to('climb'); return true; }
+    return this.cutting();
+  }
+  /** Off to the hunting shed, if something is hanging there and nobody else is seeing to it. What he brought there himself (`his`) he always finishes. */
+  private cutting(his = false): boolean {
+    const load = this.work, shed = has(this.g, 'hunting');
+    if (!(shed && (his || HUNT_JOBS.some((j) => j !== 'sell' && load.jobs[j])) && uncut(this.g) && !this.party.some((o) => o !== this && o.shed && (o.state === 'haul' || o.state === 'table' || o.state === 'cut')))) return false;
     this.prey = null; this.shed = shed;
-    this.path = shed ? [...(this.routes.route(this, SHED_GATE) ?? [CAMP, ...(this.routes.route(CAMP, SHED_GATE) ?? [])]), ...SHED_IN] : [...(this.routes.route(this, CAMP) ?? [CAMP]), ...HAUL_WAY];
+    this.path = [...this.way(SHED_GATE), ...SHED_IN];
     this.to('haul');
     return true;
   }
+  /** By the paths he knows, or from the camp if he is off them. */
+  private way(p: Pt): Pt[] { return this.routes.route(this, p) ?? [CAMP, ...(this.routes.route(CAMP, p) ?? [p])]; }
   private go(to: Pt): boolean { const p = this.routes.route(this, to); if (p) this.path = p; if (this.state === 'stalk') this.t = 0; return !!p; }
   private turnTo(p: Pt, k: number) { this.aim = Math.atan2(p.x - this.x, p.z - this.z); this.yaw += Math.atan2(Math.sin(this.aim - this.yaw), Math.cos(this.aim - this.yaw)) * Math.min(1, k); }
   /** One step along the path. True once he is there. */

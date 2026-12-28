@@ -54,6 +54,11 @@ Part of the plan. The front page is [MASTER.md](../MASTER.md).
 - Dec 27, 2026: Graphics, on Claude's advice: sun through the crop leaves first, then the El Cajon, then photography built together with photo mode. Machine dust goes with the worker equipment. Bumps on people come last. Plan: [GRAPHICS.md](GRAPHICS.md).
 - Dec 27, 2026: Chris wants the butcher shop and the smokehouse out of the market yard, each in a proper building somewhere else, and the farmers market moved separately to a large site, because the business will grow into furniture making and more. Tasks 19.10 to 19.13. The places, and when to build them, are not picked yet.
 - Dec 27, 2026: Chris said yes to the El Cajon standing on the drive from day one, without buying the garage first. It stands just beside the gravel, because the grain truck uses the drive.
+- Dec 28, 2026: A farmhand takes full loads to the market, not one basket at a time. Baskets and animals are loaded at an open tailgate, and you see them in the bed or on a rack.
+- Dec 28, 2026: The ground under buildings is gravel. It must not look like a plot to plant in.
+- Dec 28, 2026: Hal cooks. A farmhand does not work at the market's kitchen.
+- Dec 28, 2026: Very few sounds, only real ones, low in the background: crickets at night, owls in the morning, birds most of the day.
+- Dec 28, 2026: People should never stand around with nothing to do, everybody gets stats, and one person can be put in charge. The automation must be so easy a child could make money with it. How is in [PEOPLE_PLAN.md](PEOPLE_PLAN.md), waiting for a yes.
 
 ## Decided by the Forge
 

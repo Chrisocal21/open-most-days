@@ -21,7 +21,7 @@ export const PEOPLE: { id: PersonId; name: string; work: string; /** Paid once (
   ...HUNTER_IDS.map((id) => ({ id, name: MATES[id].name, work: 'Hunter', fee: MATES[id].yours!.fee })),
   { id: 'butcher', name: BUTCHER_NAME, work: 'Butcher', fee: BUTCHERY.fee },
   { id: 'smoker', name: SMOKER_NAME, work: 'Smokehouse', fee: SMOKERY.fee },
-  { id: 'clerk', name: CLERK_NAME, work: 'Market', fee: 0 },
+  { id: 'clerk', name: CLERK_NAME, work: 'Market and cook', fee: 0 },
 ];
 
 /** What each one says when you ring: in the morning, by day and in the evening. From docs/TALK_LINES.md. */
@@ -40,7 +40,7 @@ export const hello = (id: PersonId, hours: number): string => { const h = ((hour
 
 export type Person = (typeof PEOPLE)[number] & { hired: boolean; /** At work, or with at least one job turned on. */ on: boolean; now: string; /** Jobs that want doing and are turned off. */ wants: number };
 /** How everybody is getting on. What the two who walk about are doing comes from outside, as only they know. */
-export function roster(g: Garden, doing: { farmhand: string; hunter?: string } & Partial<Record<HireId, string>>): Person[] {
+export function roster(g: Garden, doing: { farmhand: string; hunter?: string; clerk?: string } & Partial<Record<HireId, string>>): Person[] {
   const all = everyone(g), asked = report(g, needs(g, all), all), wants = JOBS.filter((j) => asked[j].wants && !all.jobs[j]).length, h = hanging(g.smoke), cut = g.butcher.on, any = (r: Record<string, boolean>) => Object.values(r).some(Boolean);
   const is: Record<PersonId, Pick<Person, 'hired' | 'on' | 'now'>> = {
     farmhand: { hired: true, on: any(g.hand.jobs), now: doing.farmhand },
@@ -49,7 +49,7 @@ export function roster(g: Garden, doing: { farmhand: string; hunter?: string } &
     reed: { hired: g.hunt.more.reed.hired, on: any(g.hunt.more.reed.jobs), now: doing.reed ?? 'On the way over' }, mae: { hired: g.hunt.more.mae.hired, on: any(g.hunt.more.mae.jobs), now: doing.mae ?? 'On the way over' },
     butcher: { hired: g.butcher.hired, on: g.butcher.works, now: cut ? `Cutting a ${NATURE[cut].name}` : sum(g.butcher.in) ? 'Starting on the next animal' : 'Nothing to cut just now' },
     smoker: { hired: g.smoke.hired, on: g.smoke.works, now: fireOut(g.smoke) ? 'Getting the fire going' : h.left ? `Smoking ${h.left} piece${h.left === 1 ? '' : 's'}` : 'Nothing to smoke just now' },
-    clerk: { hired: true, on: g.clerk.works, now: 'Selling at the market' },
+    clerk: { hired: true, on: g.clerk.works, now: doing.clerk ?? 'Selling at the market' },
   };
   return PEOPLE.map((p) => {
     const s = is[p.id], list = p.id === 'farmhand' || p.id === 'hunter' || isNew(p.id);

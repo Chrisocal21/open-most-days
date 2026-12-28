@@ -25,7 +25,8 @@ describe('the store worker', () => {
   it('is saved, and comes to work in a save from before him with nothing lost', () => {
     const g = loaded(); g.clerk.works = false; g.hunt.cuts.roast = 0; g.hunt.cuts.meat = 5;
     const file = JSON.parse(JSON.stringify(pack(g, new Date()))) as SaveFile, { clerk, ...before } = file;
-    expect(file.version).toBe(VERSION); expect(clerk).toEqual({ works: false }); expect(unpack(file).clerk.works).toBe(false);
+    expect(file.version).toBe(VERSION); expect(clerk).toEqual({ works: false, cooks: true }); expect(unpack(file).clerk.works).toBe(false);
+    expect(unpack({ ...file, clerk: { works: false } } as unknown as SaveFile).clerk).toEqual({ works: false, cooks: true }); expect(unpack({ ...file, clerk: { works: true, cooks: false } }).clerk.cooks).toBe(false); // saves from before he cooked
     const old = unpack({ ...before, version: 9, hunt: { ...before.hunt, cuts: undefined, meat: 5 } } as unknown as SaveFile); // all meat was one kind then
     expect(old.clerk.works).toBe(true); expect({ ...old, clerk: g.clerk }).toEqual(g);
   });

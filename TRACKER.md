@@ -9,9 +9,9 @@
 | | Tasks | Of the whole game |
 |---|---|---|
 | Done, and you have seen it | 1 | 1% |
-| Built or partly built, waiting for you to look | 65 | 37% |
-| Still to do | 108 | 62% |
-| **All** | **174** | `▒▒▒▒░░░░░░` |
+| Built or partly built, waiting for you to look | 70 | 39% |
+| Still to do | 109 | 61% |
+| **All** | **180** | `▒▒▒▒░░░░░░` |
 
 <!-- /totals -->
 
@@ -59,6 +59,11 @@ Say yes to one and its tasks get ticked.
 | 32 | **The whole home field:** about twice as many beds, and a corner of 100 by the barn | 18.10 |
 | 33 | **Sun through the crop leaves** in the evening | 15.9 |
 | 34 | **Your El Cajon:** get in and drive it, park it anywhere, open its hood, doors and tailgate | 9.15 |
+| 35 | **The farmers market on its own gravel lot** by the highway | 19.12 |
+| 36 | **The farmhands' pickup,** filled with six baskets before it goes, and **the hunters' pickup,** with animals in the bed and on the rack | 19.9 |
+| 37 | **Load your El Cajon:** open the tailgate, click to put a basket or an animal in, R for something else | 9.16 |
+| 38 | **Hal cooking** at the grill | 19.15 |
+| 39 | **The quiet:** birds by day, crickets at night, an owl early in the morning | 15.12 |
 
 ## Next, in Chris's order
 
@@ -75,7 +80,8 @@ One at a time. Stop after each so he can look. The plan is in [the home base](do
 | 6 | **A farm supply store and a car dealer** (Phase 17), and buying land (5.1) | Needs prices first |
 | 7 | **A vehicle for each worker** (17.5), bought on their own with money they earn | All fifteen models are improved. The farmhand's is approved. See [vehicles](vehicles/README.md) |
 | 8 | **Plant houses and supply drops** (7.8, 7.9) | Grows out of the hydroponic house |
-| 9 | **Move the butcher, the smokehouse and the market** (19.10 to 19.13): a proper building each for the first two, and a large site for the market, with room for furniture making and more | Asked for by Chris, Dec 27. Its spot in the order and the places are not picked yet |
+| 9 | **Move the butcher, the smokehouse and the market** (19.10 to 19.13): a proper building each for the first two, and a large site for the market, with room for furniture making and more | The market (19.12), the butcher (19.10) and the smokehouse (19.11) are built, waiting for a look. New trades (19.13) need a plan |
+| 10 | **People who feel alive** (19.16 to 19.19): nobody stands around, stats, a Foreman, one button that runs the farm | [The plan](docs/PEOPLE_PLAN.md) has five questions for Chris |
 
 ## Later: ideas written up, not in the order yet
 
@@ -85,7 +91,6 @@ Chris likes the direction. Each one needs a plan and a yes first.
 |---|---|
 | [Full names and more to say](docs/NPC_ROSTER.md) for Eli, Hal, Dale, Walt and Gus | Chris picks the final names and lines. Hal, Walt and Gus are already in the game. |
 | [Quick butchering in the field](docs/HUNTING_AND_CARGO.md) for less meat, or haul it whole for all of it | Nothing. Hauling it whole is already built. |
-| [The hunter's truck](docs/HUNTING_AND_CARGO.md), with a front rack and an open bed | A truck with a known source |
 | [Buildings you can walk into](docs/TOWN_INTERIORS.md), starting with one | An F9 before and after |
 | [Vern Bell](docs/TOWN_INTERIORS.md) and the light in his garage | A building you can walk into, and a character model |
 | [Marlene, Jo, Nina and Denny](docs/NPC_ROSTER.md) in town | A place for each to work, and character models |
@@ -111,10 +116,10 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Now | 1. One crop, the whole loop | `▒▒▒▒▒▒▒▒▒░` | 0 | 8 | 1 | 89% |
 | Now | 3. A real garden | `▒░░░░░░░░░` | 0 | 1 | 6 | 14% |
 | Now | 8. Fishing | `▒▒▒▒░░░░░░` | 0 | 2 | 3 | 40% |
-| Now | 9. Hunting | `▒▒▒▒▒░░░░░` | 0 | 10 | 10 | 50% |
+| Now | 9. Hunting | `▒▒▒▒▒▒░░░░` | 0 | 11 | 9 | 55% |
 | Now | 16. The farmhand and the fields | `▒▒▒▒▒▒▒░░░` | 0 | 9 | 4 | 69% |
 | Now | 18. The home base | `▒▒▒▒▒▒▒▒▒░` | 0 | 10 | 1 | 91% |
-| Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 9 | 5 | 64% |
+| Now | 19. Growing the business | `▒▒▒▒▒▒░░░░` | 0 | 12 | 7 | 63% |
 | Next | 7. Better ways to grow | `▒░░░░░░░░░` | 0 | 1 | 8 | 11% |
 | Next | 17. Buying equipment and vehicles | `░░░░░░░░░░` | 0 | 0 | 6 | 0% |
 | Later | 4. Building | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
@@ -122,7 +127,7 @@ Chris likes the direction. Each one needs a plan and a yes first.
 | Later | 6. The train stop | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
 | Later | 10. The second square mile | `░░░░░░░░░░` | 0 | 0 | 4 | 0% |
 | Later | 11. Give it away | `░░░░░░░░░░` | 0 | 0 | 5 | 0% |
-| Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 3 | 8 | 27% |
+| Later | 15. The look and the sound | `▒▒▒░░░░░░░` | 0 | 4 | 8 | 33% |
 | On hold | 2. The first square mile | `▒▒▒▒▒▒░░░░` | 0 | 7 | 5 | 58% |
 | On hold | 12. The ski hill | `░░░░░░░░░░` | 0 | 0 | 7 | 0% |
 | On hold | 13. Town shops | `▒▒░░░░░░░░` | 0 | 1 | 4 | 20% |
