@@ -29,21 +29,22 @@ Short plain answers. Do one task, keep the testing light, then stop.
 
 ### What is on GitHub
 
-Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using the hunting shed, the stand-ins for Phase 19, and ChatGPT's idea files. **Testers are playing the live site, and a push updates it: https://open-most-days.vercel.app. Ask Chris before you commit or push.** If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.**
+Everything up to Dec 27, 2026: the crew page, the bunkhouse, the hunter using the hunting shed, the stand-ins for Phase 19, and ChatGPT's idea files. Not committed yet: ChatGPT's names, lines and market names, the faster loading, and Owen and Tess as real farmhands. ChatGPT has pushed newer notes, so pull before a push, and keep both sides of this file. **Testers are playing the live site, and a push updates it: https://open-most-days.vercel.app. Ask Chris before you commit or push.** If `git status` shows changed files, they are newer work. **Do not undo, reset or clean them.**
 
 ### Where the work stands
 
 - The chicken coop (18.8) is built, committed and pushed.
 - The first steps for a new player (15.8) are built. Pushed.
 - All eight home base buildings are built. All of them wait for Chris to look: refresh, then find the small wooden signs around Home.
-- Checks on the last build: types clean, 612 tests pass, the site builds. The save is version 23 and old saves load.
-- Speed film, Dec 27, on low, on a new farm with the stand-ins in: 64.0 fps on average, slowest 1% 25.2 (63.0 and 26.2 before them). Under 60: Big Woods 54 (was 57) and Home after dark 58. Home 61, the garden 68, East Field 64, the Lake 66, the Crossroads 62. The picture stayed at 86 to 100% sharpness. It has not been run with the bunkhouse or every home base building up.
+- Checks on the last build: types clean, 625 tests pass, the site builds. The save is version 24 and old saves load.
+- Loading takes about half as long: 54 and 42 seconds, against 99 and 84 before, on the laptop on low, two loads each of the built site, one after the other.
+- Speed film, Dec 27, on low, on a new farm, with the faster loading: 66.2 fps on average, slowest 1% 26.3 (65.1 and 26.5 with the old loading, filmed right after). Under 60: Big Woods 57. Home 63, the garden 70, East Field 65, the Lake 66, the Crossroads 65, Home after dark 61. The picture stayed at 86 to 100% sharpness. It has not been run with Owen and Tess hired, the bunkhouse, or every home base building up.
 
 ### What is next
 
 Chris gave Claude the wheel on the order: build one thing, stop for a look and a compact, then go on.
 
-1. **Growing the business (Phase 19).** The hunter uses your hunting shed (19.1) and the crew page (19.2): built, waiting for a look. So is the bunkhouse (19.3). The new workers and the Millers' markets are stand-ins: they are there, but do nothing. All their names, lines, signs and colours are in `game/src/farm/cast.ts`, for ChatGPT's work to replace. Next is making them real, starting with two more farmhands (16.11, 18.9).
+1. **Growing the business (Phase 19).** The hunter uses your hunting shed (19.1) and the crew page (19.2): built, waiting for a look. So is the bunkhouse (19.3). Owen and Tess can be hired on the crew page once the bunkhouse is up (16.11), and you pick which strips of the field each farmhand works (18.9): built, waiting for a look. The other new workers and the Millers' markets are still stand-ins that do nothing. Their names, lines and signs are ChatGPT's, in `game/src/farm/cast.ts`. Next is more hunters (19.4).
 2. Drive, load and unload a pickup, and quick skinning (9.15 to 9.18). Chris approved Stage 1 driving and reuse of existing game systems; see [PLAYER_PICKUP.md](docs/PLAYER_PICKUP.md) for scope, source files and tests. Cargo and optional add-ons follow review; no Meshy.
 3. Fishing: the boat, more fish, somebody to fish for you (8.2 to 8.5).
 4. Then talking up close (16.12), the stores (Phase 17) and vehicles for the workers (17.5).
@@ -54,7 +55,9 @@ Asked for by Chris, Dec 27, spot in the order not picked yet: **the game fits it
 
 ### Known loose ends
 
-- ChatGPT's workers (`docs/NEW_WORKERS.md`) and Millers (`docs/MILLER_MARKETS.md`) have different names from the stand-ins in `game/src/farm/cast.ts`. They are not in the game yet. Ask Chris before swapping them in.
+- **Loading still takes 40 to 55 seconds** on the laptop, on low. The live site has the old, slower loading until the next push.
+- Owen and Tess look like Eli, in clothes of a slightly different colour, until they have bodies of their own. Their names are not on the bunkhouse doors yet.
+- ChatGPT's people, lines, hiring prices and market names are in the game as stand-ins (`game/src/farm/cast.ts`). Tess, Mae, Leah and Marlene still have the man's body. The new woman worker is on hold until Chris picks her for Meshy. The two market signs are lettering for now, not painted pictures.
 - The Meshy bunkhouse is on this laptop only, in `assets-library/incoming`. It is 186 MB and 5.9 million triangles in one piece, so it cannot go in the game or on GitHub as it is. The doors are not separate.
 - Chris approved the first step of driving the pickup: `docs/PLAYER_PICKUP.md`, task 9.15.
 - Suggested prices for machines and vehicles are in `docs/DECISIONS.md`, not in the game. ChatGPT's full list is `docs/STORE_PRICES.md`.

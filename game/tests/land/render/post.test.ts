@@ -34,15 +34,17 @@ describe('createPost', () => {
     const drawn: { scene: Scene; camera: Camera; frameId: number }[] = [];
     const nodeFrame = { frameId: 7, update: vi.fn(() => void nodeFrame.frameId++) };
     let fail = false;
-    vi.spyOn(RenderPipeline.prototype, 'render').mockImplementation(() => {
+    vi.spyOn(PassNode.prototype, 'updateBefore').mockImplementation(function (this: PassNode) {
       if (fail) throw new Error('lost the device');
-      drawn.push({ scene: scenePass!.scene as Scene, camera: scenePass!.camera, frameId: nodeFrame.frameId });
+      drawn.push({ scene: this.scene as Scene, camera: this.camera, frameId: nodeFrame.frameId });
     });
-    const renderer = { toneMapping: 0, outputColorSpace: 'srgb', backend: {}, _nodes: { nodeFrame } } as unknown as WebGPURenderer;
+    const finished = vi.spyOn(RenderPipeline.prototype, 'render').mockImplementation(() => {});
+    const set = { target: null as unknown, mrt: null as unknown };
+    const renderer = { toneMapping: 0, outputColorSpace: 'srgb', backend: {}, _nodes: { nodeFrame }, getRenderTarget: () => set.target, setRenderTarget: (t: unknown) => { set.target = t; }, getMRT: () => set.mrt, setMRT: (m: unknown) => { set.mrt = m; } } as unknown as WebGPURenderer;
     const scene = new Scene(), camera = new PerspectiveCamera();
     const post = createPost(renderer, scene, camera, 'low');
     expect(scenePass).not.toBeNull();
-    return { post, scene, camera, pass: scenePass!, drawn, nodeFrame, failNext: (on: boolean) => (fail = on) };
+    return { post, scene, camera, pass: scenePass!, drawn, finished, set, nodeFrame, failNext: (on: boolean) => (fail = on) };
   };
 
   it('draws its own scene and camera, or another for a one-off, and then goes back to its own', () => {
@@ -80,4 +82,20 @@ describe('createPost', () => {
     expect(drawn[2].frameId).toBe(20);
   });
 
+  it('draws the scene itself, once, before the pipeline finishes the picture', () => {
+    const { post, pass, drawn, finished } = make();
+    post.render();
+    expect(drawn).toHaveLength(1);
+    expect(finished).toHaveBeenCalledOnce();
+    expect(pass.updateBeforeType).toBe('none'); // or the pipeline would draw it again
+  });
+
+  it('compiles for where the scene is drawn, and puts the target back, even after a failure', () => {
+    const { post, pass, set } = make();
+    expect(post.into(() => set.target)).toBe(pass.renderTarget);
+    expect(pass.renderTarget.samples).toBe(4);
+    expect(set.target).toBeNull();
+    expect(() => post.into(() => { throw new Error('no'); })).toThrow('no');
+    expect(set.target).toBeNull();
+  });
 });

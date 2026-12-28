@@ -34,7 +34,7 @@ Claude Code does not have to wait for any of these to start building.
 
 **Where these stand (Dec 27):** jobs 1 and 2 are written. The bunkhouse picture is approved, and one raw Meshy model of it exists, so do not make another. The woman worker (Tess and Mae) and the three fish have approved pictures only. Both are on hold: no Meshy until Chris picks them and the budget. If anything below disagrees with the latest approved handoff above, the handoff wins.
 
-**Already in the game as stand-ins (Dec 27):** the bunkhouse, the Millers' two markets, and all the new people, with made-up names. Your work replaces them. The placeholders are: farmhands Cody and Russ, hunters Ray and Wes, fishing workers Otis and Lyle, Tom Miller in town, Marlene Miller at the farm, and Boyd and Len, who hunt for themselves. The signs say MILLER'S MARKET and MILLER FARM STAND. You may keep any of these or write better ones. Hand over the files below as planned. Claude Code puts them in.
+**Already in the game as stand-ins (Dec 27):** the bunkhouse, the Millers' two markets, and all the new people, with the names, lines and hiring prices you wrote. Owen and Tess are real now: you can hire them and they work. The first name for each market was used: **Miller's Corner Market** in town, run by Leah, and **Back Forty Farm Market** by the farm, run by Marlene. Chris said yes on Dec 27. The two painted signs can be made now, with those exact words. Dean and Sam are not in the game yet.
 
 ### 1. The people you can hire
 

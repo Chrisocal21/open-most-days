@@ -5,7 +5,7 @@
  * camera to add your own things to. `valley` answers questions about the ground. Each frame, move the camera, then call
  * `update(dt)` and `render()`.
  */
-import { PerspectiveCamera, Scene, type WebGPURenderer } from 'three/webgpu';
+import { BoxGeometry, Mesh, MeshStandardNodeMaterial, PerspectiveCamera, Scene, type Light, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { isLake, listenerPlace } from './audio/place';
 import { createSoundscape, silentSoundscape, type Soundscape } from './audio/soundscape';
 import { viewpointPose } from './camera/viewpoints';
@@ -13,7 +13,7 @@ import { GROUND_COVER_LAYER, createGroundCover, loadFlowerCards } from './plants
 import { IMPOSTOR_LAYER, bakeImpostors, createImpostorLayer } from './plants/impostor';
 import { createPlantMaterials, loadBarkSets, loadCards, setPlantLight } from './plants/material';
 import { createWind, gustAt, setWind, updateWind, windUniforms, type WindState } from './plants/wind';
-import { compileTogether } from './render/compile';
+import { compileInTurn, compileTogether, type Compiler } from './render/compile';
 import { setGrade } from './render/grade';
 import { gpuDone } from './render/pacing';
 import { createPost, type Post } from './render/post';
@@ -57,6 +57,8 @@ export type { Soundscape } from './audio/soundscape';
 
 /** The camera's field of view (degrees). */
 const CAMERA_FOV = 55;
+/** Used while loading only: nothing in the game is on it. */
+const SPECK_LAYER = 30;
 /** The lake's mirror shows the forest only within this many metres of the shore (beyond, the lake is a sliver on screen). */
 const MIRROR_PLANTS = 400;
 
@@ -244,11 +246,33 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
   update(0);
   light(Infinity);
 
-  // what the opening view shows compiles now, then one frame is drawn (its shadow passes make pipelines of their own)
+  // what the opening view shows starts compiling now, and goes on while the caller adds its own things: `warm` waits for it
   say('shaders', 0);
-  await compileTogether(renderer, scene, camera);
-  post.render(); // also compiles the pipeline's own quad materials
-  await gpuDone(renderer)?.();
+  const compiler: Compiler = { compileAsync: (o, c, s) => post.into(() => renderer.compileAsync(o, c, s as Scene)) }; // three takes the target before it first waits
+  const land = compileTogether(compiler, scene, camera);
+  land.catch(() => {}); // reported by `warm`
+
+  /**
+   * Draw the shadow passes and nothing else, by showing the camera a single speck. Their shaders can only be made by drawing
+   * them, one after another: asked for first, the chip works through them while the others are written (8 s less on the laptop).
+   */
+  const shadowsOnly = () => {
+    const speck = new Mesh(new BoxGeometry(0.01, 0.01, 0.01), new MeshStandardNodeMaterial()), lights: Object3D[] = [], { mask } = camera.layers;
+    scene.traverse((o) => { if ((o as Light).isLight) lights.push(o); });
+    speck.receiveShadow = true; speck.frustumCulled = false;
+    speck.position.copy(camera.position);
+    speck.layers.set(SPECK_LAYER);
+    for (const l of lights) l.layers.enable(SPECK_LAYER);
+    camera.layers.set(SPECK_LAYER);
+    scene.add(speck);
+    try { post.render(); } finally {
+      scene.remove(speck);
+      camera.layers.mask = mask;
+      for (const l of lights) l.layers.disable(SPECK_LAYER);
+      speck.geometry.dispose();
+      speck.material.dispose();
+    }
+  };
 
   return {
     renderer, backend, post, scene, camera, valley, data, clock, layout, tier, cached, wind, update, resize,
@@ -260,15 +284,17 @@ export async function createLandscape(o: LandscapeOptions): Promise<Landscape> {
     async warm() {
       update(0);
       light(Infinity);
-      await compileTogether(renderer, scene, camera);
-      post.render();
+      await land;
+      shadowsOnly();
+      await compileInTurn(compiler, scene, camera);
+      post.render(); // what is left: the pipeline's own quads
       await gpuDone(renderer)?.();
     },
     setHour(hour) {
       clock.jumpTo(hour);
       light(Infinity);
     },
-    compileRest: () => veg.compile(() => cover.compile(() => sky.withNight(() => compileTogether(renderer, scene, camera)))).then(() => {}),
+    compileRest: () => veg.compile(() => cover.compile(() => sky.withNight(() => compileTogether(compiler, scene, camera)))).then(() => {}),
   };
 }
 

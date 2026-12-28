@@ -2,7 +2,7 @@
 import { KINDS, NATURE, type Kind } from '../animals/kinds';
 import { BUILDS, BUILD_IDS, has } from '../farm/base';
 import { BUTCHERY, BUTCHER_NAME, cutsReady } from '../farm/butcher';
-import { EXTRAS, BEDS, freeBeds } from '../farm/cast';
+import { EXTRAS, BEDS, MATES, freeBeds } from '../farm/cast';
 import { CLERK_NAME } from '../farm/clerk';
 import { FEEDER_HOLDS, NESTS_HOLD, feedLeft } from '../farm/coop';
 import type { Farmhand } from '../farm/farmhand';
@@ -14,10 +14,11 @@ import { calls } from '../farm/huntShed';
 import type { Hunter } from '../farm/hunter';
 import { FOOD, SMOKABLE, SMOKES } from '../farm/kitchen';
 import { inStock, nameOf, sellFur } from '../farm/market';
-import { JOBS, needs, report, type Job } from '../farm/needs';
+import { JOBS, needs, report, workers, type Job, type MateId, type Worker } from '../farm/needs';
+import { STRIPS } from '../farm/field';
 import { SMOKERY, SMOKER_NAME, bagged, fireOut, hanging } from '../farm/smokehouse';
 import { CRATE_HOLDS, ROWS, crateValue, crated } from '../farm/hydro';
-import { PEOPLE, hirePerson, putToWork, roster, type PersonId } from '../farm/roster';
+import { PEOPLE, hirePerson, needsBed, putToWork, roster, type PersonId } from '../farm/roster';
 import { SILO_HOLDS, market, offer, sellCorn } from '../farm/silos';
 import { HELP } from '../farm/stand';
 import { CRATEFUL, KEPT, STORAGE_HOLDS, crateMoney, held, waiting } from '../farm/storage';
@@ -39,12 +40,12 @@ const item = (into: Element, title: string, press: () => void) => { const row = 
 /** A strip of numbers. */
 const numbers = (into: Element, names: string[]) => { const box = make('div', into, 'sum'), all = names.map((n) => { const c = make('div', box), b = make('b', c); c.append(n); return b; }); return (...now: string[]) => now.forEach((t, i) => set(all[i], t)); };
 
-export type FarmApps = { gardening: Gardening; hand: Farmhand; hunter(): Hunter | null; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
-export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps): Record<AppId, App> {
+export type FarmApps = { gardening: Gardening; hand: Farmhand; mates: Map<MateId, Farmhand>; hunter(): Hunter | null; sky(): { hours: number; wind: Parameters<typeof weather>[1] }; go(app: AppId): void; openMap(): void };
+export function farmApps({ gardening, hand, mates, hunter, sky, go, openMap }: FarmApps): Record<AppId, App> {
   const { garden } = gardening;
   const apps: Record<AppId, App> = {
     jobs: { page(into, turned) {
-      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, hunter: hunter()?.doing });
+      const did = () => { gardening.changed(); fill(); }, crew = () => roster(garden, { farmhand: hand.doing, owen: mates.get('owen')?.doing, tess: mates.get('tess')?.doing, hunter: hunter()?.doing });
       let who: PersonId | null = null;
       const list = make('div', into);
       make('p', list, 'small', 'Pick somebody to see what they do and to give them jobs. You pay to hire once, and never again.');
@@ -55,7 +56,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       });
       make('h3', list, '', 'Coming later');
       const beds = make('p', list, 'small'); // stand-ins, see cast.ts
-      for (const p of EXTRAS.filter((e) => e.yours)) { const row = make('div', list, 'line'), words = make('span', row); make('b', words, '', `${p.name}, ${p.work.toLowerCase()}`); make('small', words, '', 'Not for hire yet'); }
+      for (const p of EXTRAS.filter((e) => e.yours && !(e.id in MATES))) { const row = make('div', list, 'line'), words = make('span', row); make('b', words, '', `${p.name}, ${p.work.toLowerCase()}`); make('small', words, '', `${p.yours!.good}. ${dollars(p.yours!.fee)} once, not for hire yet`); }
       /** One page for each, made the first time it is opened. */
       const pages = new Map<PersonId, { box: HTMLElement; fill(): void }>();
       const page = (id: PersonId) => {
@@ -64,18 +65,36 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         return p;
       };
       const share = (id: 'hunter' | 'smoke') => (box: HTMLElement) => { const app = apps[id]; return 'page' in app ? app.page(box, turned) : { fill() {} }; }; // the same page as their own app
-      const PAGES: Record<PersonId, (box: HTMLElement) => { fill(): void }> = {
-        farmhand: (box) => {
-          const count = numbers(box, ['Plants', 'Ripe', 'Dry']), saying = make('p', box, 'small'), both = make('div', box, 'row'), all = (on: boolean) => { for (const j of JOBS) garden.hand.jobs[j] = on; did(); };
+      /** What a farmhand does: the jobs, and which strips of the field are theirs. */
+      const farmhand = (box: HTMLElement, me: () => Worker, him: () => Farmhand | undefined) => {
+          const count = numbers(box, ['Plants', 'Ripe', 'Dry']), saying = make('p', box, 'small'), both = make('div', box, 'row'), all = (on: boolean) => { for (const j of JOBS) me().jobs[j] = on; did(); };
           button(both, '', 'Do everything', () => all(true)); button(both, '', 'Stop all', () => all(false));
-          const rows = JOBS.map((job) => ({ job, ...toggle(box, NAMES[job], (on) => { garden.hand.jobs[job] = on; did(); }) }));
+          const rows = JOBS.map((job) => ({ job, ...toggle(box, NAMES[job], (on) => { me().jobs[job] = on; did(); }) }));
+          make('h3', box, '', 'Strips of the field');
+          const says = make('p', box, 'small'), row = make('div', box, 'row strips'), strips = STRIPS.map((_, i) => button(row, '', `${i + 1}`, () => { me().strips[i] = !me().strips[i]; did(); }));
           return { fill() {
-            const n = needs(garden), r = report(garden, n), { jobs } = garden.hand;
+            const n = needs(garden, me()), r = report(garden, n, me()), { jobs } = me(), hand = him(), others = workers(garden).filter((w) => w !== me());
+            set(says, `1 is the north end, by the house. ${others.length ? 'Share them out so everybody has some, or let two work the same ones.' : 'Turn some off to keep them for yourself.'}`);
+            strips.forEach((b, i) => { b.setAttribute('aria-pressed', `${me().strips[i]}`); b.title = `Strip ${i + 1}${others.some((w) => w.strips[i]) ? ', somebody else works it too' : ''}`; });
             count(`${n.planted}`, `${total(n.count)}`, `${n.dry.length}`);
-            for (const { job, row, need, tick } of rows) { set(need, r[job].text); tick.checked = jobs[job]; row.classList.toggle('wants', r[job].wants && !jobs[job]); row.classList.toggle('now', hand.job === job); }
-            set(saying, `Right now: ${JOBS.some((j) => jobs[j]) || hand.job ? hand.doing : 'waiting for a job. Turn one on below.'}`);
+            for (const { job, row, need, tick } of rows) { set(need, r[job].text); tick.checked = jobs[job]; row.classList.toggle('wants', r[job].wants && !jobs[job]); row.classList.toggle('now', hand?.job === job); }
+            set(saying, `Right now: ${JOBS.some((j) => jobs[j]) || hand?.job ? hand?.doing ?? 'On the way over' : 'waiting for a job. Turn one on below.'}`);
           } };
-        },
+      };
+      /** One you hire: first what it costs, then the same page as Eli's. */
+      const mate = (id: MateId) => (box: HTMLElement) => {
+        const { yours, lines, name } = MATES[id], first = name.split(' ')[0], offer = make('div', box), work = make('div', box);
+        make('p', offer, '', `"${lines[0]}"`); make('p', offer, 'small', `${yours!.good}. ${first} does everything Eli does, with a basket and jobs of ${first === 'Owen' ? 'his' : 'her'} own.`);
+        const why = make('p', offer, 'small'), take = button(make('div', offer, 'row'), '', `Hire, ${dollars(yours!.fee)}`, () => { if (hirePerson(garden, id)) did(); }), page = farmhand(work, () => garden.mates[id], () => mates.get(id));
+        return { fill() {
+          const { hired } = garden.mates[id], bed = needsBed(garden, id), poor = garden.stand.cash < yours!.fee;
+          offer.hidden = hired; work.hidden = !hired; take.disabled = bed || poor;
+          set(why, bed ? `${first} needs a bed. Build the bunkhouse first, on the grass by the drive.` : poor ? `You pay once. You have ${dollars(garden.stand.cash)} on you.` : 'You pay once, and never again.');
+          if (hired) page.fill();
+        } };
+      };
+      const PAGES: Record<PersonId, (box: HTMLElement) => { fill(): void }> = {
+        farmhand: (box) => farmhand(box, () => garden.hand, () => hand), owen: mate('owen'), tess: mate('tess'),
         hunter: share('hunter'), smoker: share('smoke'),
         butcher: (box) => {
           const { butcher, stand } = garden, count = numbers(box, ['To cut', 'Cuts ready', 'Cut so far']);
@@ -95,7 +114,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       };
       function fill() {
         list.hidden = who !== null;
-        set(beds, has(garden, 'bunkhouse') ? `The bunkhouse has ${BEDS.length} beds, and ${freeBeds()} are free. These people are waiting outside it.` : 'They will need a bed. Build the bunkhouse first, on the grass by the drive.');
+        set(beds, has(garden, 'bunkhouse') ? `The bunkhouse has ${BEDS.length} beds, and ${freeBeds(garden)} are free. These people are waiting outside it.` : 'They will need a bed. Build the bunkhouse first, on the grass by the drive.');
         if (who) page(who).fill();
         for (const [id, p] of pages) p.box.hidden = id !== who;
         if (who) return;
@@ -117,7 +136,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
       const some = button(sells, '', '', () => { if (sellCorn(garden, LOT)) did(); }), rest = button(sells, '', '', () => { if (sellCorn(garden, SILO_HOLDS)) did(); });
       const shed = make('div', into); make('h3', shed, '', 'The farm storage');
       const crates = numbers(shed, ['Stored', 'Crates packed', 'Crates worth']), about = make('p', shed, 'small'), stores = make('p', shed, 'small');
-      const save = toggle(shed, 'Keep vegetables and berries', (on) => { garden.storage.keep = on; did(); }), packer = toggle(shed, 'The farmhand packs crates', (on) => { garden.hand.jobs.pack = on; did(); });
+      const save = toggle(shed, 'Keep vegetables and berries', (on) => { garden.storage.keep = on; did(); }), packer = toggle(shed, 'Eli packs crates', (on) => { garden.hand.jobs.pack = on; did(); });
       function storage() {
         shed.hidden = !has(garden, 'storage');
         if (shed.hidden) return;
@@ -139,7 +158,7 @@ export function farmApps({ gardening, hand, hunter, sky, go, openMap }: FarmApps
         set(send.need, s.send ? `It picks up in ${h} hour${h === 1 ? '' : 's'}, and pays you right away` : 'Turned off. It waits in the crates for you'); send.tick.checked = s.send;
       }
       const pen = make('div', into); make('h3', pen, '', 'The chicken coop');
-      const eggs = numbers(pen, ['Eggs in the nests', 'Corn left', 'Laid so far']), feeding = make('p', pen, 'small'), tends = toggle(pen, 'The farmhand looks after the hens', (on) => { garden.hand.jobs.hens = on; did(); });
+      const eggs = numbers(pen, ['Eggs in the nests', 'Corn left', 'Laid so far']), feeding = make('p', pen, 'small'), tends = toggle(pen, 'Eli looks after the hens', (on) => { garden.hand.jobs.hens = on; did(); });
       function coop() {
         pen.hidden = !has(garden, 'coop');
         if (pen.hidden) return;

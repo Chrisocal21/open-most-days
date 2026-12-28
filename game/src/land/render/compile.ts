@@ -26,6 +26,13 @@ const pipelineKey = (o: Drawable, m: Material) =>
  * (with no render target set) are the ones the pass uses: GPU pipelines are keyed on those (checked in the valley).
  */
 export function compileTogether(renderer: Compiler, root: Object3D, camera: Camera, scene: Object3D = root): Promise<void> {
+  const calls = distinct(root, camera).map((o) => renderer.compileAsync(o, camera, scene));
+  calls.push(renderer.compileAsync(root, camera, scene));
+  return Promise.all(calls).then(() => {});
+}
+
+/** One object for each distinct pipeline in what `camera` can see. */
+function distinct(root: Object3D, camera: Camera): Object3D[] {
   const firsts = new Map<string, Object3D>();
   root.traverseVisible((o: Drawable) => {
     if (!o.material || !o.layers.test(camera.layers)) return;
@@ -34,7 +41,20 @@ export function compileTogether(renderer: Compiler, root: Object3D, camera: Came
       if (!firsts.has(k)) firsts.set(k, o);
     }
   });
-  const calls = [...new Set(firsts.values())].map((o) => renderer.compileAsync(o, camera, scene));
-  calls.push(renderer.compileAsync(root, camera, scene));
-  return Promise.all(calls).then(() => {});
+  return [...new Set(firsts.values())];
+}
+
+/**
+ * The same, some at a time, for a scene that stays as it is until this is done (the loading screen).
+ *
+ * Why: started all at once, the calls take turns writing their shaders, so none is finished until nearly all are, and the
+ * graphics chip waits about 11 s for its first one (measured on the laptop). Some at a time, the first is ready at once and
+ * the chip builds while the rest are written.
+ */
+export async function compileInTurn(renderer: Compiler, root: Object3D, camera: Camera, scene: Object3D = root, atOnce = 40): Promise<void> {
+  const waiting = distinct(root, camera), building: Promise<void>[] = [];
+  const write = async () => { for (let o = waiting.shift(); o; o = waiting.shift()) await renderer.compileAsync(o, camera, scene); };
+  for (let i = 0; i < atOnce; i++) building.push(write());
+  await Promise.all(building);
+  await renderer.compileAsync(root, camera, scene);
 }

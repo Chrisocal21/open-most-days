@@ -323,7 +323,7 @@ Like the hired workers in farming sims. Added by Chris, Dec 26. Comes right afte
 - [~] 16.8 Slower crops, and time you can stop, slow down or speed up without changing how fast anyone works. [claude] Built: `[` and `]`, or the buttons on the phone. Crops and drying take three times as long.
 - [~] 16.9 The whole home field: the tractor plows and seeds all of it, and sprinklers water it. [claude] Built: 1,019 beds in eight strips, up from 60. The corner by the barn stays yours. The harvester (16.10) brings it in.
 - [~] 16.10 A harvester, a grain trailer and a grain truck, made in code from the free kit (Apache 2.0). No Meshy. [claude] Built: one job, Harvest the field. He cuts every ripe strip, pours it into the truck and then the trailer, and drives both to the market.
-- [ ] 16.11 Two more farmhands to hire, who split the jobs between them
+- [~] 16.11 Two more farmhands to hire, who split the jobs between them. [claude] Owen ($300) and Tess ($400), on the crew page once the bunkhouse is up
 - [ ] 16.12 Walk up to anyone and talk, like in Dune: the view moves in on their face and you pick what to say
 
 **Stop and look:** does the farm earn on its own while you garden?
@@ -353,7 +353,7 @@ A place at Home for each part of the business. Added by Chris, Dec 27. The plan,
 - [~] 18.6 A fishing shed: clean fish into fillets, and keep them on ice. [claude] Built: $450, beside the drive in front of the house. Hold at the table to clean a fish into a tray of fillets: bluegill $6 (whole $4), pike $18 (whole $12). The ice chest keeps 60 fish and trays, and nothing spoils. You carry up to 20 trays to the Fish fridge at the market. The rods on the wall are only for show. Nobody works there for you yet.
 - [~] 18.7 A hydroponic house. [claude] Built: $1,200, in the empty pasture east of the farmhouse. Lettuce, strawberries and tomatoes grow in water channels, a little faster than in soil. It plants, waters and picks itself into crates by the door (240 in all). The store in town picks them up every 6 hours and pays the market price, even while the game is closed. Or turn that off on the phone and take them yourself. You can also pick by hand. No power or plant food to look after yet (7.5).
 - [~] 18.8 The chicken coop: hens, feeding and eggs. [claude] Built: $400, at the coop that was already standing by the garden. A fenced yard with an open gate, a feeder, water and three nest boxes. Five hens with names walk, peck, step out of your way and go in at night. One ear of corn makes 4 eggs, about 3 eggs an hour in all, and they sell for $2 each from a new Eggs fridge at the market. Do it by hand, or turn on "Look after the hens" and the farmhand brings corn and sells the eggs. With no corn they stop laying and nothing worse. The hens are drawn in code, so no Meshy. No sound yet, and no egg meals.
-- [ ] 18.9 Pick which field each farmhand works
+- [~] 18.9 Pick which field each farmhand works. [claude] You pick which of the eight strips each one works
 
 **Stop and look:** does every part of the business have its place, and does it all sell?
 

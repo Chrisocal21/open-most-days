@@ -2,8 +2,8 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshStandardNodeMaterial, SRGBColorSpace } from 'three/webgpu';
 import { texture, uv } from 'three/tsl';
 
-export type Sign = { text: string; x: number; y: number; z: number; yaw: number; w: number; h: number; style: 'board' | 'warn' | 'depot' | 'paint' };
-const INK: Record<Sign['style'], [string, string]> = { board: ['#cfc4ab', '#3a2c22'], warn: ['#c9691c', '#1c1712'], depot: ['#e4dcc6', '#5b2a20'], paint: ['#b3b9ba', '#2f4468'] };
+export type Sign = { text: string; x: number; y: number; z: number; yaw: number; w: number; h: number; style: 'board' | 'warn' | 'depot' | 'navy' | 'paint' };
+const INK: Record<Sign['style'], [string, string]> = { board: ['#cfc4ab', '#3a2c22'], warn: ['#c9691c', '#1c1712'], depot: ['#e4dcc6', '#5b2a20'], navy: ['#e4dcc6', '#263a5c'], paint: ['#b3b9ba', '#2f4468'] };
 
 export function createSigns(signs: Sign[]): Mesh {
   const W = 1024, ROW = 96, keys = [...new Set(signs.map((s) => `${s.style}|${s.text}`))], H = 2 ** Math.ceil(Math.log2((ROW * Math.ceil(keys.length / 2)) || 1));
@@ -14,7 +14,7 @@ export function createSigns(signs: Sign[]): Mesh {
     g.save(); g.beginPath(); g.rect(x, y, cell, ROW); g.clip();
     g.fillStyle = back; g.fillRect(x, y, cell, ROW);
     if (style !== 'paint') { g.strokeStyle = ink; g.lineWidth = 5; g.strokeRect(x + 9, y + 9, cell - 18, ROW - 18); }
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold 62px ${style === 'depot' ? 'Georgia, serif' : 'Arial Narrow, Arial, sans-serif'}`;
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold 62px ${style === 'depot' || style === 'navy' ? 'Georgia, serif' : 'Arial Narrow, Arial, sans-serif'}`;
     g.fillText(text, x + cell / 2, y + ROW / 2 + 4, cell - 48);
     // sun and weather
     for (let q = 0; q < 500; q++) { const a = Math.abs(Math.sin(q * 12.9 + i) * 43758.5) % 1, b = Math.abs(Math.sin(q * 78.2 + i) * 9631.7) % 1; g.fillStyle = q % 3 ? back : '#7d7264'; g.globalAlpha = 0.4; g.fillRect(x + a * cell, y + b * ROW, 1 + ((q * 7) % 9), 1.5); }

@@ -235,6 +235,9 @@ body:has(#phone[open]) #purse { visibility: hidden; }
 #phone p.small { margin: 8px 0; }
 #phone .row { display: flex; gap: 8px; margin: 8px 0; }
 #phone .row button { flex: 1; }
+#phone .strips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+#phone .strips button { padding: 0.4rem 0; opacity: 0.6; }
+#phone .strips button[aria-pressed='true'] { background: #5f8f3c; opacity: 1; }
 #phone .sum { display: flex; gap: 6px; }
 #phone .sum div { flex: 1; padding: 0.55rem 0.2rem; border-radius: 12px; background: #0f0d0a80; text-align: center; font: 12px/1.4 system-ui, sans-serif; color: #e5ddd0c4; }
 #phone .sum b { display: block; font-size: 19px; }

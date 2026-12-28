@@ -10,7 +10,7 @@ import { BASKET, carried, total, type Garden } from '../farm/garden';
 import { CLOTHES, GARMENTS, lacking } from '../farm/hunt';
 import { kitchenWork } from '../farm/kitchen';
 import { PRODUCT_IDS, inStock, nameOf, priceOf, selling, soldOf, type ProductId } from '../farm/market';
-import { needs } from '../farm/needs';
+import { everyone, needs } from '../farm/needs';
 import { CRATE_HOLDS, crated } from '../farm/hydro';
 import { roomInSilos } from '../farm/silos';
 import { roomInStorage } from '../farm/storage';
@@ -30,7 +30,7 @@ export type Note = { app: AppId; tone: Tone; title: string; detail: string };
 export const WORTH_IT = 50;
 /** Everything that could do with you, the most pressing first. `stuck` ones put a dot on their app; `wait` ones are only ideas. */
 export function notes(g: Garden): Note[] {
-  const out: Note[] = [], n = needs(g), { jobs } = g.hand, line = supplyLine(g).next, ripe = total(n.count), { box } = g.stand, grill = kitchenWork(g).off;
+  const out: Note[] = [], all = everyone(g), n = needs(g, all), { jobs } = all, line = supplyLine(g).next, ripe = total(n.count), { box } = g.stand, grill = kitchenWork(g).off;
   const stuck = (app: AppId, title: string, detail: string) => out.push({ app, tone: 'stuck', title, detail });
   if (line.tone === 'stuck') stuck(line.at === 'smoke' ? 'smoke' : 'supply', line.title, line.detail);
   if (carried(g) >= BASKET * 0.75) stuck('jobs', 'Your basket is nearly full', g.clerk.works ? `Hand it to ${CLERK_NAME} at the market.` : 'Put it out at the market.');

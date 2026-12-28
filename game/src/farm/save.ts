@@ -17,13 +17,13 @@ import { FIREBOX, HANGERS, SMOKE_BAG, SMOKING, WOODPILE, newSmokehouse, type Smo
 import { TUNE_IDS, type TuneId } from './garage';
 import { SILO_HOLDS, newSilos, type Silos } from './silos';
 import { KEPT, STORAGE_HOLDS, VISITS, newStorage, type Storage } from './storage';
-import { JOBS, newHand, type Grain, type Job } from './needs';
+import { GOOD_AT, JOBS, MATE_IDS, newHand, newMates, type Grain, type Job, type Mate, type MateId } from './needs';
 import { settle } from './machines';
 import { CRATE, MOST_BARRELS, type Barrel } from './planters';
 import { STORE as ROOM, newClerk, newStand, type Clerk } from './stand';
 import { BASKET, CROPS, CROP_IDS, DRY_HOURS, MOST_BEDS, away, bedKey, newGarden, none, type CropId, type Garden, type Goods } from './garden';
 
-export const VERSION = 23, SQUARE = '0,0';
+export const VERSION = 24, SQUARE = '0,0';
 type SavedBed = { x: number; z: number; wet: number; plant: { crop: string; planted: number; grown: number; set: number[] } | null; box?: true };
 export type SaveFile = {
   version: number;
@@ -33,7 +33,9 @@ export type SaveFile = {
   basket: Goods;
   /** Since version 2. Counted by crop since version 3. */
   stand: { shelf: Goods; box: number; cash: number; since: Goods; /** Since version 12. */ sold: Goods; /** Since version 9: what is not being sold. */ held: ProductId[] };
-  hand: { jobs: Record<Job, boolean>; load: Goods; /** Since version 15. */ grain: Grain };
+  hand: { jobs: Record<Job, boolean>; load: Goods; /** Since version 15. */ grain: Grain; /** Since version 24: which strips of the field are his. */ strips: boolean[] };
+  /** Since version 24: the farmhands you can hire. */
+  mates: Record<MateId, Mate>;
   /** Since version 7. */
   kitchen: { fish: { bluegill: number; pike: number }; grill: Grilling[]; /** Since version 11, with `sold`. */ pot: { done: number } | null; out: Foods; since: Foods; sold: Foods };
   /** Since version 8. Whole animals and cuts since version 11; before that it was all just meat. */
@@ -69,7 +71,7 @@ const byCrop = (f: (c: CropId) => number): Goods => { const g = none(); for (con
 const packShop = (s: ButcherShop): ButcherShop => ({ ...structuredClone(s), part: round(s.part), rack: s.rack.map((h) => h && { kind: h.kind, done: round(h.done) }) });
 export const pack = (g: Garden, now: Date): SaveFile => ({
   version: VERSION, savedAt: now.toISOString(), hours: round(g.hours), basket: { ...g.basket },
-  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])), sold: { ...g.stand.sold }, held: [...g.stand.held] }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load }, grain: structuredClone(g.hand.grain) },
+  stand: { ...g.stand, shelf: { ...g.stand.shelf }, since: byCrop((c) => round(g.stand.since[c])), sold: { ...g.stand.sold }, held: [...g.stand.held] }, hand: { jobs: { ...g.hand.jobs }, load: { ...g.hand.load }, grain: structuredClone(g.hand.grain), strips: [...g.hand.strips] }, mates: structuredClone(g.mates),
   kitchen: { fish: { ...g.kitchen.fish }, grill: g.kitchen.grill.map((s) => s && { what: s.what, done: round(s.done) }), pot: g.kitchen.pot && { done: round(g.kitchen.pot.done) }, sold: { ...g.kitchen.sold }, out: { ...g.kitchen.out }, since: Object.fromEntries(FOOD_IDS.map((f) => [f, round(g.kitchen.since[f])])) as Foods },
   hunt: structuredClone(g.hunt), clerk: { ...g.clerk }, butcher: packShop(g.butcher), shed: { ...packShop(g.shed), next: round(g.shed.next) }, fishShed: { ...structuredClone(g.fishShed), part: round(g.fishShed.part) },
   smoke: { ...structuredClone(g.smoke), fire: round(g.smoke.fire), hooks: g.smoke.hooks.map((h) => h && { what: h.what, done: round(h.done) }) },
@@ -112,6 +114,7 @@ const upgrade = (f: SaveFile): SaveFile => {
   if (f.version < 21) f = { ...f, version: 21, fishShed: newFishShed() }; // the fishing shed came in, and fillets with it
   if (f.version < 22) f = { ...f, version: 22, hydro: newHydro() }; // the hydroponic house came in
   if (f.version < 23) f = { ...f, version: 23, coop: newCoop() }; // the hens came in, and eggs with them
+  if (f.version < 24) f = { ...f, version: 24, hand: { ...f.hand, strips: newHand().strips }, mates: newMates() }; // Owen and Tess came in, and strips of the field for each
   return f;
 };
 
@@ -123,7 +126,7 @@ export function unpack(file: SaveFile): Garden {
   g.stand = { shelf: none(), box: whole(f.stand?.box, 1e9), cash: whole(f.stand?.cash, 1e9), since: none(), sold: none(), held: PRODUCT_IDS.filter((p) => f.stand?.held?.includes?.(p)) };
   for (const c of CROP_IDS) {
     g.stand.shelf[c] = whole(f.stand?.shelf?.[c], ROOM); g.stand.since[c] = num(f.stand?.since?.[c], 0, 1, 0); g.stand.sold[c] = whole(f.stand?.sold?.[c], 1e9);
-    g.basket[c] = whole(f.basket?.[c], BASKET); g.hand.load[c] = whole(f.hand?.load?.[c], BASKET);
+    g.basket[c] = whole(f.basket?.[c], BASKET);
     for (const m of ['tank', 'truck', 'trailer'] as const) g.hand.grain[m][c] = whole(f.hand?.grain?.[m]?.[c], ROOM);
   }
   settle(g.hand.grain); // the machines are parked again, so what was still in the tank goes where it was going
@@ -171,7 +174,13 @@ export function unpack(file: SaveFile): Garden {
   let left = STORAGE_HOLDS;
   for (const c of KEPT) { left -= g.storage.loose[c] = whole(store?.loose?.[c], left); g.storage.crates[c] = whole(store?.crates?.[c], ROOM); }
   g.clerk.works = f.clerk?.works !== false;
-  for (const j of JOBS) g.hand.jobs[j] = f.hand?.jobs?.[j] === true;
+  for (const [w, from, most] of [[g.hand, f.hand, BASKET], ...MATE_IDS.map((id) => [g.mates[id], f.mates?.[id], GOOD_AT[id].holds] as const)] as const) {
+    for (const j of JOBS) w.jobs[j] = from?.jobs?.[j] === true;
+    w.strips = w.strips.map((_, i) => from?.strips?.[i] !== false);
+    let room: number = most;
+    for (const c of CROP_IDS) room -= w.load[c] = whole(from?.load?.[c], room);
+  }
+  for (const id of MATE_IDS) g.mates[id].hired = f.mates?.[id]?.hired === true;
   for (const b of f.squares?.[SQUARE]?.beds ?? []) {
     if (!Number.isInteger(b?.x) || !Number.isInteger(b?.z) || g.beds.size >= MOST_BEDS) continue;
     const p = b.plant, crop = p && CROP_IDS.find((c) => c === p.crop) as CropId | undefined;

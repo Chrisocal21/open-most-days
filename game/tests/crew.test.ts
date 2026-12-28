@@ -203,7 +203,7 @@ describe('the farmhand', () => {
       squares: { '0,0': { beds: [{ x: -270, z: -120, wet: 0.5, plant: { crop: 'tomato', planted: 2, grown: 13, set: [7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 11] } }] } } };
     const g = unpack(old as unknown as SaveFile);
     expect(g.stand).toEqual({ shelf: { ...none(), tomato: 22, corn: 0 }, box: 9, cash: 140, since: { ...none(), tomato: 0.04, corn: 0 }, sold: none(), held: [] });
-    expect(g.hand).toEqual({ grain: { tank: none(), truck: none(), trailer: none() }, load: { ...none(), tomato: 11, corn: 0 }, jobs: { water: true, harvest: false, pick: false, plant: true, corn: true, carrot: false, potato: false, onion: false, lettuce: false, strawberry: false, cook: false, dig: false, plow: false, stand: true, pack: false, hens: false } });
+    expect(g.hand).toEqual({ grain: { tank: none(), truck: none(), trailer: none() }, load: { ...none(), tomato: 11, corn: 0 }, jobs: { water: true, harvest: false, pick: false, plant: true, corn: true, carrot: false, potato: false, onion: false, lettuce: false, strawberry: false, cook: false, dig: false, plow: false, stand: true, pack: false, hens: false }, strips: STRIPS.map(() => true) });
     expect(g.basket).toEqual({ ...none(), tomato: 3, corn: 0 });
     expect(g.beds.get('-270,-120')!.plant).toMatchObject({ crop: 'tomato', grown: 13 }); // tomatoes already in the field stay
   });

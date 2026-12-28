@@ -1,4 +1,4 @@
-import { ColorManagement, type Camera, type ColorSpace, type Node, type PassNode, RenderPipeline, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { ColorManagement, NodeUpdateType, type Camera, type ColorSpace, type Node, type NodeFrame, type PassNode, RenderPipeline, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { pass, renderOutput, vec4 } from 'three/tsl';
 import { bloom, type default as BloomNode } from 'three/addons/tsl/display/BloomNode.js';
 import { NEUTRAL_GRADE, gradeNode, gradeUniforms, type Grade, type GradeUniforms } from './grade';
@@ -21,7 +21,12 @@ export const POST: Record<Tier, PostSettings> = {
  * The picture's last stage. `render()` draws the scene (or, for a one-off such as a snapshot, another `scene` and `camera`)
  * through the pipeline; `grade` holds the colour grade's uniforms.
  */
-export type Post = { render(scene?: Scene, camera?: Camera): void; grade: GradeUniforms; setTier(t: Tier): void; dispose(): void };
+export type Post = {
+  render(scene?: Scene, camera?: Camera): void;
+  /** Run `fn` with the renderer set to draw where the scene is drawn, so what it compiles is what `render` uses. */
+  into<T>(fn: () => T): T;
+  grade: GradeUniforms; setTier(t: Tier): void; dispose(): void;
+};
 
 /** The scene pass's MSAA samples: as asked, or one on WebGL 2 when the context cannot multisample a half-float target. */
 function passSamples(renderer: WebGPURenderer, want: number): number {
@@ -34,9 +39,11 @@ function passSamples(renderer: WebGPURenderer, want: number): number {
 /**
  * The post-processing pipeline: an MSAA scene pass into a half-float target, bloom on the HDR picture (High and Medium),
  * then `renderOutput` (the renderer's tone mapping, exposure and output colour space) and the grade on the display-referred
- * picture. The pass's target matches the renderer's own frame buffer target (half float, 4 samples, linear working colour
- * space, depth24plus), so the pipelines `compileTogether` builds for the canvas are the ones the pass draws with. The
- * pipeline's own quad materials compile on the first `render()`.
+ * picture. The pipeline's own quad materials compile on the first `render()`.
+ *
+ * The scene is drawn first, by us, and not by the pipeline from inside its own drawing: three r186 keeps the shaders it has
+ * written apart by target and by how deep in another drawing they are used. Compiled for the canvas and drawn from inside,
+ * every one was written twice, the second time by freezing the first frame (8 s on the laptop). Compile inside `into`.
  *
  * If this three build cannot place the output transform itself (see `pipelineOutput`), it draws straight with
  * `renderer.render`: no bloom, no grade.
@@ -46,7 +53,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Camer
   const pipeline = new RenderPipeline(renderer);
   if (!pipelineOutput(pipeline)) {
     pipeline.dispose();
-    return { render: (s = scene, c = camera) => renderer.render(s, c), grade: u, setTier: () => {}, dispose: () => {} };
+    return { render: (s = scene, c = camera) => renderer.render(s, c), into: (fn) => fn(), grade: u, setTier: () => {}, dispose: () => {} };
   }
   pipeline.outputColorTransform = false; // renderOutput below does it, so the grade can follow
   let scenePass: PassNode | null = null, glow: BloomNode | null = null;
@@ -55,6 +62,8 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Camer
     scenePass?.dispose();
     glow?.dispose();
     scenePass = pass(scene, camera, { samples, colorSpace: ColorManagement.workingColorSpace as ColorSpace });
+    scenePass.updateBeforeType = NodeUpdateType.NONE; // drawn in `draw`
+    scenePass.renderTarget.samples = samples; // as its own setup does, which runs too late for `into`
     let hdr: Node<'vec4'> = scenePass.getTextureNode();
     glow = s.bloom ? bloom(hdr, s.bloomStrength, s.bloomRadius, s.bloomThreshold) : null;
     // the glow's alpha is 1: add its colour only, so the scene's own alpha (under 1 where the sky is drawn) still
@@ -76,6 +85,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Camer
       if (frame.frameId === drawn) frame.update();
       drawn = frame.frameId;
     }
+    scenePass!.updateBefore({ renderer } as unknown as NodeFrame);
     pipeline.render();
   };
   return {
@@ -90,6 +100,12 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Camer
         p.scene = scene;
         p.camera = camera;
       }
+    },
+    into(fn) {
+      const target = renderer.getRenderTarget(), mrt = renderer.getMRT();
+      renderer.setRenderTarget(scenePass!.renderTarget);
+      renderer.setMRT(scenePass!.getMRT());
+      try { return fn(); } finally { renderer.setRenderTarget(target); renderer.setMRT(mrt); }
     },
     grade: u,
     setTier: build, // this rebuilds the graph (bloom on or off, samples) when called

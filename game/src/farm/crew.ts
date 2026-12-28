@@ -13,7 +13,9 @@ import { createHenkeeping } from './henkeeping';
 import { createMockups } from './mockups';
 import { createButchering } from './butchering';
 import { createSmoking } from './smoking';
-import { Farmhand } from './farmhand';
+import { Farmhand, HOME, type Did, type Self } from './farmhand';
+import { MATES } from './cast';
+import { GOOD_AT, MATE_IDS, type MateId } from './needs';
 import { firstStep } from './firstSteps';
 import { CROP_NAME, away } from './garden';
 import type { Gardening, Special } from './gardening';
@@ -32,7 +34,7 @@ import { createPhone, type Phone } from '../phone/phone';
 import { rateName, type Pace } from './time';
 
 export type Crew = {
-  view: CrewView; hand: Farmhand;
+  view: CrewView; hand: Farmhand; /** The farmhands you hired. */ mates: Map<MateId, Farmhand>;
   /** The hunter, once he is here, for his app. */
   hunter: Hunter | null;
   /** Takes out your phone, and puts away whichever is open: the phone or the market's menu. */
@@ -53,7 +55,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   view.ready = (on) => { people(on); kitchen.ready(on); market.ready(on); clerk.ready(on); butchery.ready(on); smokehouse.ready(on); machines.ready(on); base.ready(on); cleaning.ready(on); growing.ready(on); hens.ready(on); mockups.ready(on); };
   const near = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - eye.x, z - eye.z) / 22) ** 2;
   let snip = 0;
-  const hand = new Farmhand(garden, (d) => {
+  const did = (d: Did) => {
     const loud = near(d.x, d.z);
     if (d.what === 'dug' || d.what === 'plowed') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud) sounds.play('hoe', loud * 2, 0.72); }
     if (d.what === 'cut') { gardening.view.dirt(d.x, d.z, to.set(0, 0, 0)); if (loud && performance.now() - snip > 260) { snip = performance.now(); sounds.play('pick', loud, 0.7); } }
@@ -63,7 +65,18 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
     if (d.what === 'packed' && loud) sounds.play('hoe', loud, 1.5);
     if (d.what === 'cooked' && loud) sounds.play('hoe', loud * 0.8, 1.9);
     gardening.changed();
-  });
+  }, hand = new Farmhand(garden, did), mates = new Map<MateId, Farmhand>();
+  /** Where each waits, near Eli, and a place of their own at the counter. */
+  const SPOT: Record<MateId, Pick<Self, 'home' | 'aside'>> = { owen: { home: { x: HOME.x + 2.3, z: HOME.z - 0.6 }, aside: 0.8 }, tess: { home: { x: HOME.x - 2.2, z: HOME.z - 0.4 }, aside: -0.8 } };
+  /** Whoever is hired and not here yet walks over from the bunkhouse. */
+  const arrive = () => {
+    for (const id of MATE_IDS) if (garden.mates[id].hired && !mates.has(id)) {
+      const { x, z, tint } = MATES[id];
+      mates.set(id, new Farmhand(garden, did, hand.yard, { who: (g) => g.mates[id], from: { x, z }, ...SPOT[id], ...GOOD_AT[id] }));
+      view.hire(tint);
+    }
+  };
+  arrive();
 
   // ---------- the market and the kitchen, by hand ----------
   const floor = valley.heightAt(STAND.x, STAND.z) + FLOOR, boxAt = new Vector3(STAND.x + CASH, floor + 1.02, STAND.z + 0.1), shop = createMarketMenu(ui.market, gardening, ui.closed);
@@ -124,7 +137,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
 
   // ---------- the phone ----------
   const phone: Phone = createPhone(ui.phone, { time: () => clockText(clock()), cash: () => garden.stand.cash, box: () => garden.stand.box, notes: () => notes(garden), pace: ui.pace },
-    farmApps({ gardening, hand, hunter: () => self.hunter, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
+    farmApps({ gardening, hand, mates, hunter: () => self.hunter, sky: ui.sky, go: (app) => phone.go(app), openMap: ui.openMap }), ui.closed);
   let refresh = 0, real = Date.now(), said = '', told = '', step = '', drops = 0;
 
   /** You cannot walk through the store worker. */
@@ -138,7 +151,7 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
   const solid = (x: number, z: number, r: number) => { for (const [at, box] of BODIES) { const p = pushOutOf({ x: at.x, z: at.z, yaw: at.yaw, solid: { box } }, x, z, r); if (p) return p; } return null; };
 
   const self: Crew = {
-    view, hand, hunter: null,
+    view, hand, mates, hunter: null,
     get open() { return phone.open || shop.open; },
     show() { phone.show(); },
     hide() { phone.hide(); shop.hide(); },
@@ -148,8 +161,11 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       const now = Date.now();
       if (now - real > 5000 && ui.pace.rate) { away(garden, (now - real) / 60_000); gardening.changed(); } // the tab was hidden, or the laptop asleep
       real = now;
-      if (dt > 0) hand.update(dt);
-      view.update(dt, hand, garden.hand.load, camera);
+      arrive();
+      const all = [hand, ...mates.values()], loads = [garden.hand.load, ...[...mates.keys()].map((id) => garden.mates[id].load)];
+      if (dt > 0) for (const h of all) h.update(dt);
+      view.update(hand, camera);
+      all.forEach((h, i) => view.people[i].update(dt, h, loads[i], camera));
       machines.update(dt, hand, garden, camera);
       market.update(garden, camera);
       wordsFor -= dt; talks -= dt; servedFor -= dt;
@@ -166,11 +182,12 @@ export async function createCrew(gardening: Gardening, valley: Valley, clock: ()
       mockups.update(dt, camera);
       butchery.update(dt, camera);
       smokehouse.update(dt, camera);
-      if (hand.pouring && dt > 0 && near(hand.x, hand.z) > 0) {
-        view.spout(from);
-        to.set(hand.x + Math.sin(hand.yaw) * 0.8, valley.heightAt(hand.x, hand.z) + 0.1, hand.z + Math.cos(hand.yaw) * 0.8);
+      all.forEach((h, i) => {
+        if (!h.pouring || dt <= 0 || near(h.x, h.z) <= 0) return;
+        view.people[i].spout(from);
+        to.set(h.x + Math.sin(h.yaw) * 0.8, valley.heightAt(h.x, h.z) + 0.1, h.z + Math.cos(h.yaw) * 0.8);
         for (drops += dt * 80; drops >= 1; drops--) gardening.view.drop(from, to);
-      }
+      });
       const t = `${clockText(clock())}, ${rateName(ui.pace.rate).toLowerCase()}`;
       if (t !== told) { ui.time.textContent = told = t; ui.time.dataset.rate = `${ui.pace.rate}`; }
       if ((refresh -= dt) <= 0) {

@@ -12,7 +12,7 @@ import { busy, newButcher, passButcher, type ButcherShop } from './butcher';
 import { cook, newKitchen, sellFood, type Kitchen } from './kitchen';
 import { newHunt, type Hunt } from './hunt';
 import { newSmokehouse, passSmoke, smokeBusy, type Smokehouse } from './smokehouse';
-import { newHand, type Hand } from './needs';
+import { newHand, type Hand, newMates, type Mate, type MateId } from './needs';
 import { FIELD_BEDS, FLOW, sprinkle, stripOf } from './field';
 import { hookups, selfPick, type Barrel } from './planters';
 import { newSilos, type Silos } from './silos';
@@ -77,9 +77,9 @@ export type Plant = {
 };
 /** One square metre, by the whole metres of its corner. */
 export type Bed = { x: number; z: number; /** 0 dry to 1 soaked */ wet: number; plant: Plant | null; /** In a planter box. */ box?: true };
-export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The hydroponic house. */ hydro: Hydro; /** The hens. */ coop: Coop; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
+export type Garden = { /** Game hours played so far. */ hours: number; /** What you have put up at the home base. */ built: BuildId[]; /** What you have sharpened or fitted at the workbench. */ tuned: TuneId[]; beds: Map<string, Bed>; /** Water barrels, by square like the beds. */ barrels: Map<string, Barrel>; basket: Goods; stand: Stand; hand: Hand; /** The farmhands you can hire. */ mates: Record<MateId, Mate>; kitchen: Kitchen; hunt: Hunt; /** The hunting shed at the home base. */ shed: HuntShed; /** And the fishing shed. */ fishShed: FishShed; /** The hydroponic house. */ hydro: Hydro; /** The hens. */ coop: Coop; /** The store worker. */ clerk: Clerk; butcher: ButcherShop; smoke: Smokehouse; silos: Silos; storage: Storage; /** Whether the sprinklers are on, for each strip of the field. Not saved: they see for themselves. */ sprinklers: boolean[] };
 
-export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), hydro: newHydro(), coop: newCoop(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
+export const newGarden = (): Garden => ({ hours: 0, beds: new Map(), barrels: new Map(), basket: none(), stand: newStand(), hand: newHand(), mates: newMates(), kitchen: newKitchen(), hunt: newHunt(), clerk: newClerk(), butcher: newButcher(), shed: newShed(), fishShed: newFishShed(), hydro: newHydro(), coop: newCoop(), smoke: newSmokehouse(), silos: newSilos(), storage: newStorage(), sprinklers: [], built: [], tuned: [] });
 export const bedKey = (x: number, z: number) => `${x},${z}`;
 /** Beds sit on the ridges the ploughed soil already has: one every metre, a quarter metre in. */
 export const RIDGE = 0.25;
@@ -163,9 +163,9 @@ export const ripeCount = (p: Plant) => p.set.reduce((n, _, i) => n + Number(ripe
 export const carried = (g: Garden) => total(g.basket);
 
 /** Take one ripe tomato or ear into your basket, or into the farmhand's. A crop with one harvest is cleared away after its last, and its bed is free. */
-export function pick(g: Garden, x: number, z: number, spot: number, hand?: Hand): boolean {
+export function pick(g: Garden, x: number, z: number, spot: number, hand?: Pick<Hand, 'load'>, most = BASKET): boolean {
   const b = g.beds.get(bedKey(x, z)), p = b?.plant, into = hand ? hand.load : g.basket;
-  if (!b || !p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || total(into) >= BASKET) return false;
+  if (!b || !p || !(spot >= 0 && spot < p.set.length) || ripeness(p, spot) < 1 || total(into) >= most) return false;
   const { rest } = CROPS[p.crop];
   p.set[spot] = rest === null ? GONE : p.grown + rest;
   into[p.crop]++;

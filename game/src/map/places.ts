@@ -25,7 +25,7 @@ export const PLACES: readonly Place[] = [
   at('The Prairie', 480, 550, 'A high meadow of tall dry grass.'),
   at('Orchard Hill', -240, 573, 'Fruit trees in rows, under a snowy wall.'),
   at('East Field', 602, -120, 'The Millers\' farm: corn, beans, wheat and hay.'),
-  ...MARKETS.map((m) => { const name = m.id === 'town' ? 'Miller\'s Market' : 'Miller Farm Stand', pos = atMarket(m, -1.5, 11); return at(name, m.x, m.z, m.about, { view: { name, pos: { ...pos, h: 1.7 }, look: { x: m.x, z: m.z, h: 1.9 } } }); }), // stand-ins, see cast.ts
+  ...MARKETS.map((m) => { const name = m.sign, pos = atMarket(m, -1.5, 11); return at(name, m.x, m.z, m.about, { view: { name, pos: { ...pos, h: 1.7 }, look: { x: m.x, z: m.z, h: 1.9 } } }); }), // stand-ins, see cast.ts
 ];
 
 /** Keep what the camera turns around on the land. */

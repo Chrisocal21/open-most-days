@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDS, BUILD_IDS, BUNK, CLEARED, has, raise } from '../src/farm/base';
-import { BEDS, EXTRAS, MARKETS, SHOP, atMarket, freeBeds } from '../src/farm/cast';
+import { BEDS, EXTRAS, MARKETS, MATES, SHOP, atMarket, freeBeds } from '../src/farm/cast';
 import { WAY } from '../src/farm/farmhand';
 import { newGarden } from '../src/farm/garden';
 import { PEOPLE } from '../src/farm/roster';
@@ -26,13 +26,14 @@ describe('the bunkhouse', () => {
     expect(CLEARED.some((c) => corners.every((p) => p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1))).toBe(true); expect(posts.length).toBe(BUNK.posts.length + 1);
   });
   it('has a bed for each person still to be hired', () => {
-    expect(BEDS.length).toBe(8); expect(freeBeds()).toBeGreaterThanOrEqual(EXTRAS.filter((e) => e.yours).length); for (const b of BEDS) if (b) expect(PEOPLE.map((p) => p.name)).toContain(b);
+    expect(BEDS.length).toBe(8); const g = newGarden(); expect(freeBeds(g)).toBeGreaterThanOrEqual(EXTRAS.filter((e) => e.yours).length); g.mates.owen.hired = true; expect(freeBeds(g)).toBe(5); for (const b of BEDS) if (b) expect(PEOPLE.map((p) => p.name)).toContain(b);
   });
 });
 
 describe('the stand-ins', () => {
   it('are all different, and share no name with the crew', () => {
-    const names = [...EXTRAS, ...PEOPLE].map((p) => p.name); expect(new Set(names).size).toBe(names.length); expect(new Set(EXTRAS.map((e) => e.id)).size).toBe(EXTRAS.length);
+    const names = [...EXTRAS.filter((e) => !(e.id in MATES)), ...PEOPLE].map((p) => p.name); expect(new Set(names).size).toBe(names.length); expect(new Set(EXTRAS.map((e) => e.id)).size).toBe(EXTRAS.length);
+    for (const e of EXTRAS) { expect(new Set(e.lines).size).toBeGreaterThanOrEqual(3); if (e.yours) expect(e.yours.fee).toBeGreaterThan(0); }
   });
   it('stand on clear ground, not in a wall', () => {
     for (const e of EXTRAS) { clear(e); if (e.yours) for (const w of walls!) expect(pushOutOf(w, e.x, e.z, 0.5)).toBeNull(); }

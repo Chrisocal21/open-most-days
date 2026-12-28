@@ -51,9 +51,9 @@ export function takeBarrel(g: Garden, x: number, z: number): boolean {
   return !!b && !total(b.crate) && g.barrels.delete(k);
 }
 /** Move what is in a crate into a basket, as much as fits. Returns how many. */
-export function unload(b: Pick<Barrel, 'crate'>, into: Goods): number {
+export function unload(b: Pick<Barrel, 'crate'>, into: Goods, most = BASKET): number {
   let all = 0;
-  for (const c of CROP_IDS) { const n = Math.min(b.crate[c], BASKET - total(into)); b.crate[c] -= n; into[c] += n; all += n; }
+  for (const c of CROP_IDS) { const n = Math.min(b.crate[c], most - total(into)); b.crate[c] -= n; into[c] += n; all += n; }
   return all;
 }
 

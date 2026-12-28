@@ -1,4 +1,4 @@
-/** Draws the stand-ins in cast.ts: the Millers' two markets and the people who are still to come. They stand there and say one line. To be replaced as each is built for real. */
+/** Draws the stand-ins in cast.ts: the Millers' two markets and the people who are still to come. They stand there and talk. To be replaced as each is built for real. */
 import { AnimationMixer, Group, Mesh, SkinnedMesh, Sphere, Vector3, type Camera, type MeshStandardNodeMaterial, type Object3D } from 'three/webgpu';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Buildings } from '../world/buildings';
@@ -6,12 +6,13 @@ import { pushOutOf } from '../world/farmyard';
 import { Kit, type Look } from '../world/kit';
 import { createSigns, type Sign } from '../world/signs';
 import { has } from './base';
-import { EXTRAS, MARKETS, SHOP, atMarket, type Extra, type Market } from './cast';
+import { EXTRAS, MARKETS, MATES, SHOP, atMarket, forHire, type Extra, type Market } from './cast';
 import { COAT, HAT, clothSkin, cut } from './clothes';
 import type { Garden } from './garden';
 import type { Special } from './gardening';
 import type { Person } from './hunterView';
 import { boxAhead } from './reach';
+import { dollars } from '../phone/home';
 
 type Height = (x: number, z: number) => number;
 /** Beyond these a person is not drawn, or has no shadow; and how far off you can talk to them (m). */
@@ -44,7 +45,7 @@ function shop(k: Kit, m: Market, y: number): Sign[] {
   // a board across the front to carry the name
   k.box(0, E + 0.12, F + 0.44, 5.4, 0.92, 0.08, trim);
   const front = { ...atMarket(m, 0, F + 0.5), yaw: m.yaw };
-  return [{ ...front, text: m.sign, y: y + E + 0.58, w: 5, h: 0.74, style: 'depot' }, { ...atMarket(m, 0, c.z + c.deep / 2 + 0.02), yaw: m.yaw, text: 'OPENING SOON', y: y + L + 0.68, w: 1.7, h: 0.32, style: 'board' }];
+  return [{ ...front, text: m.sign, y: y + E + 0.58, w: 5, h: 0.74, style: m.id === 'town' ? 'navy' : 'depot' }, { ...atMarket(m, 0, c.z + c.deep / 2 + 0.02), yaw: m.yaw, text: 'OPENING SOON', y: y + L + 0.68, w: 1.7, h: 0.32, style: 'board' }];
 }
 
 export type Mockups = { object: Group; special(eye: Vector3, ahead: Vector3): Special | null; push(x: number, z: number, r: number): { x: number; z: number } | null; update(dt: number, camera: Camera): void; ready(on: boolean): void };
@@ -52,11 +53,11 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
   const object = new Group(), kit = new Kit(), signs = MARKETS.flatMap((m) => shop(kit, m, heightAt(m.x, m.z)));
   object.name = 'stand-ins'; object.add(mesh(kit, 'miller markets'), createSigns(signs));
   const skinOf = (o: Object3D) => { let s: SkinnedMesh | null = null; o.traverse((c) => { if ((c as SkinnedMesh).isSkinnedMesh) s = c as SkinnedMesh; }); if (!s) throw new Error('the stand-ins have no body'); return s as SkinnedMesh; };
-  const plain = skinOf(scene), fur = [cut(plain, COAT), cut(plain, HAT)], hides = [clothSkin(0x55503f, 0x4a4436, 0x9a8f74), clothSkin(0x4d4636, 0x443c30, 0x8d8068)];
+  const plain = skinOf(scene), fur = [cut(plain, COAT), cut(plain, HAT)], coatSkin = (hide: number) => clothSkin(hide, 0x4a4436, 0x9a8f74), hatSkin = clothSkin(0x4d4636, 0x443c30, 0x8d8068);
   const people = EXTRAS.map((who: Extra, i) => {
     const body = clone(scene), at = new Group(), skin = skinOf(body), look = (skin.material as MeshStandardNodeMaterial).clone(), shapes = [skin];
     look.color.setRGB(...who.tint); skin.material = look;
-    if (who.coat) fur.forEach((f, n) => { const m = new SkinnedMesh(f, hides[n]); skin.parent!.add(m); m.position.copy(skin.position); m.quaternion.copy(skin.quaternion); m.scale.copy(skin.scale); m.bind(skin.skeleton, skin.bindMatrix); shapes.push(m); });
+    if (who.coat !== undefined) fur.forEach((f, n) => { const m = new SkinnedMesh(f, n ? hatSkin : coatSkin(who.coat!)); skin.parent!.add(m); m.position.copy(skin.position); m.quaternion.copy(skin.quaternion); m.scale.copy(skin.scale); m.bind(skin.skeleton, skin.bindMatrix); shapes.push(m); });
     for (const m of shapes) { m.boundingSphere = new Sphere(new Vector3(0, 0.5, 0), 1.4); m.castShadow = m.receiveShadow = true; }
     const mixer = new AnimationMixer(body), idle = mixer.clipAction(clips.find((c) => c.name === 'idle')!);
     idle.play(); idle.time = (i * 1.7) % idle.getClip().duration; idle.timeScale = 0.85 + (i % 3) * 0.1; mixer.update(0);
@@ -66,15 +67,18 @@ export function createMockups(g: Garden, heightAt: Height, { mesh }: Pick<Buildi
     object.add(at);
     return { who, at, shapes, mixer };
   });
-  /** Those you will hire wait by the bunkhouse, so it has to be up. */
-  const here = (who: Extra) => !who.yours || has(g, 'bunkhouse');
-  let warm = false;
+  /** Those you can hire wait by the bunkhouse, so it has to be up. Once hired they are at work instead (crew.ts). */
+  const here = (who: Extra) => !who.yours || (has(g, 'bunkhouse') && forHire(g, who));
+  let warm = false, said: Extra | null = null, seen = 0;
+  /** How often each has spoken. A new line each time you look at them afresh, or stay for a while. */
+  const turns = new Map<Extra, number>();
+  const line = (who: Extra) => { const now = performance.now(); if (said !== who || now - seen > 6000) { said = who; seen = now; turns.set(who, (turns.get(who) ?? -1) + 1); } return who.lines[turns.get(who)! % who.lines.length]; };
   return {
     object,
     special(eye, ahead) {
       for (const { who, at } of people) {
         if (!here(who) || Math.hypot(eye.x - who.x, eye.z - who.z) > REACH || boxAhead(eye, ahead, REACH, who.x, at.position.y + 0.95, who.z, 0.7, 1.9, 0.7) === null) continue;
-        return { hint: `${who.name}, ${who.work.toLowerCase()}: "${who.line}"${who.yours ? ' Not for hire yet' : ''}`, ok: false };
+        return { hint: `${who.name}, ${who.work.toLowerCase()}: "${line(who)}"${!who.yours ? '' : who.id in MATES ? ` ${dollars(who.yours.fee)} to hire: press J, then Crew` : ' Not for hire yet'}`, ok: false };
       }
       const m = MARKETS.find((s) => Math.hypot(eye.x - s.x, eye.z - s.z) < 7);
       return m && boxAhead(eye, ahead, REACH, m.x, heightAt(m.x, m.z) + 0.8, m.z, 2 * SHOP.half, 1.6, 2 * SHOP.front) !== null ? { hint: m.about, ok: false } : null;
