@@ -16,6 +16,8 @@ Chris asked for the **five biggest needs**, as well as the complete backlog. Ran
 
 The highest-priority **new complex model** is the female worker. Cow and wheat are bigger systemic needs after that but reuse or procedurally build first. Items 4 and 5 are the most immediate work to turn existing outputs into products. No visual alone unlocks a production feature; Claude Code must implement rules, transfers, UI and tests.
 
+**Visual approval update — Dec 27:** Chris approved all four new concept sheets (cow, wheat, processing equipment and product/packaging), with Meshy creation explicitly on hold for later. Tess/Mae remains visually approved and held. See [ASSET_TRACKER.md](ASSET_TRACKER.md) for the four saved reference filenames. No new GLBs or paid jobs were made, and no gameplay implementation is approved by this visual decision. The reuse-first recommendations below remain unchanged.
+
 ## Complete GLB backlog — identified project scope, not a build order
 
 This is the complete **known/planned** asset queue for the currently documented production, farm, livestock, retail and NPC work, including optional future items. It is not a list of confirmed missing files: check Chris's local asset-library (not public GitHub) before making any asset. All new geometry below is a placeholder candidate unless approved otherwise. File names are suggested, not evidence that the GLBs exist. Reuse exact existing assets rather than duplicating them.
