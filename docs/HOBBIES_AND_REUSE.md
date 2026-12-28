@@ -1,5 +1,9 @@
 # Hobby, vehicle and cross-game reuse roadmap
 
+## Latest scope gate — Dec 28 (Chris)
+
+**No major new hobby gameplay until the four core activities Farming, Fishing, Hunting and Cooking are complete and Chris approves them.** See [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md) for the core proof checklist and approved exception framework. This overrides earlier references to after-current-blockers-only scheduling. Existing agreed task and core fixes proceed. Recreation venues, shops and future activity sites may have low-cost visual-only closed shells/reserved plots/signs so Chris sees the town taking shape (reuse first; no fake shops, functions or score UI). Only individually selected compact Easy Wins—especially a small photography or hiking/scenic-walk proof using existing code/assets—may become playable before the gate. If a win needs major architecture, art spend or new gameplay system, park it. No bulk imports, no large expansion until core approval.
+
 **Dec 27, 2026 — Chris approved planning the full rural-life expansion on GitHub.** The following is the canonical optional hobby roadmap. The goal is a relaxing rural-life game, not another survival or mechanic simulator. Chris requested looking through his other games for hobbies, modular cars with zero new asset cost and a shop. The El Cajon remains the approved player starter. This file plans optional expansions and their proposed sequence; approval to plan is not blanket implementation, model import or Meshy spending permission. The main task order remains unchanged.
 
 
