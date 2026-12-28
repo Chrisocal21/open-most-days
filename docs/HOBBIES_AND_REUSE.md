@@ -375,3 +375,7 @@ Additional low-cost candidates: chess/checkers, cards, dominoes, tabletop foosba
 ## Real phone companion app
 
 Chris requested a real-phone companion while the PC game runs: one live map and NPC assignments remotely, with no direct character/world actions. See [COMPANION_APP.md](COMPANION_APP.md) for the separate architecture, Ruckus reuse, scope, security, connectivity limits and phased Claude handoff. This is not a recreation mini-game, additional simulation or change in current build order.
+
+## Dec 28 — unified tablet controls and companion interoperability
+
+Chris wants the full first-person game playable on PC, supported tablets and capable phones, by **touch, keyboard + mouse, or physical controller**. Touch uses left thumb movement/steering, right camera swipe and an original context-sensitive four-face-button cluster. Full game requires actual hardware and browser testing, not desktop emulation. See [MOBILE_GAME.md](MOBILE_GAME.md). Every pool/darts/arcade/golf/bowling and later recreation milestone should consume the same shared input/session actions for all supported modes; never require a mouse/keyboard or controller for core gameplay. The [COMPANION_APP.md](COMPANION_APP.md) remains a separate NPC-management interface with the gesture-controlled offline 3D map, no simulated stale economy and no direct player gameplay. Claude should fit these related workstreams into existing priorities, one tested milestone at a time. No blanket implementation/paid services/models or new build order from this documentation.
